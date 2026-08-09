@@ -1422,7 +1422,6 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
     try {
       final authProvider = context.read<AuthProvider>();
       final salesProvider = context.read<SalesProvider>();
-      final productProvider = context.read<ProductProvider>();
 
       // Fiyat belirleme - boşsa normal fiyat
       double salePrice = widget.product.price;
@@ -1433,7 +1432,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
         }
       }
 
-      // Satış kaydı oluştur
+      // Satış kaydı oluştur (stok düşme backend'de atomik yapılıyor)
       await salesProvider.addSale(
         productId: widget.product.id,
         productName: widget.product.name,
@@ -1442,10 +1441,6 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
         createdBy: authProvider.currentUser?.id ?? '',
         saleType: 'cash',
       );
-
-      // Stok düşür
-      final newStock = widget.product.stock - quantity;
-      await productProvider.updateStock(widget.product.id, newStock, 'Satış Kaydı');
 
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -1464,8 +1459,9 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
             backgroundColor: AppTheme.successColor,
           ),
         );
-        // Satış istatistiklerini yenile
+        // Satış istatistiklerini ve stok hareketlerini yenile
         await _loadSalesStats();
+        await _loadMovements();
       }
     } catch (e) {
       if (mounted) {

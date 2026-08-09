@@ -79,7 +79,9 @@ router.post('/', requireAuth, async (req, res) => {
 });
 
 router.put('/:id', requireAuth, async (req, res) => {
+  const client = await pool.connect();
   try {
+    await client.query('BEGIN');
     const id = Number(req.params.id);
     const {
       name,
@@ -88,7 +90,7 @@ router.put('/:id', requireAuth, async (req, res) => {
       sku,
       description,
       price,
-      purchasePrice = 0,
+      purchasePrice,
       unit,
       stock,
       minStock,
@@ -97,34 +99,79 @@ router.put('/:id', requireAuth, async (req, res) => {
       metadata,
     } = req.body || {};
 
-    const result = await pool.query(
+    const existing = await client.query(
+      'SELECT * FROM products WHERE id=$1 AND is_active=true',
+      [id]
+    );
+    if (existing.rowCount === 0) {
+      await client.query('ROLLBACK');
+      return res.status(404).json({ error: 'Ürün bulunamadı' });
+    }
+    const cur = existing.rows[0];
+
+    const result = await client.query(
       `UPDATE products SET
-         name=$1, brand=$2, barcode=$3, sku=$4, description=$5, price=$6, purchase_price=$7, unit=$8,
+         name=$1, brand=$2, barcode=$3, sku=$4, description=$5, price=$6,
+         purchase_price=COALESCE($7, purchase_price), unit=$8,
          stock=$9, min_stock=$10, image_urls=$11, category=$12, metadata=$13, updated_at=now()
        WHERE id=$14 AND is_active=true
        RETURNING *`,
       [
-        name,
-        brand,
-        barcode,
-        sku,
-        description,
-        price,
-        purchasePrice,
-        unit,
-        stock,
-        minStock,
-        JSON.stringify(imageUrls || []),
-        category,
-        metadata ? JSON.stringify(metadata) : null,
+        name !== undefined ? name : cur.name,
+        brand !== undefined ? brand : cur.brand,
+        barcode !== undefined ? barcode : cur.barcode,
+        sku !== undefined ? sku : cur.sku,
+        description !== undefined ? description : cur.description,
+        price !== undefined ? price : cur.price,
+        purchasePrice !== undefined ? purchasePrice : null,
+        unit !== undefined ? unit : cur.unit,
+        stock !== undefined ? stock : cur.stock,
+        minStock !== undefined ? minStock : cur.min_stock,
+        JSON.stringify(imageUrls !== undefined ? imageUrls : cur.image_urls || []),
+        category !== undefined ? category : cur.category,
+        metadata !== undefined
+          ? metadata
+            ? JSON.stringify(metadata)
+            : null
+          : cur.metadata
+            ? JSON.stringify(cur.metadata)
+            : null,
         id,
       ]
     );
-    if (result.rowCount === 0) return res.status(404).json({ error: 'Ürün bulunamadı' });
+
+    // Stok değiştiyse inventory tablosunu ve hareketleri senkronize et
+    const newStock = Number(result.rows[0].stock || 0);
+    const oldStock = Number(cur.stock || 0);
+    if (newStock !== oldStock) {
+      await client.query(
+        `UPDATE inventory SET current_stock=$1, last_updated=now(), last_updated_by=$2,
+         movements = movements || $3::jsonb
+         WHERE product_id=$4`,
+        [
+          newStock,
+          req.user.id,
+          JSON.stringify([
+            {
+              date: new Date().toISOString(),
+              type: 'stock_update',
+              quantity: newStock - oldStock,
+              reason: 'Ürün düzenleme',
+            },
+          ]),
+          id,
+        ]
+      );
+    }
+
+    await client.query('COMMIT');
     res.json(mapProduct(result.rows[0]));
   } catch (e) {
+    await client.query('ROLLBACK');
     console.error('product update error:', e);
     res.status(500).json({ error: 'Ürün güncellenirken hata oluştu' });
+  } finally {
+    client.release();
   }
 });
 
@@ -149,7 +196,7 @@ router.post('/:id/stock', requireAuth, async (req, res) => {
     const { stock, reason } = req.body || {};
 
     const prod = await client.query(
-      'SELECT id FROM products WHERE id=$1 AND is_active=true',
+      'SELECT id, stock FROM products WHERE id=$1 AND is_active=true',
       [id]
     );
     if (prod.rowCount === 0) {
@@ -157,29 +204,35 @@ router.post('/:id/stock', requireAuth, async (req, res) => {
       return res.status(404).json({ error: 'Ürün bulunamadı' });
     }
 
-    await client.query(
-      'UPDATE products SET stock=$1, updated_at=now() WHERE id=$2',
-      [stock, id]
-    );
+    const newStock = Number(stock || 0);
+    const oldStock = Number(prod.rows[0].stock || 0);
+    const delta = newStock - oldStock;
 
     await client.query(
-      `UPDATE inventory SET current_stock=$1, last_updated=now(), last_updated_by=$2,
-       movements = movements || $3::jsonb
-       WHERE product_id=$4`,
-      [
-        stock,
-        req.user.id,
-        JSON.stringify([
-          {
-            date: new Date().toISOString(),
-            type: 'manual_update',
-            quantity: stock,
-            reason: reason || '',
-          },
-        ]),
-        id,
-      ]
+      'UPDATE products SET stock=$1, updated_at=now() WHERE id=$2',
+      [newStock, id]
     );
+
+    if (delta !== 0) {
+      await client.query(
+        `UPDATE inventory SET current_stock=$1, last_updated=now(), last_updated_by=$2,
+         movements = movements || $3::jsonb
+         WHERE product_id=$4`,
+        [
+          newStock,
+          req.user.id,
+          JSON.stringify([
+            {
+              date: new Date().toISOString(),
+              type: 'manual_update',
+              quantity: delta,
+              reason: reason || '',
+            },
+          ]),
+          id,
+        ]
+      );
+    }
 
     await client.query('COMMIT');
     const updated = await pool.query('SELECT * FROM products WHERE id=$1', [id]);

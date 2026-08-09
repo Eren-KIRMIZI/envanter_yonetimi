@@ -26,8 +26,11 @@ router.get('/', requireAuth, async (req, res) => {
   }
 });
 
+// Veresiye ekle (ürün çıkışı yapıldığı için stok düşürme + satış kaydı aynı transaction'da)
 router.post('/', requireAuth, async (req, res) => {
+  const client = await pool.connect();
   try {
+    await client.query('BEGIN');
     const {
       customerName,
       customerSurname = '',
@@ -39,10 +42,11 @@ router.post('/', requireAuth, async (req, res) => {
     } = req.body || {};
 
     if (!customerName || totalAmount == null) {
+      await client.query('ROLLBACK');
       return res.status(400).json({ error: 'Müşteri adı ve tutar gerekli' });
     }
 
-    const result = await pool.query(
+    const result = await client.query(
       `INSERT INTO credits (customer_name, customer_surname, customer_phone, items, total_amount, paid_amount, remaining_amount, created_at, due_date, status, notes, created_by, payments)
        VALUES ($1,$2,$3,$4,$5,0,$5,now(),$6,'active',$7,$8,'[]')
        RETURNING *`,
@@ -57,10 +61,70 @@ router.post('/', requireAuth, async (req, res) => {
         req.user.id,
       ]
     );
+    const creditId = result.rows[0].id;
+
+    for (const item of items || []) {
+      const qty = Number(item.quantity || 0);
+      if (qty <= 0) continue;
+      const pid = item.productId ? Number(item.productId) : null;
+      if (!pid) continue;
+
+      const prod = await client.query(
+        'SELECT id, stock, name FROM products WHERE id=$1 AND is_active=true',
+        [pid]
+      );
+      if (prod.rowCount === 0) continue;
+
+      const p = prod.rows[0];
+      const newStock = Number(p.stock || 0) - qty;
+      await client.query(
+        'UPDATE products SET stock=$1, updated_at=now() WHERE id=$2',
+        [newStock, pid]
+      );
+      await client.query(
+        `UPDATE inventory SET current_stock=$1, last_updated=now(), last_updated_by=$2,
+         movements = movements || $3::jsonb
+         WHERE product_id=$4`,
+        [
+          newStock,
+          req.user.id,
+          JSON.stringify([
+            {
+              date: new Date().toISOString(),
+              type: 'sale',
+              quantity: -qty,
+              reason: 'Veresiye',
+            },
+          ]),
+          pid,
+        ]
+      );
+
+      const unitPrice = Number(item.unitPrice || 0);
+      await client.query(
+        `INSERT INTO sales (product_id, product_name, quantity, unit_price, total_price, sale_date, created_by, credit_id, sale_type)
+         VALUES ($1,$2,$3,$4,$5,now(),$6,$7,'credit')
+         RETURNING *`,
+        [
+          pid,
+          item.productName || p.name,
+          qty,
+          unitPrice,
+          qty * unitPrice,
+          req.user.id,
+          creditId,
+        ]
+      );
+    }
+
+    await client.query('COMMIT');
     res.status(201).json(mapCredit(result.rows[0]));
   } catch (e) {
+    await client.query('ROLLBACK');
     console.error('credit create error:', e);
     res.status(500).json({ error: 'Veresiye eklenirken hata oluştu' });
+  } finally {
+    client.release();
   }
 });
 

@@ -128,9 +128,11 @@ router.get('/product/:productId/stats', requireAuth, async (req, res) => {
   }
 });
 
-// Satış ekle
+// Satış ekle (stok düşürme ve hareket kaydı aynı transaction içinde, atomik)
 router.post('/', requireAuth, async (req, res) => {
+  const client = await pool.connect();
   try {
+    await client.query('BEGIN');
     const {
       productId,
       productName,
@@ -141,12 +143,54 @@ router.post('/', requireAuth, async (req, res) => {
     } = req.body || {};
 
     const totalPrice = (quantity || 0) * (unitPrice || 0);
-    const result = await pool.query(
+    let finalProductId = null;
+
+    if (productId) {
+      const prod = await client.query(
+        'SELECT id, stock FROM products WHERE id=$1 AND is_active=true',
+        [Number(productId)]
+      );
+      if (prod.rowCount === 0) {
+        await client.query('ROLLBACK');
+        return res.status(404).json({ error: 'Ürün bulunamadı' });
+      }
+      finalProductId = prod.rows[0].id;
+      const currentStock = Number(prod.rows[0].stock || 0);
+      if (quantity > currentStock) {
+        await client.query('ROLLBACK');
+        return res.status(400).json({ error: 'Stok yetersiz' });
+      }
+      const newStock = currentStock - quantity;
+      await client.query(
+        'UPDATE products SET stock=$1, updated_at=now() WHERE id=$2',
+        [newStock, finalProductId]
+      );
+      await client.query(
+        `UPDATE inventory SET current_stock=$1, last_updated=now(), last_updated_by=$2,
+         movements = movements || $3::jsonb
+         WHERE product_id=$4`,
+        [
+          newStock,
+          req.user.id,
+          JSON.stringify([
+            {
+              date: new Date().toISOString(),
+              type: 'sale',
+              quantity: -quantity,
+              reason: productName || '',
+            },
+          ]),
+          finalProductId,
+        ]
+      );
+    }
+
+    const result = await client.query(
       `INSERT INTO sales (product_id, product_name, quantity, unit_price, total_price, sale_date, created_by, credit_id, sale_type)
        VALUES ($1,$2,$3,$4,$5,now(),$6,$7,$8)
        RETURNING *`,
       [
-        productId ? Number(productId) : null,
+        finalProductId,
         productName,
         quantity,
         unitPrice,
@@ -156,10 +200,15 @@ router.post('/', requireAuth, async (req, res) => {
         saleType,
       ]
     );
+
+    await client.query('COMMIT');
     res.status(201).json(mapSale(result.rows[0]));
   } catch (e) {
+    await client.query('ROLLBACK');
     console.error('sale create error:', e);
     res.status(500).json({ error: 'Satış eklenirken hata oluştu' });
+  } finally {
+    client.release();
   }
 });
 

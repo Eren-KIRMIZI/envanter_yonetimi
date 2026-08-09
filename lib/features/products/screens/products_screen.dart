@@ -1363,7 +1363,7 @@ class _ProductsScreenState extends State<ProductsScreen>
         }
       }
 
-      // Satış kaydı oluştur
+      // Satış kaydı oluştur (stok düşme backend'de atomik yapılıyor)
       await salesProvider.addSale(
         productId: product.id,
         productName: product.name,
@@ -1372,10 +1372,6 @@ class _ProductsScreenState extends State<ProductsScreen>
         createdBy: authProvider.currentUser?.id ?? '',
         saleType: 'cash',
       );
-
-      // Stok düşür
-      final newStock = product.stock - quantity;
-      await productProvider.updateStock(product.id, newStock, 'Satış');
 
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
