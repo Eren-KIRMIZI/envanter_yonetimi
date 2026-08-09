@@ -9,13 +9,28 @@
 
 ## ✨ Özellikler
 
+- 🏠 **Dashboard** — selamlama, istatistik kartları (Toplam Ürün / Veresiye / Bugünkü Satış), 7 günlük satış grafiği, kritik stoklar, sık kullandıklarım, hızlı işlem butonları
 - 🔐 **Kimlik Doğrulama** — JWT tabanlı kayıt, giriş, şifre değiştirme, profil yönetimi
-- 📦 **Ürün & Stok Yönetimi** — ürün CRUD, kategori, barkod/SKU, görsel yükleme, stok güncelleme + hareket geçmişi
+- 📦 **Ürün & Stok Yönetimi** — ürün CRUD, kategori, barkod/SKU, görsel yükleme, **alış fiyatı + kâr marjı**, stok güncelleme + **hareket geçmişi**, **favori ürünler**
 - 🛒 **Satış** — satış kaydı, bugünkü satışlar, ürün bazlı satış istatistikleri (haftalık/aylık/yıllık)
-- 📒 **Veresiye** — veresiye oluşturma, taksitli ödeme ekleme, vadesi geçmiş (overdue) takibi
+- 📒 **Veresiye** — veresiye oluşturma, borç özeti (Toplam/Ödenen/Kalan), taksitli ödeme, vade takibi, **WhatsApp hatırlatma**
+- 🔍 **Arama** — ürün adı/brand/barkod, kategori filtreleri, **son aramalar**, kamera & USB barkod tarama
 - 📝 **Notlar** — not ekleme/düzenleme/silme + yerel bildirim (flutter_local_notifications)
 - 📅 **Randevular** — müşteri rezervasyonu, durum yönetimi (pending/confirmed/cancelled/completed)
 - 🏪 **İşletme Bul** — herkese açık işletme listesi ve ürün sayfası
+- ⚙️ **Ayarlar** — İşletme / Ürünler / Bildirimler / Görünüm / Güvenlik bölümleri
+
+---
+
+## 🎨 Marka & Renk Paleti
+
+| Renk | Hex | Kullanım |
+|---|---|---|
+| Turuncu | `#f97316` | Birincil vurgu, butonlar, ikonlar |
+| Lacivert | `#1e293b` | App bar, başlıklar, koyu zeminler |
+| Koyu Lacivert | `#0f172a` | Degrade ve gölge vurguları |
+
+Yeni **Stokya** markası uygulama ikonuna, splash ekranına ve tema geneline işlenmiştir.
 
 ---
 
@@ -137,9 +152,13 @@ flutter run --dart-define=API_URL=http://localhost:3000/api
 | GET/POST | `/api/products` | Ürün listele / ekle |
 | PUT/DELETE | `/api/products/:id` | Ürün güncelle / sil |
 | POST | `/api/products/:id/stock` | Stok güncelle (hareket kaydıyla) |
+| GET | `/api/products/:id/movements` | Ürün stok hareketleri |
 | GET/POST | `/api/sales` | Satış listele / ekle |
 | GET | `/api/sales/recent` · `/today` | Son / bugünkü satışlar |
+| GET | `/api/sales/daily?days=N` | Günlük satış toplamları (grafik) |
 | GET | `/api/sales/product/:id/stats` | Ürün satış istatistikleri |
+| GET/POST | `/api/favorites` | Favori ürünler |
+| POST/DELETE | `/api/favorites/:productId` | Favori ekle / kaldır |
 | GET/POST | `/api/credits` | Veresiye listele / ekle |
 | POST | `/api/credits/:id/payments` | Ödeme ekle |
 | GET/POST | `/api/notes` · `/api/appointments` | Not / randevu yönetimi |

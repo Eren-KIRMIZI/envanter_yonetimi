@@ -144,6 +144,19 @@ class SalesProvider with ChangeNotifier {
     }
   }
 
+  // Son N günün günlük satış toplamları (dashboard grafiği)
+  Future<List<Map<String, dynamic>>> getDailySales({int days = 7}) async {
+    try {
+      final data = await ApiClient.get('/sales/daily?days=$days');
+      return (data as List)
+          .map((e) => e as Map<String, dynamic>)
+          .toList();
+    } catch (e) {
+      print('Error getting daily sales: $e');
+      return [];
+    }
+  }
+
   // Toplam satış tutarı
   double get totalSalesAmount {
     return _sales.fold(0, (sum, sale) => sum + sale.totalPrice);

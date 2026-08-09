@@ -8,6 +8,7 @@ class ProductModel {
   final String sku;
   final String description;
   final double price;
+  final double purchasePrice;
   final String unit; // adet, kg, litre, metre, m², m³
   final double stock; // Mevcut stok miktarı
   final double minStock; // Minimum stok uyarı seviyesi
@@ -27,6 +28,7 @@ class ProductModel {
     required this.sku,
     required this.description,
     required this.price,
+    this.purchasePrice = 0.0,
     required this.unit,
     required this.stock,
     required this.minStock,
@@ -48,6 +50,7 @@ class ProductModel {
       sku: json['sku'] ?? '',
       description: json['description'] ?? '',
       price: (json['price'] ?? 0.0).toDouble(),
+      purchasePrice: (json['purchasePrice'] ?? 0.0).toDouble(),
       unit: json['unit'] ?? 'adet',
       stock: (json['stock'] ?? 0.0).toDouble(),
       minStock: (json['minStock'] ?? 5.0).toDouble(),
@@ -75,6 +78,7 @@ class ProductModel {
       'sku': sku,
       'description': description,
       'price': price,
+      'purchasePrice': purchasePrice,
       'unit': unit,
       'stock': stock,
       'minStock': minStock,
@@ -96,6 +100,7 @@ class ProductModel {
     String? sku,
     String? description,
     double? price,
+    double? purchasePrice,
     String? unit,
     double? stock,
     double? minStock,
@@ -115,6 +120,7 @@ class ProductModel {
       sku: sku ?? this.sku,
       description: description ?? this.description,
       price: price ?? this.price,
+      purchasePrice: purchasePrice ?? this.purchasePrice,
       unit: unit ?? this.unit,
       stock: stock ?? this.stock,
       minStock: minStock ?? this.minStock,

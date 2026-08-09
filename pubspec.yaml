@@ -1,5 +1,5 @@
 name: stokya
-description: "A new Flutter project."
+description: "Stokya - Envanter & Veresiye Yönetimi"
 # The following line prevents the package from being accidentally published to
 # pub.dev using `flutter pub publish`. This is preferred for private packages.
 publish_to: 'none' # Remove this line if you wish to publish to pub.dev
@@ -138,19 +138,16 @@ flutter:
 # Flutter Launcher Icons Configuration
 flutter_launcher_icons:
   android: "launcher_icon"
-  ios: true
+  ios: false
   web:
     generate: true
     image_path: "assets/icons/app_icon.png"
-    background_color: "#1e3a8a"
-    theme_color: "#1e3a8a"
+    background_color: "#1e293b"
+    theme_color: "#f97316"
   windows:
     generate: true
     image_path: "assets/icons/app_icon.png"
     icon_size: 48
-  macos:
-    generate: true
-    image_path: "assets/icons/app_icon.png"
   image_path: "assets/icons/app_icon.png"
-  adaptive_icon_background: "#1e3a8a"
+  adaptive_icon_background: "#1e293b"
   adaptive_icon_foreground: "assets/icons/app_icon.png"

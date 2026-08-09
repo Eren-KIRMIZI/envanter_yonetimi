@@ -3,8 +3,9 @@ class AppConstants {
   static const String appName = 'Stokya';
   static const String appVersion = '1.0.0';
 
-  // Colors (Teknik raporda belirtilen tema)
-  static const String primaryColorHex = '#1e3a8a'; // Koyu mavi
+  // Colors (Stokya marka paleti: Turuncu + Lacivert)
+  static const String primaryColorHex = '#f97316'; // Turuncu
+  static const String navyColorHex = '#1e293b'; // Lacivert
   static const String backgroundColorHex = '#ffffff'; // Beyaz
 
   // User Roles

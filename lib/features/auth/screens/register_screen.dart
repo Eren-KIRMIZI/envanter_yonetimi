@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../../shared/providers/auth_provider.dart';
+import '../../../core/theme/app_theme.dart';
 
 class RegisterScreen extends StatefulWidget {
   const RegisterScreen({super.key});
@@ -113,7 +114,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
           width: 100,
           height: 100,
           decoration: BoxDecoration(
-            color: const Color(0xFF1e3a8a),
+            color: AppTheme.navyColor,
             borderRadius: BorderRadius.circular(20),
           ),
           child: const Icon(Icons.store, size: 50, color: Colors.white),
@@ -124,7 +125,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
         Text(
           'Stokya\'ya Hoş Geldiniz',
           style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-            color: const Color(0xFF1e3a8a),
+            color: AppTheme.navyColor,
             fontWeight: FontWeight.bold,
           ),
         ),
@@ -145,19 +146,19 @@ class _RegisterScreenState extends State<RegisterScreen> {
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
           decoration: BoxDecoration(
-            color: const Color(0xFF1e3a8a).withOpacity(0.1),
+            color: AppTheme.navyColor.withOpacity(0.1),
             borderRadius: BorderRadius.circular(8),
-            border: Border.all(color: const Color(0xFF1e3a8a).withOpacity(0.3)),
+            border: Border.all(color: AppTheme.navyColor.withOpacity(0.3)),
           ),
           child: Row(
             children: [
-              const Icon(Icons.business_center, color: Color(0xFF1e3a8a), size: 20),
+              const Icon(Icons.business_center, color: AppTheme.navyColor, size: 20),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
                   'Bu kayıt sadece işletmeler içindir',
                   style: TextStyle(
-                    color: const Color(0xFF1e3a8a),
+                    color: AppTheme.navyColor,
                     fontSize: 12,
                     fontWeight: FontWeight.w500,
                   ),

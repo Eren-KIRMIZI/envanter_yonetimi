@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../providers/app_provider.dart';
 import '../providers/auth_provider.dart';
-import '../../features/scanner/screens/scanner_screen.dart';
+import '../../features/home/screens/dashboard_screen.dart';
 import '../../features/products/screens/products_screen.dart';
 import '../../features/credit/screens/credit_screen.dart';
 import '../../features/reports/screens/reports_screen.dart';
@@ -52,7 +52,7 @@ class MainNavigation extends StatelessWidget {
   Widget _buildBody(int currentIndex, AuthProvider authProvider) {
     switch (currentIndex) {
       case 0:
-        return const ScannerScreen();
+        return const DashboardScreen();
       case 1:
         return const ProductsScreen();
       case 2:
@@ -66,7 +66,7 @@ class MainNavigation extends StatelessWidget {
       case 6:
         return const SettingsScreen();
       default:
-        return const ScannerScreen();
+        return const DashboardScreen();
     }
   }
 
@@ -77,8 +77,8 @@ class MainNavigation extends StatelessWidget {
   ) {
     List<BottomNavigationBarItem> items = [
       const BottomNavigationBarItem(
-        icon: Icon(Icons.qr_code_scanner),
-        label: 'Tara',
+        icon: Icon(Icons.home),
+        label: 'Ana Sayfa',
       ),
       const BottomNavigationBarItem(
         icon: Icon(Icons.inventory),
@@ -106,7 +106,7 @@ class MainNavigation extends StatelessWidget {
     // Çalışan ise sadece belirli sekmeler göster
     if (authProvider.isEmployee) {
       items = [
-        items[0], // Tara
+        items[0], // Ana Sayfa
         items[1], // Ürünler (sadece görüntüleme)
         items[6], // Ayarlar
       ];
@@ -120,7 +120,7 @@ class MainNavigation extends StatelessWidget {
         // Çalışan ise index mapping
         if (authProvider.isEmployee) {
           switch (index) {
-            case 0: // Tara
+            case 0: // Ana Sayfa
               appProvider.setCurrentIndex(0);
               break;
             case 1: // Ürünler

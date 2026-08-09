@@ -23,23 +23,24 @@ CREATE TABLE users (
 );
 
 CREATE TABLE products (
-  id          SERIAL PRIMARY KEY,
-  name        TEXT NOT NULL,
-  brand       TEXT NOT NULL DEFAULT '',
-  barcode     TEXT NOT NULL DEFAULT '',
-  sku         TEXT NOT NULL DEFAULT '',
-  description TEXT NOT NULL DEFAULT '',
-  price       DOUBLE PRECISION NOT NULL DEFAULT 0,
-  unit        TEXT NOT NULL DEFAULT 'adet',
-  stock       DOUBLE PRECISION NOT NULL DEFAULT 0,
-  min_stock   DOUBLE PRECISION NOT NULL DEFAULT 5,
-  image_urls  JSONB NOT NULL DEFAULT '[]',
-  category    TEXT NOT NULL DEFAULT 'Genel',
-  created_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
-  updated_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
-  created_by  INTEGER REFERENCES users(id),
-  is_active   BOOLEAN NOT NULL DEFAULT true,
-  metadata    JSONB
+  id             SERIAL PRIMARY KEY,
+  name           TEXT NOT NULL,
+  brand          TEXT NOT NULL DEFAULT '',
+  barcode        TEXT NOT NULL DEFAULT '',
+  sku            TEXT NOT NULL DEFAULT '',
+  description    TEXT NOT NULL DEFAULT '',
+  price          DOUBLE PRECISION NOT NULL DEFAULT 0,
+  purchase_price DOUBLE PRECISION NOT NULL DEFAULT 0,
+  unit           TEXT NOT NULL DEFAULT 'adet',
+  stock          DOUBLE PRECISION NOT NULL DEFAULT 0,
+  min_stock      DOUBLE PRECISION NOT NULL DEFAULT 5,
+  image_urls     JSONB NOT NULL DEFAULT '[]',
+  category       TEXT NOT NULL DEFAULT 'Genel',
+  created_at     TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at     TIMESTAMPTZ NOT NULL DEFAULT now(),
+  created_by     INTEGER REFERENCES users(id),
+  is_active      BOOLEAN NOT NULL DEFAULT true,
+  metadata       JSONB
 );
 
 CREATE TABLE inventory (
@@ -109,6 +110,13 @@ CREATE TABLE appointments (
   status           TEXT NOT NULL DEFAULT 'pending', -- 'pending' | 'confirmed' | 'cancelled' | 'completed'
   notes            TEXT,
   created_at       TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE TABLE favorites (
+  user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  product_id INTEGER NOT NULL REFERENCES products(id) ON DELETE CASCADE,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  PRIMARY KEY (user_id, product_id)
 );
 
 CREATE INDEX idx_products_active ON products (is_active);

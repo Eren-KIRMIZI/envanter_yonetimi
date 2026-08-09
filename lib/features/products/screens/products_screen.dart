@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:cached_network_image/cached_network_image.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'dart:async';
 import 'package:flutter/foundation.dart';
 import '../../../shared/providers/auth_provider.dart';
@@ -10,6 +11,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../../shared/models/product_model.dart';
 import '../providers/product_provider.dart';
 import '../providers/sales_provider.dart';
+import '../providers/favorites_provider.dart';
 import 'add_product_screen.dart';
 import 'product_detail_screen.dart';
 
@@ -28,6 +30,7 @@ class _ProductsScreenState extends State<ProductsScreen>
   String _selectedCategory = 'Tümü';
   bool _isSearchActive = false;
   bool _isGridView = true;
+  List<String> _recentSearches = [];
 
   // Kategori seçenekleri
   final List<Map<String, dynamic>> _categories = [
@@ -50,6 +53,20 @@ class _ProductsScreenState extends State<ProductsScreen>
     WidgetsBinding.instance.addPostFrameCallback((_) {
       Provider.of<ProductProvider>(context, listen: false).loadProducts();
     });
+    _loadRecentSearches();
+    _loadDefaultView();
+  }
+
+  Future<void> _loadDefaultView() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final view = prefs.getString('products_default_view');
+      if (mounted && view != null) {
+        setState(() => _isGridView = view != 'list');
+      }
+    } catch (e) {
+      // Silent fail
+    }
   }
 
   @override
@@ -84,6 +101,11 @@ class _ProductsScreenState extends State<ProductsScreen>
                 // Search Bar
                 SliverToBoxAdapter(
                   child: _buildSearchBar(),
+                ),
+
+                // Recent Searches
+                SliverToBoxAdapter(
+                  child: _buildRecentSearches(),
                 ),
 
                 // Category Filter
@@ -652,6 +674,44 @@ class _ProductsScreenState extends State<ProductsScreen>
                                   ),
                           ),
                         ),
+                      // Favorite Button
+                      Positioned(
+                        top: 4,
+                        left: 4,
+                        child: Consumer<FavoritesProvider>(
+                          builder: (context, favoritesProvider, child) {
+                            final isFav = favoritesProvider.isFavorite(product.id);
+                            return GestureDetector(
+                              onTap: () async {
+                                try {
+                                  await favoritesProvider.toggleFavorite(product.id);
+                                } catch (e) {
+                                  if (context.mounted) {
+                                    ScaffoldMessenger.of(context).showSnackBar(
+                                      SnackBar(
+                                        content: Text('Hata: $e'),
+                                        backgroundColor: AppTheme.errorColor,
+                                      ),
+                                    );
+                                  }
+                                }
+                              },
+                              child: Container(
+                                padding: EdgeInsets.all(isVeryCompact ? 3 : 5),
+                                decoration: BoxDecoration(
+                                  color: Colors.black.withOpacity(0.35),
+                                  shape: BoxShape.circle,
+                                ),
+                                child: Icon(
+                                  isFav ? Icons.favorite : Icons.favorite_border,
+                                  color: isFav ? Colors.redAccent : Colors.white,
+                                  size: isVeryCompact ? 12 : (isCompact ? 14 : 16),
+                                ),
+                              ),
+                            );
+                          },
+                        ),
+                      ),
                     ],
                   ),
                 ),
@@ -861,6 +921,33 @@ class _ProductsScreenState extends State<ProductsScreen>
                   ],
                 ),
               ),
+            const SizedBox(width: 4),
+            Consumer<FavoritesProvider>(
+              builder: (context, favoritesProvider, child) {
+                final isFav = favoritesProvider.isFavorite(product.id);
+                return GestureDetector(
+                  onTap: () async {
+                    try {
+                      await favoritesProvider.toggleFavorite(product.id);
+                    } catch (e) {
+                      if (context.mounted) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text('Hata: $e'),
+                            backgroundColor: AppTheme.errorColor,
+                          ),
+                        );
+                      }
+                    }
+                  },
+                  child: Icon(
+                    isFav ? Icons.favorite : Icons.favorite_border,
+                    size: 20,
+                    color: isFav ? Colors.redAccent : Colors.grey[400],
+                  ),
+                );
+              },
+            ),
           ],
         ),
         subtitle: Column(
@@ -934,8 +1021,126 @@ class _ProductsScreenState extends State<ProductsScreen>
 
     _debounceTimer?.cancel();
     _debounceTimer = Timer(const Duration(milliseconds: 300), () {
+      if (query.trim().isNotEmpty) {
+        _saveSearchTerm(query.trim());
+      }
       _updateFilteredProducts();
     });
+  }
+
+  Future<void> _loadRecentSearches() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final saved = prefs.getStringList('recent_searches') ?? [];
+      if (mounted) {
+        setState(() => _recentSearches = saved);
+      }
+    } catch (e) {
+      print('Error loading recent searches: $e');
+    }
+  }
+
+  Future<void> _saveSearchTerm(String term) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final list = List<String>.from(_recentSearches);
+      list.removeWhere((t) => t.toLowerCase() == term.toLowerCase());
+      list.insert(0, term);
+      if (list.length > 8) list.removeRange(8, list.length);
+      await prefs.setStringList('recent_searches', list);
+      if (mounted) {
+        setState(() => _recentSearches = list);
+      }
+    } catch (e) {
+      print('Error saving recent search: $e');
+    }
+  }
+
+  void _applyRecentSearch(String term) {
+    setState(() {
+      _searchController.text = term;
+    });
+    _onSearchChanged(term);
+  }
+
+  Widget _buildRecentSearches() {
+    if (_isSearchActive || _recentSearches.isEmpty) {
+      return const SizedBox.shrink();
+    }
+    return Container(
+      margin: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.symmetric(horizontal: 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                'Son Aramalar',
+                style: TextStyle(
+                  color: Colors.grey[600],
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              GestureDetector(
+                onTap: () => _clearRecentSearches(),
+                child: Text(
+                  'Temizle',
+                  style: TextStyle(
+                    color: AppTheme.primaryColor,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          SizedBox(
+            height: 36,
+            child: ListView.builder(
+              scrollDirection: Axis.horizontal,
+              itemCount: _recentSearches.length,
+              itemBuilder: (context, index) {
+                final term = _recentSearches[index];
+                return Padding(
+                  padding: const EdgeInsets.only(right: 8),
+                  child: ActionChip(
+                    onPressed: () => _applyRecentSearch(term),
+                    avatar: Icon(
+                      Icons.history,
+                      size: 16,
+                      color: Colors.grey[500],
+                    ),
+                    label: Text(term),
+                    labelStyle: const TextStyle(fontSize: 12),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(18),
+                    ),
+                    backgroundColor: Colors.white,
+                    side: BorderSide(color: Colors.grey[200]!),
+                  ),
+                );
+              },
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _clearRecentSearches() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.remove('recent_searches');
+      if (mounted) {
+        setState(() => _recentSearches = []);
+      }
+    } catch (e) {
+      print('Error clearing recent searches: $e');
+    }
   }
 
   void _updateFilteredProducts() {

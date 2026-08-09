@@ -17,6 +17,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   bool _lowStockNotifications = true;
   bool _paymentReminders = true;
   bool _offlineSync = true;
+  bool _isGridViewDefault = true;
 
   @override
   void initState() {
@@ -32,6 +33,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             prefs.getBool('low_stock_notifications') ?? true;
         _paymentReminders = prefs.getBool('payment_reminders') ?? true;
         _offlineSync = prefs.getBool('offline_sync') ?? true;
+        _isGridViewDefault = prefs.getString('products_default_view') != 'list';
       });
     } catch (e) {
       // Silent fail
@@ -44,6 +46,43 @@ class _SettingsScreenState extends State<SettingsScreen> {
       await prefs.setBool(key, value);
     } catch (e) {
       // Silent fail
+    }
+  }
+
+  Future<void> _showDefaultViewPicker(BuildContext context) async {
+    final selected = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) => SimpleDialog(
+        title: const Text('Ürün Listesi Görünümü'),
+        children: [
+          SimpleDialogOption(
+            onPressed: () => Navigator.pop(dialogContext, 'grid'),
+            child: const Row(
+              children: [
+                Icon(Icons.grid_view, color: AppTheme.primaryColor),
+                SizedBox(width: 12),
+                Text('Izgara (Grid)'),
+              ],
+            ),
+          ),
+          SimpleDialogOption(
+            onPressed: () => Navigator.pop(dialogContext, 'list'),
+            child: const Row(
+              children: [
+                Icon(Icons.view_list, color: AppTheme.primaryColor),
+                SizedBox(width: 12),
+                Text('Liste'),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+
+    if (selected != null && mounted) {
+      setState(() => _isGridViewDefault = selected == 'grid');
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString('products_default_view', selected);
     }
   }
 
@@ -61,10 +100,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
               const SizedBox(height: 24),
 
-              // Uygulama Ayarları
+              // İşletme Ayarları
               _buildSettingsSection(
                 context,
-                title: 'Uygulama',
+                title: 'İşletme',
                 children: [
                   _buildSwitchTile(
                     icon: Icons.cloud_sync,
@@ -81,6 +120,26 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     title: 'Barkod Ayarları',
                     subtitle: 'Tarayıcı konfigürasyonu',
                     onTap: () => _showBarcodeSettings(context),
+                  ),
+                ],
+              ),
+
+              const SizedBox(height: 24),
+
+              // Ürün Ayarları
+              _buildSettingsSection(
+                context,
+                title: 'Ürünler',
+                children: [
+                  _buildSwitchTile(
+                    icon: Icons.inventory_2,
+                    title: 'Düşük Stok Uyarıları',
+                    subtitle: 'Stok azaldığında bildirim al',
+                    value: _lowStockNotifications,
+                    onChanged: (value) {
+                      setState(() => _lowStockNotifications = value);
+                      _saveSetting('low_stock_notifications', value);
+                    },
                   ),
                 ],
               ),
@@ -133,16 +192,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   ),
                   const Divider(height: 1),
                   _buildSwitchTile(
-                    icon: Icons.inventory_2,
-                    title: 'Düşük Stok Uyarıları',
-                    subtitle: 'Stok azaldığında bildirim al',
-                    value: _lowStockNotifications,
-                    onChanged: (value) {
-                      setState(() => _lowStockNotifications = value);
-                      _saveSetting('low_stock_notifications', value);
-                    },
-                  ),
-                  _buildSwitchTile(
                     icon: Icons.payment,
                     title: 'Ödeme Hatırlatmaları',
                     subtitle: 'Veresiye vade tarihleri için hatırlatma',
@@ -151,6 +200,22 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       setState(() => _paymentReminders = value);
                       _saveSetting('payment_reminders', value);
                     },
+                  ),
+                ],
+              ),
+
+              const SizedBox(height: 24),
+
+              // Görünüm Ayarları
+              _buildSettingsSection(
+                context,
+                title: 'Görünüm',
+                children: [
+                  _buildSettingsTile(
+                    icon: Icons.grid_view,
+                    title: 'Ürün Listesi Görünümü',
+                    subtitle: _isGridViewDefault ? 'Izgara (Grid)' : 'Liste',
+                    onTap: () => _showDefaultViewPicker(context),
                   ),
                 ],
               ),

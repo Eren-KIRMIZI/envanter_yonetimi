@@ -28,6 +28,7 @@ router.post('/', requireAuth, async (req, res) => {
       sku = '',
       description = '',
       price = 0,
+      purchasePrice = 0,
       unit = 'adet',
       stock = 0,
       minStock = 5,
@@ -38,8 +39,8 @@ router.post('/', requireAuth, async (req, res) => {
     const finalSku = sku || `PRD${Date.now()}`;
 
     const result = await client.query(
-      `INSERT INTO products (name, brand, barcode, sku, description, price, unit, stock, min_stock, image_urls, category, created_at, updated_at, created_by, is_active, metadata)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,now(),now(),$12,true,$13)
+      `INSERT INTO products (name, brand, barcode, sku, description, price, purchase_price, unit, stock, min_stock, image_urls, category, created_at, updated_at, created_by, is_active, metadata)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,now(),now(),$13,true,$14)
        RETURNING *`,
       [
         name,
@@ -48,6 +49,7 @@ router.post('/', requireAuth, async (req, res) => {
         finalSku,
         description,
         price,
+        purchasePrice,
         unit,
         stock,
         minStock,
@@ -86,6 +88,7 @@ router.put('/:id', requireAuth, async (req, res) => {
       sku,
       description,
       price,
+      purchasePrice = 0,
       unit,
       stock,
       minStock,
@@ -96,9 +99,9 @@ router.put('/:id', requireAuth, async (req, res) => {
 
     const result = await pool.query(
       `UPDATE products SET
-         name=$1, brand=$2, barcode=$3, sku=$4, description=$5, price=$6, unit=$7,
-         stock=$8, min_stock=$9, image_urls=$10, category=$11, metadata=$12, updated_at=now()
-       WHERE id=$13 AND is_active=true
+         name=$1, brand=$2, barcode=$3, sku=$4, description=$5, price=$6, purchase_price=$7, unit=$8,
+         stock=$9, min_stock=$10, image_urls=$11, category=$12, metadata=$13, updated_at=now()
+       WHERE id=$14 AND is_active=true
        RETURNING *`,
       [
         name,
@@ -107,6 +110,7 @@ router.put('/:id', requireAuth, async (req, res) => {
         sku,
         description,
         price,
+        purchasePrice,
         unit,
         stock,
         minStock,
@@ -186,6 +190,22 @@ router.post('/:id/stock', requireAuth, async (req, res) => {
     res.status(500).json({ error: 'Stok güncellenirken hata oluştu' });
   } finally {
     client.release();
+  }
+});
+
+// Stok hareketleri (inventory.movements JSONB)
+router.get('/:id/movements', async (req, res) => {
+  try {
+    const result = await pool.query(
+      'SELECT movements FROM inventory WHERE product_id=$1',
+      [Number(req.params.id)]
+    );
+    if (result.rowCount === 0) return res.json([]);
+    const movements = result.rows[0].movements || [];
+    res.json(movements.reverse());
+  } catch (e) {
+    console.error('movements error:', e);
+    res.status(500).json({ error: 'Stok hareketleri yüklenirken hata oluştu' });
   }
 });
 

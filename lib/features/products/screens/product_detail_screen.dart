@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/foundation.dart';
@@ -8,6 +9,7 @@ import '../../../shared/models/product_model.dart';
 import '../../../core/theme/app_theme.dart';
 import '../providers/product_provider.dart';
 import '../providers/sales_provider.dart';
+import '../providers/favorites_provider.dart';
 import 'edit_product_screen.dart';
 
 class ProductDetailScreen extends StatefulWidget {
@@ -23,11 +25,31 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
   int _currentImageIndex = 0;
   Map<String, Map<String, dynamic>>? _salesStats;
   bool _loadingSales = true;
+  List<dynamic> _movements = [];
+  bool _loadingMovements = true;
 
   @override
   void initState() {
     super.initState();
     _loadSalesStats();
+    _loadMovements();
+  }
+
+  Future<void> _loadMovements() async {
+    try {
+      final movements =
+          await context.read<ProductProvider>().getMovements(widget.product.id);
+      if (mounted) {
+        setState(() {
+          _movements = movements;
+          _loadingMovements = false;
+        });
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() => _loadingMovements = false);
+      }
+    }
   }
 
   Future<void> _loadSalesStats() async {
@@ -73,6 +95,38 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
               ),
             ),
             actions: [
+              Consumer<FavoritesProvider>(
+                builder: (context, favoritesProvider, child) {
+                  final isFav = favoritesProvider.isFavorite(widget.product.id);
+                  return Container(
+                    margin: const EdgeInsets.all(8),
+                    decoration: BoxDecoration(
+                      color: Colors.black.withOpacity(0.3),
+                      shape: BoxShape.circle,
+                    ),
+                    child: IconButton(
+                      icon: Icon(
+                        isFav ? Icons.favorite : Icons.favorite_border,
+                        color: isFav ? Colors.redAccent : Colors.white,
+                      ),
+                      onPressed: () async {
+                        try {
+                          await favoritesProvider.toggleFavorite(widget.product.id);
+                        } catch (e) {
+                          if (mounted) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                content: Text('Hata: $e'),
+                                backgroundColor: AppTheme.errorColor,
+                              ),
+                            );
+                          }
+                        }
+                      },
+                    ),
+                  );
+                },
+              ),
               Consumer<AuthProvider>(
                 builder: (context, authProvider, child) {
                   if (!authProvider.isAdmin) return const SizedBox.shrink();
@@ -128,6 +182,11 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
 
                 // Stock Card
                 _buildStockCard(product, isLowStock),
+
+                const SizedBox(height: 16),
+
+                // Stock Movements
+                _buildMovementsCard(),
 
                 const SizedBox(height: 16),
 
@@ -381,7 +440,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
 
           const SizedBox(height: 16),
 
-          // Price
+          // Price & Profit
           Row(
             children: [
               Container(
@@ -398,7 +457,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
               Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text('Fiyat', style: TextStyle(color: Colors.grey)),
+                  const Text('Satış Fiyatı', style: TextStyle(color: Colors.grey)),
                   Text(
                     '₺${product.price.toStringAsFixed(2)}',
                     style: const TextStyle(
@@ -409,8 +468,34 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                   ),
                 ],
               ),
+              const Spacer(),
+              if (product.purchasePrice > 0)
+                _buildProfitBadge(product),
             ],
           ),
+
+          if (product.purchasePrice > 0) ...[
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                Expanded(
+                  child: _buildPriceDetail(
+                    'Alış Fiyatı',
+                    '₺${product.purchasePrice.toStringAsFixed(2)}',
+                    const Color(0xFF8B5CF6),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: _buildPriceDetail(
+                    'Birim Kâr',
+                    '₺${(product.price - product.purchasePrice).toStringAsFixed(2)}',
+                    const Color(0xFF10B981),
+                  ),
+                ),
+              ],
+            ),
+          ],
 
           const Divider(height: 32),
 
@@ -421,6 +506,75 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
           // SKU
           if (product.sku.isNotEmpty)
             _buildInfoRow(Icons.tag, 'SKU', product.sku),
+
+          // Last Updated
+          Padding(
+            padding: const EdgeInsets.only(bottom: 4),
+            child: Row(
+              children: [
+                Icon(Icons.update, size: 20, color: Colors.grey[600]),
+                const SizedBox(width: 12),
+                Text(
+                  'Son Güncelleme: ',
+                  style: TextStyle(color: Colors.grey[600]),
+                ),
+                Expanded(
+                  child: Text(
+                    DateFormat('dd.MM.yyyy HH:mm').format(product.updatedAt),
+                    style: const TextStyle(fontWeight: FontWeight.w500),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildProfitBadge(ProductModel product) {
+    final profit = product.price - product.purchasePrice;
+    final margin = product.price > 0 ? (profit / product.price * 100) : 0.0;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      decoration: BoxDecoration(
+        color: margin >= 20 ? AppTheme.successColor : AppTheme.warningColor,
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Text(
+        'Kâr %${margin.toStringAsFixed(0)}',
+        style: const TextStyle(
+          color: Colors.white,
+          fontWeight: FontWeight.bold,
+          fontSize: 12,
+        ),
+      ),
+    );
+  }
+
+  Widget _buildPriceDetail(String label, String value, Color color) {
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: color.withOpacity(0.1),
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            label,
+            style: TextStyle(color: color.withOpacity(0.8), fontSize: 12),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            value,
+            style: TextStyle(
+              color: color,
+              fontSize: 16,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
         ],
       ),
     );
@@ -530,6 +684,142 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                   fontWeight: FontWeight.w600,
                 ),
               ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildMovementsCard() {
+    return Container(
+      margin: const EdgeInsets.symmetric(horizontal: 16),
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.05),
+            blurRadius: 10,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  color: const Color(0xFF3B82F6).withOpacity(0.1),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: const Icon(Icons.swap_vert, color: Color(0xFF3B82F6)),
+              ),
+              const SizedBox(width: 12),
+              const Text(
+                'Stok Hareketleri',
+                style: TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+
+          if (_loadingMovements)
+            const Padding(
+              padding: EdgeInsets.all(16),
+              child: Center(child: CircularProgressIndicator()),
+            )
+          else if (_movements.isEmpty)
+            Padding(
+              padding: const EdgeInsets.all(16),
+              child: Center(
+                child: Text(
+                  'Henüz stok hareketi yok',
+                  style: TextStyle(color: Colors.grey[500]),
+                ),
+              ),
+            )
+          else
+            ..._movements.take(10).map(_buildMovementItem),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildMovementItem(dynamic movement) {
+    final m = (movement as Map).cast<String, dynamic>();
+    final date = m['date'] != null
+        ? DateTime.tryParse(m['date'].toString())
+        : null;
+    final type = (m['type'] ?? 'manual_update').toString();
+    final quantity = (m['quantity'] ?? 0).toDouble();
+    final reason = (m['reason'] ?? '').toString();
+    final isIn = quantity >= 0;
+
+    final typeLabel = switch (type) {
+      'sale' => 'Satış',
+      'purchase' => 'Alış',
+      'sale_return' => 'Satış İadesi',
+      'purchase_return' => 'Alış İadesi',
+      _ => 'Stok Güncelleme',
+    };
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Row(
+        children: [
+          Container(
+            padding: const EdgeInsets.all(8),
+            decoration: BoxDecoration(
+              color: (isIn ? AppTheme.successColor : AppTheme.errorColor)
+                  .withOpacity(0.1),
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: Icon(
+              isIn ? Icons.add : Icons.remove,
+              color: isIn ? AppTheme.successColor : AppTheme.errorColor,
+              size: 18,
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  typeLabel,
+                  style: const TextStyle(fontWeight: FontWeight.w600),
+                ),
+                if (reason.isNotEmpty)
+                  Text(
+                    reason,
+                    style: TextStyle(color: Colors.grey[600], fontSize: 12),
+                  ),
+              ],
+            ),
+          ),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Text(
+                '${isIn ? '+' : ''}${quantity.toStringAsFixed(0)} adet',
+                style: TextStyle(
+                  fontWeight: FontWeight.bold,
+                  color: isIn ? AppTheme.successColor : AppTheme.errorColor,
+                ),
+              ),
+              if (date != null)
+                Text(
+                  DateFormat('dd.MM HH:mm').format(date.toLocal()),
+                  style: TextStyle(color: Colors.grey[500], fontSize: 12),
+                ),
             ],
           ),
         ],

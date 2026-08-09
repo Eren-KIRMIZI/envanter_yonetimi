@@ -43,6 +43,7 @@ function mapProduct(row) {
     sku: row.sku,
     description: row.description,
     price: row.price,
+    purchasePrice: row.purchase_price,
     unit: row.unit,
     stock: row.stock,
     minStock: row.min_stock,

@@ -48,6 +48,27 @@ router.get('/today', requireAuth, async (req, res) => {
   }
 });
 
+// Son N günün günlük satış toplamları (dashboard grafiği için)
+router.get('/daily', requireAuth, async (req, res) => {
+  try {
+    const days = Math.min(Number(req.query.days) || 7, 90);
+    const result = await pool.query(
+      `SELECT to_char(sale_date AT TIME ZONE 'UTC', 'YYYY-MM-DD') AS day,
+              COALESCE(SUM(total_price), 0) AS total,
+              COUNT(*) AS count
+       FROM sales
+       WHERE sale_date >= date_trunc('day', now()) - ($1 || ' days')::interval
+       GROUP BY day
+       ORDER BY day ASC`,
+      [days - 1]
+    );
+    res.json(result.rows);
+  } catch (e) {
+    console.error('daily sales error:', e);
+    res.status(500).json({ error: 'Günlük satışlar yüklenirken hata oluştu' });
+  }
+});
+
 // Ürüne göre satışlar
 router.get('/product/:productId', requireAuth, async (req, res) => {
   try {

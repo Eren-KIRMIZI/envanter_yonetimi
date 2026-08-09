@@ -7,12 +7,14 @@ import 'features/appointments/providers/appointment_provider.dart';
 import 'shared/providers/auth_provider.dart';
 import 'shared/providers/app_provider.dart';
 import 'features/products/providers/product_provider.dart';
+import 'features/products/providers/favorites_provider.dart';
 import 'features/credit/providers/credit_provider.dart';
 import 'features/notes/providers/notes_provider.dart';
 import 'features/products/providers/sales_provider.dart';
 
 import 'features/home/screens/home_page.dart';
 import 'shared/widgets/main_navigation.dart';
+import 'shared/widgets/splash_screen.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -33,6 +35,7 @@ class StokyaApp extends StatelessWidget {
         ChangeNotifierProvider(create: (_) => AuthProvider()),
         ChangeNotifierProvider(create: (_) => AppProvider()),
         ChangeNotifierProvider(create: (_) => ProductProvider()),
+        ChangeNotifierProvider(create: (_) => FavoritesProvider()),
         ChangeNotifierProvider(create: (_) => CreditProvider()),
         ChangeNotifierProvider(create: (_) => NotesProvider()),
         ChangeNotifierProvider(create: (_) => SalesProvider()),
@@ -44,6 +47,10 @@ class StokyaApp extends StatelessWidget {
         debugShowCheckedModeBanner: false,
         home: Consumer<AuthProvider>(
           builder: (context, authProvider, child) {
+            // Oturum geri yüklenirken splash göster
+            if (authProvider.isRestoring) {
+              return const SplashScreen();
+            }
             // Auth durumuna göre yönlendirme
             if (authProvider.isAuthenticated) {
               return const MainNavigation();

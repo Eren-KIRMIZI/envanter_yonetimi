@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../../../shared/providers/auth_provider.dart';
 import '../../../shared/models/credit_model.dart';
 import '../../../core/theme/app_theme.dart';
@@ -593,6 +594,36 @@ class _CreditScreenState extends State<CreditScreen>
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
+                  // Borç Özeti
+                  Row(
+                    children: [
+                      Expanded(
+                        child: _buildSummaryBox(
+                          'Toplam',
+                          credit.totalAmount,
+                          tab.color,
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: _buildSummaryBox(
+                          'Ödenen',
+                          credit.paidAmount,
+                          AppTheme.successColor,
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: _buildSummaryBox(
+                          'Kalan',
+                          credit.remainingAmount,
+                          AppTheme.errorColor,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const Divider(height: 24),
+
                   // Ürünler
                   if (credit.items.isNotEmpty) ...[
                     Row(
@@ -694,38 +725,61 @@ class _CreditScreenState extends State<CreditScreen>
                     builder: (context, authProvider, child) {
                       if (!authProvider.isAdmin) return const SizedBox.shrink();
 
-                      return Row(
+                      return Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          if (tabIndex != 1) ...[
-                            Expanded(
-                              child: ElevatedButton.icon(
-                                onPressed: () => _showPaymentDialog(credit),
-                                icon: const Icon(Icons.payment, size: 18),
-                                label: const Text('Ödeme Al'),
-                                style: ElevatedButton.styleFrom(
-                                  backgroundColor: AppTheme.successColor,
-                                  foregroundColor: Colors.white,
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(10),
+                          Row(
+                            children: [
+                              if (tabIndex != 1) ...[
+                                Expanded(
+                                  child: ElevatedButton.icon(
+                                    onPressed: () => _showPaymentDialog(credit),
+                                    icon: const Icon(Icons.payment, size: 18),
+                                    label: const Text('Ödeme Al'),
+                                    style: ElevatedButton.styleFrom(
+                                      backgroundColor: AppTheme.successColor,
+                                      foregroundColor: Colors.white,
+                                      shape: RoundedRectangleBorder(
+                                        borderRadius: BorderRadius.circular(10),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                              ],
+                              Expanded(
+                                child: OutlinedButton.icon(
+                                  onPressed: () => _confirmDelete(credit),
+                                  icon: const Icon(Icons.delete, size: 18, color: Colors.red),
+                                  label: const Text('Sil', style: TextStyle(color: Colors.red)),
+                                  style: OutlinedButton.styleFrom(
+                                    side: const BorderSide(color: Colors.red),
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(10),
+                                    ),
                                   ),
                                 ),
                               ),
-                            ),
-                            const SizedBox(width: 8),
-                          ],
-                          Expanded(
-                            child: OutlinedButton.icon(
-                              onPressed: () => _confirmDelete(credit),
-                              icon: const Icon(Icons.delete, size: 18, color: Colors.red),
-                              label: const Text('Sil', style: TextStyle(color: Colors.red)),
+                            ],
+                          ),
+                          if (credit.customerPhone.isNotEmpty &&
+                              credit.remainingAmount > 0) ...[
+                            const SizedBox(height: 8),
+                            OutlinedButton.icon(
+                              onPressed: () => _shareViaWhatsApp(credit),
+                              icon: const Icon(Icons.chat, size: 18, color: Color(0xFF25D366)),
+                              label: const Text(
+                                'WhatsApp ile Hatırlat',
+                                style: TextStyle(color: Color(0xFF25D366)),
+                              ),
                               style: OutlinedButton.styleFrom(
-                                side: const BorderSide(color: Colors.red),
+                                side: const BorderSide(color: Color(0xFF25D366)),
                                 shape: RoundedRectangleBorder(
                                   borderRadius: BorderRadius.circular(10),
                                 ),
                               ),
                             ),
-                          ),
+                          ],
                         ],
                       );
                     },
@@ -737,6 +791,107 @@ class _CreditScreenState extends State<CreditScreen>
         ),
       ),
     );
+  }
+
+  Widget _buildSummaryBox(String label, double amount, Color color) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
+      decoration: BoxDecoration(
+        color: color.withOpacity(0.1),
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: Column(
+        children: [
+          Text(
+            label,
+            style: TextStyle(
+              color: color.withOpacity(0.8),
+              fontSize: 11,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            '₺${amount.toStringAsFixed(2)}',
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              color: color,
+              fontWeight: FontWeight.bold,
+              fontSize: 13,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _shareViaWhatsApp(CreditModel credit) async {
+    final phone = credit.customerPhone.replaceAll(RegExp(r'[^0-9]'), '');
+    if (phone.isEmpty) return;
+
+    final lastPayment = credit.payments.isNotEmpty
+        ? credit.payments.reduce(
+            (a, b) => a.date.isAfter(b.date) ? a : b,
+          )
+        : null;
+
+    final itemLines = credit.items
+        .map((item) => '• ${item.productName}: '
+            '${item.quantity.toStringAsFixed(0)} ${item.unit} '
+            'x ₺${item.unitPrice.toStringAsFixed(2)}')
+        .join('\n');
+
+    final dueLine = credit.dueDate != null
+        ? '\nVade Tarihi: ${_formatDate(credit.dueDate!)}'
+        : '';
+
+    final lastPaymentLine = lastPayment != null
+        ? '\nSon Ödeme: ₺${lastPayment.amount.toStringAsFixed(2)} '
+            '(${_formatDate(lastPayment.date)})'
+        : '';
+
+    final message = [
+      'Merhaba ${credit.customerFullName},',
+      '',
+      'Veresiye borç durumunuzu hatırlatmak isteriz:',
+      '',
+      'Toplam Borç: ₺${credit.totalAmount.toStringAsFixed(2)}',
+      'Ödenen: ₺${credit.paidAmount.toStringAsFixed(2)}',
+      'Kalan Borç: ₺${credit.remainingAmount.toStringAsFixed(2)}',
+      dueLine,
+      lastPaymentLine,
+      '',
+      if (itemLines.isNotEmpty) itemLines,
+      '',
+      'Bilgi için bizimle iletişime geçebilirsiniz.',
+      'Stokya',
+    ].where((line) => line.isNotEmpty).join('\n');
+
+    final uri = Uri.parse(
+      'https://wa.me/$phone?text=${Uri.encodeComponent(message)}',
+    );
+
+    try {
+      final launched = await launchUrl(uri, mode: LaunchMode.externalApplication);
+      if (!launched && mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('WhatsApp açılamadı'),
+            backgroundColor: AppTheme.errorColor,
+          ),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Hata: $e'),
+            backgroundColor: AppTheme.errorColor,
+          ),
+        );
+      }
+    }
   }
 
   IconData _getPaymentMethodIcon(String method) {

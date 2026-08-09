@@ -29,7 +29,7 @@
     <uses-feature android:name="android.hardware.camera.flash" android:required="false" />
 
     <application
-        android:label="stokya"
+        android:label="Stokya"
         android:name="${applicationName}"
         android:icon="@mipmap/launcher_icon">
         <activity

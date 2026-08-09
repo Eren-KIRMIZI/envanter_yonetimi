@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../../shared/providers/auth_provider.dart';
 import '../../../core/constants/app_constants.dart';
+import '../../../core/theme/app_theme.dart';
 import 'register_screen.dart';
 
 class LoginScreen extends StatefulWidget {
@@ -101,7 +102,7 @@ class _LoginScreenState extends State<LoginScreen> {
           width: 120,
           height: 120,
           decoration: BoxDecoration(
-            color: const Color(0xFF1e3a8a),
+            color: AppTheme.navyColor,
             borderRadius: BorderRadius.circular(24),
           ),
           child: const Icon(Icons.store, size: 60, color: Colors.white),
@@ -112,7 +113,7 @@ class _LoginScreenState extends State<LoginScreen> {
         Text(
           AppConstants.appName,
           style: Theme.of(context).textTheme.displayLarge?.copyWith(
-            color: const Color(0xFF1e3a8a),
+            color: AppTheme.navyColor,
             fontWeight: FontWeight.bold,
           ),
         ),
@@ -196,9 +197,9 @@ class _LoginScreenState extends State<LoginScreen> {
                 ),
               )
             : const Text(
-                'Giriş Yap',
-                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
-              ),
+                    'Giriş Yap',
+                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: Colors.white),
+                  ),
       ),
     );
   }
@@ -208,21 +209,22 @@ class _LoginScreenState extends State<LoginScreen> {
       height: 50,
       child: OutlinedButton.icon(
         onPressed: authProvider.isLoading ? null : _handleDemoLogin,
-        icon: const Icon(Icons.play_circle_fill, color: Color(0xFF1e3a8a)),
+        icon: const Icon(Icons.play_circle_fill, color: AppTheme.primaryColor),
         label: const Text(
           'Demo ile Otomatik Giriş',
           style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
         ),
         style: OutlinedButton.styleFrom(
-          foregroundColor: const Color(0xFF1e3a8a),
-          side: const BorderSide(color: Color(0xFF1e3a8a)),
+          foregroundColor: AppTheme.navyColor,
+          side: const BorderSide(color: AppTheme.navyColor),
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
         ),
       ),
     );
   }
 
-  Widget _buildErrorMessage(String message) {    return Container(
+  Widget _buildErrorMessage(String message) {
+    return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         color: Colors.red[50],

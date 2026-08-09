@@ -1,0 +1,49 @@
+const express = require('express');
+const pool = require('../db');
+const { requireAuth } = require('../middleware/auth');
+
+const router = express.Router();
+
+// Kullanicinin favori urunleri
+router.get('/', requireAuth, async (req, res) => {
+  try {
+    const result = await pool.query(
+      `SELECT product_id, created_at FROM favorites WHERE user_id=$1 ORDER BY created_at DESC`,
+      [req.user.id]
+    );
+    res.json(result.rows.map((r) => String(r.product_id)));
+  } catch (e) {
+    console.error('favorites list error:', e);
+    res.status(500).json({ error: 'Favoriler yüklenirken hata oluştu' });
+  }
+});
+
+// Favoriye ekle
+router.post('/:productId', requireAuth, async (req, res) => {
+  try {
+    await pool.query(
+      'INSERT INTO favorites (user_id, product_id) VALUES ($1,$2) ON CONFLICT DO NOTHING',
+      [req.user.id, Number(req.params.productId)]
+    );
+    res.json({ success: true });
+  } catch (e) {
+    console.error('favorite add error:', e);
+    res.status(500).json({ error: 'Favoriye eklenirken hata oluştu' });
+  }
+});
+
+// Favoriden cikar
+router.delete('/:productId', requireAuth, async (req, res) => {
+  try {
+    await pool.query(
+      'DELETE FROM favorites WHERE user_id=$1 AND product_id=$2',
+      [req.user.id, Number(req.params.productId)]
+    );
+    res.json({ success: true });
+  } catch (e) {
+    console.error('favorite remove error:', e);
+    res.status(500).json({ error: 'Favoriden çıkarılırken hata oluştu' });
+  }
+});
+
+module.exports = router;

@@ -21,6 +21,7 @@ class ProductProvider with ChangeNotifier {
       'sku': data['sku'] ?? '',
       'description': data['description'] ?? '',
       'price': (data['price'] ?? 0).toDouble(),
+      'purchasePrice': (data['purchasePrice'] ?? 0).toDouble(),
       'unit': data['unit'] ?? 'adet',
       'stock': (data['stock'] ?? 0).toDouble(),
       'minStock': (data['minStock'] ?? 5).toDouble(),
@@ -201,6 +202,18 @@ class ProductProvider with ChangeNotifier {
     } finally {
       _isLoading = false;
       notifyListeners();
+    }
+  }
+
+  // Ürün stok hareketlerini getir
+  Future<List<dynamic>> getMovements(String productId) async {
+    try {
+      final res = await ApiClient.get('/products/$productId/movements');
+      if (res is List) return res;
+      return (res['movements'] as List?) ?? [];
+    } catch (e) {
+      print('Error fetching movements: $e');
+      return [];
     }
   }
 

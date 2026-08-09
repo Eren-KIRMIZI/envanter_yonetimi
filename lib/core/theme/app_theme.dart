@@ -2,8 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 class AppTheme {
-  // Teknik raporda belirtilen renkler
-  static const Color primaryColor = Color(0xFF1e3a8a); // Koyu mavi
+  // Stokya marka renk paleti: Turuncu + Lacivert
+  static const Color primaryColor = Color(0xFFf97316); // Turuncu
+  static const Color navyColor = Color(0xFF1e293b); // Lacivert
+  static const Color navyDarkColor = Color(0xFF0f172a); // Koyu lacivert
   static const Color backgroundColor = Color(0xFFffffff); // Beyaz
   static const Color surfaceColor = Color(0xFFf8fafc);
   static const Color errorColor = Color(0xFFdc2626);
@@ -17,10 +19,12 @@ class AppTheme {
       useMaterial3: true,
       colorScheme: const ColorScheme.light(
         primary: primaryColor,
+        secondary: navyColor,
         surface: backgroundColor,
         background: backgroundColor,
         error: errorColor,
         onPrimary: backgroundColor,
+        onSecondary: backgroundColor,
         onSurface: textPrimary,
         onBackground: textPrimary,
         onError: backgroundColor,
@@ -60,9 +64,9 @@ class AppTheme {
         ),
       ),
 
-      // App Bar Theme
+      // App Bar Theme (Lacivert)
       appBarTheme: AppBarTheme(
-        backgroundColor: primaryColor,
+        backgroundColor: navyColor,
         foregroundColor: backgroundColor,
         elevation: 0,
         centerTitle: true,
@@ -73,7 +77,7 @@ class AppTheme {
         ),
       ),
 
-      // Button Themes
+      // Button Themes (Turuncu)
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
           backgroundColor: primaryColor,
@@ -83,15 +87,15 @@ class AppTheme {
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
           textStyle: GoogleFonts.inter(
             fontSize: 16,
-            fontWeight: FontWeight.w500,
+            fontWeight: FontWeight.w600,
           ),
         ),
       ),
 
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
-          foregroundColor: primaryColor,
-          side: const BorderSide(color: primaryColor),
+          foregroundColor: navyColor,
+          side: const BorderSide(color: navyColor),
           padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
           textStyle: GoogleFonts.inter(
@@ -149,6 +153,14 @@ class AppTheme {
         backgroundColor: primaryColor,
         foregroundColor: backgroundColor,
         elevation: 4,
+      ),
+
+      // Chip Theme
+      chipTheme: ChipThemeData(
+        backgroundColor: surfaceColor,
+        selectedColor: primaryColor,
+        labelStyle: GoogleFonts.inter(color: textPrimary, fontSize: 13),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
       ),
     );
   }
