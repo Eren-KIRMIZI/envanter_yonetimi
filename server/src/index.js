@@ -12,6 +12,7 @@ const appointmentRoutes = require('./routes/appointments');
 const publicRoutes = require('./routes/public');
 const uploadRoutes = require('./routes/upload');
 const favoriteRoutes = require('./routes/favorites');
+const dashboardRoutes = require('./routes/dashboard');
 
 const app = express();
 const PORT = Number(process.env.PORT) || 3000;
@@ -32,6 +33,7 @@ app.use('/api/appointments', appointmentRoutes);
 app.use('/api/public', publicRoutes);
 app.use('/api/upload', uploadRoutes);
 app.use('/api/favorites', favoriteRoutes);
+app.use('/api/dashboard', dashboardRoutes);
 
 app.get('/api/health', (req, res) => {
   res.json({ status: 'ok' });

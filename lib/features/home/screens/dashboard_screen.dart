@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:intl/intl.dart';
 import '../../../shared/providers/auth_provider.dart';
-import '../../../shared/models/product_model.dart';
+import '../../../core/services/api_client.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../products/providers/product_provider.dart';
 import '../../products/providers/sales_provider.dart';
@@ -21,7 +21,9 @@ class DashboardScreen extends StatefulWidget {
 
 class _DashboardScreenState extends State<DashboardScreen> {
   bool _isLoading = true;
+  Map<String, dynamic> _summary = {};
   List<Map<String, dynamic>> _dailySales = [];
+  int _trendDays = 7;
 
   @override
   void initState() {
@@ -43,13 +45,27 @@ class _DashboardScreenState extends State<DashboardScreen> {
         creditProvider.loadCredits(),
         favoritesProvider.loadFavorites(),
       ]);
-      _dailySales = await salesProvider.getDailySales(days: 7);
+
+      final summary = await ApiClient.get('/dashboard/summary');
+      final dailySales = await salesProvider.getDailySales(days: _trendDays);
+
       if (mounted) {
-        setState(() => _isLoading = false);
+        setState(() {
+          _summary = (summary as Map?)?.cast<String, dynamic>() ?? {};
+          _dailySales = dailySales;
+          _isLoading = false;
+        });
       }
     } catch (e) {
       if (mounted) setState(() => _isLoading = false);
     }
+  }
+
+  Future<void> _changeTrend(int days) async {
+    setState(() => _trendDays = days);
+    final salesProvider = Provider.of<SalesProvider>(context, listen: false);
+    final dailySales = await salesProvider.getDailySales(days: days);
+    if (mounted) setState(() => _dailySales = dailySales);
   }
 
   String _greeting() {
@@ -60,25 +76,31 @@ class _DashboardScreenState extends State<DashboardScreen> {
     return 'İyi akşamlar';
   }
 
-  List<ProductModel> get _criticalStock {
-    final products = Provider.of<ProductProvider>(context).products;
-    return products.where((p) => p.stock <= p.minStock).toList()
-      ..sort((a, b) => (a.stock / a.minStock).compareTo(b.stock / b.minStock));
+  double _num(Map? map, String key) {
+    if (map == null) return 0;
+    final v = map[key];
+    return v is num ? v.toDouble() : 0;
   }
 
-  double get _creditTotal {
-    return Provider.of<CreditProvider>(context).totalCreditAmount;
-  }
+  double get _todayAmount => _num(_summary['today'], 'amount');
+  double get _todayProfit => _num(_summary['today'], 'profit');
+  int get _todayCount => (_summary['today']?['count'] as int?) ?? 0;
+  double get _stockValue => (_summary['stockValue'] as num?)?.toDouble() ?? 0;
+  double get _monthAmount => _num(_summary['month'], 'amount');
+  double get _monthProfit => _num(_summary['month'], 'profit');
+  double get _lastMonthAmount => _num(_summary['lastMonth'], 'amount');
 
-  double get _todaySales {
-    if (_dailySales.isEmpty) return 0;
-    final today = DateFormat('yyyy-MM-dd').format(DateTime.now());
-    final row = _dailySales.lastWhere(
-      (r) => r['day'] == today,
-      orElse: () => {'total': 0.0},
-    );
-    return (row['total'] ?? 0).toDouble();
-  }
+  List<Map<String, dynamic>> get _lowStock =>
+      (_summary['lowStock'] as List? ?? []).cast<Map<String, dynamic>>();
+  List<Map<String, dynamic>> get _topProducts =>
+      (_summary['topProducts'] as List? ?? []).cast<Map<String, dynamic>>();
+  List<Map<String, dynamic>> get _topProfitProducts =>
+      (_summary['topProfitProducts'] as List? ?? [])
+          .cast<Map<String, dynamic>>();
+  List<Map<String, dynamic>> get _slowProducts =>
+      (_summary['slowProducts'] as List? ?? []).cast<Map<String, dynamic>>();
+  List<Map<String, dynamic>> get _topCustomers =>
+      (_summary['topCustomers'] as List? ?? []).cast<Map<String, dynamic>>();
 
   @override
   Widget build(BuildContext context) {
@@ -100,18 +122,69 @@ class _DashboardScreenState extends State<DashboardScreen> {
       children: [
         _buildGreeting(),
         const SizedBox(height: 20),
-        _buildStatsGrid(),
+        _buildKpiRow(),
+        const SizedBox(height: 20),
+        _buildMonthComparison(),
         const SizedBox(height: 20),
         _buildQuickActions(),
         const SizedBox(height: 20),
-        _buildDailyChart(),
+        _buildTrendCard(),
         const SizedBox(height: 20),
         _buildCriticalStock(),
+        if (_topProducts.isNotEmpty) ...[
+          const SizedBox(height: 20),
+          _buildRankingList(
+            title: '🏆 En Çok Satan 5',
+            items: _topProducts,
+            subtitleOf: (item) =>
+                '${_num(item, 'quantity').toStringAsFixed(0)} adet • ₺${_num(item, 'total').toStringAsFixed(2)}',
+          ),
+        ],
+        if (_topProfitProducts.isNotEmpty) ...[
+          const SizedBox(height: 20),
+          _buildRankingList(
+            title: '💰 En Kârlı 5',
+            items: _topProfitProducts,
+            subtitleOf: (item) =>
+                '₺${_num(item, 'profit').toStringAsFixed(2)} kâr • ${_num(item, 'quantity').toStringAsFixed(0)} adet',
+            accent: AppTheme.successColor,
+          ),
+        ],
+        if (_slowProducts.isNotEmpty) ...[
+          const SizedBox(height: 20),
+          _buildRankingList(
+            title: '💤 30 Gündür Satılmayan',
+            items: _slowProducts,
+            subtitleOf: (item) =>
+                'Stok: ${_num(item, 'stock').toStringAsFixed(0)} ${item['unit']}',
+            accent: Colors.grey,
+            icon: Icons.schedule,
+          ),
+        ],
+        if (_topCustomers.isNotEmpty) ...[
+          const SizedBox(height: 20),
+          _buildRankingList(
+            title: '👥 En Çok Borçlu Müşteriler',
+            items: _topCustomers,
+            subtitleOf: (item) => '${item['customer_phone'] ?? ''}'.trim(),
+            trailingOf: (item) => Text(
+              '₺${_num(item, 'remaining_amount').toStringAsFixed(2)}',
+              style: const TextStyle(
+                fontWeight: FontWeight.bold,
+                color: AppTheme.warningColor,
+              ),
+            ),
+            accent: AppTheme.warningColor,
+            icon: Icons.person,
+          ),
+        ],
         const SizedBox(height: 20),
         _buildFavoritesSection(),
       ],
     );
   }
+
+  // MARK: - Greeting
 
   Widget _buildGreeting() {
     final user = Provider.of<AuthProvider>(context).currentUser;
@@ -155,29 +228,30 @@ class _DashboardScreenState extends State<DashboardScreen> {
     );
   }
 
-  Widget _buildStatsGrid() {
-    final products = Provider.of<ProductProvider>(context).products;
+  // MARK: - KPI (Ciro / Kâr / Stok Değeri)
+
+  Widget _buildKpiRow() {
     return Row(
       children: [
         _statCard(
-          icon: Icons.inventory_2,
-          color: AppTheme.primaryColor,
-          label: 'Toplam Ürün',
-          value: NumberFormat.decimalPattern('tr').format(products.length),
-        ),
-        const SizedBox(width: 12),
-        _statCard(
-          icon: Icons.account_balance_wallet,
-          color: AppTheme.navyColor,
-          label: 'Veresiye',
-          value: '₺${NumberFormat.decimalPattern('tr').format(_creditTotal)}',
-        ),
-        const SizedBox(width: 12),
-        _statCard(
           icon: Icons.point_of_sale,
+          color: AppTheme.primaryColor,
+          label: 'Bugünkü Ciro',
+          value: '₺${_compact(_todayAmount)}',
+        ),
+        const SizedBox(width: 12),
+        _statCard(
+          icon: Icons.trending_up,
           color: AppTheme.successColor,
-          label: 'Bugünkü Satış',
-          value: '₺${NumberFormat.decimalPattern('tr').format(_todaySales)}',
+          label: 'Bugünkü Kâr',
+          value: '₺${_compact(_todayProfit)}',
+        ),
+        const SizedBox(width: 12),
+        _statCard(
+          icon: Icons.inventory_2,
+          color: AppTheme.navyColor,
+          label: 'Stok Değeri',
+          value: '₺${_compact(_stockValue)}',
         ),
       ],
     );
@@ -218,7 +292,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
             Text(
               value,
               style: const TextStyle(
-                fontSize: 16,
+                fontSize: 15,
                 fontWeight: FontWeight.bold,
                 color: AppTheme.navyColor,
               ),
@@ -240,6 +314,105 @@ class _DashboardScreenState extends State<DashboardScreen> {
       ),
     );
   }
+
+  // MARK: - Bu Ay vs Geçen Ay
+
+  Widget _buildMonthComparison() {
+    final change = _lastMonthAmount > 0
+        ? ((_monthAmount - _lastMonthAmount) / _lastMonthAmount) * 100
+        : (_monthAmount > 0 ? 100.0 : 0.0);
+    final isUp = change >= 0;
+    return _sectionCard(
+      title: '📅 Bu Ay vs Geçen Ay',
+      child: Column(
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: _compareColumn(
+                  label: 'Bu Ay',
+                  amount: _monthAmount,
+                  profit: _monthProfit,
+                  color: AppTheme.primaryColor,
+                ),
+              ),
+              Container(width: 1, height: 60, color: Colors.grey[200]),
+              Expanded(
+                child: _compareColumn(
+                  label: 'Geçen Ay',
+                  amount: _lastMonthAmount,
+                  profit: null,
+                  color: Colors.grey,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(
+                isUp ? Icons.arrow_upward : Icons.arrow_downward,
+                size: 16,
+                color: isUp ? AppTheme.successColor : AppTheme.errorColor,
+              ),
+              const SizedBox(width: 4),
+              Text(
+                '${isUp ? '+' : ''}${change.toStringAsFixed(1)}%',
+                style: TextStyle(
+                  fontWeight: FontWeight.bold,
+                  color: isUp ? AppTheme.successColor : AppTheme.errorColor,
+                ),
+              ),
+              const SizedBox(width: 6),
+              Text(
+                'ciroya göre',
+                style: TextStyle(fontSize: 12, color: Colors.grey[600]),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _compareColumn({
+    required String label,
+    required double amount,
+    required double? profit,
+    required Color color,
+  }) {
+    return Column(
+      children: [
+        Text(
+          label,
+          style: TextStyle(
+            fontSize: 12,
+            color: color,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+        const SizedBox(height: 6),
+        Text(
+          '₺${NumberFormat.decimalPattern('tr').format(amount)}',
+          style: const TextStyle(
+            fontSize: 18,
+            fontWeight: FontWeight.bold,
+            color: AppTheme.navyColor,
+          ),
+        ),
+        if (profit != null) ...[
+          const SizedBox(height: 2),
+          Text(
+            'Kâr: ₺${NumberFormat.decimalPattern('tr').format(profit)}',
+            style: const TextStyle(fontSize: 12, color: AppTheme.successColor),
+          ),
+        ],
+      ],
+    );
+  }
+
+  // MARK: - Hızlı İşlemler
 
   Widget _buildQuickActions() {
     return Row(
@@ -327,95 +500,155 @@ class _DashboardScreenState extends State<DashboardScreen> {
     );
   }
 
-  Widget _buildDailyChart() {
+  // MARK: - Satış Trendi
+
+  Widget _buildTrendCard() {
     final maxTotal = _dailySales.fold<double>(
       0,
       (m, r) => (r['total'] ?? 0).toDouble() > m
           ? (r['total'] ?? 0).toDouble()
           : m,
     );
+    final title = _trendDays == 1
+        ? 'Bugünkü Satış'
+        : _trendDays == 7
+            ? 'Son 7 Gün Satış'
+            : 'Son 30 Gün Satış';
+
     return _sectionCard(
-      title: '📊 Son 7 Gün Satış',
-      child: SizedBox(
-        height: 160,
-        child: _dailySales.isEmpty
-            ? const Center(
-                child: Text(
-                  'Henüz satış kaydı yok',
-                  style: TextStyle(color: AppTheme.textSecondary),
-                ),
-              )
-            : Row(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: _dailySales.map((row) {
-                  final total = (row['total'] ?? 0).toDouble();
-                  final dayStr = row['day'].toString();
-                  final date = DateTime.tryParse(dayStr);
-                  final height = maxTotal == 0
-                      ? 0.0
-                      : (total / maxTotal) * 120;
-                  return Expanded(
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 4),
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.end,
-                        children: [
-                          Text(
-                            total > 0 ? '₺${_compact(total)}' : '',
-                            style: const TextStyle(
-                              fontSize: 9,
-                              color: AppTheme.textSecondary,
-                            ),
-                          ),
-                          const SizedBox(height: 4),
-                          Container(
-                            height: height,
-                            decoration: BoxDecoration(
-                              color: date != null &&
-                                      date.weekday == DateTime.now().weekday &&
-                                      date.day == DateTime.now().day
-                                  ? AppTheme.primaryColor
-                                  : AppTheme.navyColor.withOpacity(0.25),
-                              borderRadius: const BorderRadius.vertical(
-                                top: Radius.circular(4),
-                              ),
-                            ),
-                          ),
-                          const SizedBox(height: 4),
-                          Text(
-                            date == null
-                                ? '?'
-                                : DateFormat.E('tr').format(date),
-                            style: const TextStyle(
-                              fontSize: 10,
-                              color: AppTheme.textSecondary,
-                            ),
-                          ),
-                        ],
-                      ),
+      title: '📊 $title',
+      child: Column(
+        children: [
+          SizedBox(
+            height: 32,
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                _trendChip('Bugün', 1),
+                const SizedBox(width: 8),
+                _trendChip('Hafta', 7),
+                const SizedBox(width: 8),
+                _trendChip('Ay', 30),
+              ],
+            ),
+          ),
+          const SizedBox(height: 12),
+          SizedBox(
+            height: 160,
+            child: _dailySales.isEmpty
+                ? const Center(
+                    child: Text(
+                      'Henüz satış kaydı yok',
+                      style: TextStyle(color: AppTheme.textSecondary),
                     ),
-                  );
-                }).toList(),
+                  )
+                : Row(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: _dailySales.map((row) {
+                      final total = (row['total'] ?? 0).toDouble();
+                      final dayStr = row['day'].toString();
+                      final date = DateTime.tryParse(dayStr);
+                      final height = maxTotal == 0
+                          ? 0.0
+                          : (total / maxTotal) * 120;
+                      return Expanded(
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 4),
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.end,
+                            children: [
+                              Text(
+                                total > 0 ? '₺${_compact(total)}' : '',
+                                style: const TextStyle(
+                                  fontSize: 9,
+                                  color: AppTheme.textSecondary,
+                                ),
+                              ),
+                              const SizedBox(height: 4),
+                              Container(
+                                height: height,
+                                decoration: BoxDecoration(
+                                  color: date != null &&
+                                          date.day == DateTime.now().day
+                                      ? AppTheme.primaryColor
+                                      : AppTheme.navyColor.withOpacity(0.25),
+                                  borderRadius: const BorderRadius.vertical(
+                                    top: Radius.circular(4),
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(height: 4),
+                              Text(
+                                date == null
+                                    ? '?'
+                                    : _trendDays == 1
+                                        ? 'Bugün'
+                                        : DateFormat.E('tr').format(date),
+                                style: const TextStyle(
+                                  fontSize: 10,
+                                  color: AppTheme.textSecondary,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      );
+                    }).toList(),
+                  ),
+          ),
+          if (_todayCount > 0)
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Text(
+                'Bugün $_todayCount satış • kâr ₺${_todayProfit.toStringAsFixed(2)}',
+                style: const TextStyle(
+                  fontSize: 12,
+                  color: AppTheme.textSecondary,
+                ),
               ),
+            ),
+        ],
       ),
     );
   }
 
-  String _compact(double value) {
-    if (value >= 1000) {
-      final k = value / 1000;
-      return '${k.toStringAsFixed(k >= 10 ? 0 : 1)}k';
-    }
-    return value.toStringAsFixed(0);
+  Widget _trendChip(String label, int days) {
+    final selected = _trendDays == days;
+    return InkWell(
+      onTap: () => _changeTrend(days),
+      borderRadius: BorderRadius.circular(20),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+        decoration: BoxDecoration(
+          color: selected ? AppTheme.primaryColor : Colors.grey[100],
+          borderRadius: BorderRadius.circular(20),
+        ),
+        child: Text(
+          label,
+          style: TextStyle(
+            fontSize: 12,
+            fontWeight: FontWeight.w600,
+            color: selected ? Colors.white : AppTheme.textSecondary,
+          ),
+        ),
+      ),
+    );
   }
 
+  // MARK: - Kritik Stok
+
   Widget _buildCriticalStock() {
-    final critical = _criticalStock;
-    if (critical.isEmpty) return const SizedBox.shrink();
+    if (_lowStock.isEmpty) return const SizedBox.shrink();
     return _sectionCard(
       title: '⚠️ Kritik Stoklar',
       child: Column(
-        children: critical.take(5).map((p) {
+        children: _lowStock.take(5).map((low) {
+          final name = (low['name'] ?? '').toString();
+          final stock = _num(low, 'stock');
+          final minStock = _num(low, 'min_stock');
+          final sold30 = _num(low, 'sold_30');
+          final unit = (low['unit'] ?? 'adet').toString();
+          final daysText = _daysLeftEstimate(stock, sold30);
           return ListTile(
             dense: true,
             contentPadding: EdgeInsets.zero,
@@ -433,18 +666,18 @@ class _DashboardScreenState extends State<DashboardScreen> {
               ),
             ),
             title: Text(
-              p.name,
+              name,
               style: const TextStyle(
                 fontSize: 13,
                 fontWeight: FontWeight.w600,
               ),
             ),
             subtitle: Text(
-              'Minimum: ${p.minStock.toStringAsFixed(0)}',
+              'Minimum: ${minStock.toStringAsFixed(0)} • $daysText',
               style: const TextStyle(fontSize: 11),
             ),
             trailing: Text(
-              '${p.stock.toStringAsFixed(0)} ${p.unit}',
+              '${stock.toStringAsFixed(0)} $unit',
               style: const TextStyle(
                 fontSize: 14,
                 fontWeight: FontWeight.bold,
@@ -456,6 +689,69 @@ class _DashboardScreenState extends State<DashboardScreen> {
       ),
     );
   }
+
+  String _daysLeftEstimate(double stock, double sold30) {
+    if (sold30 <= 0) return 'satış verisi yok';
+    final dailyAvg = sold30 / 30;
+    final days = (stock / dailyAvg).round();
+    if (days <= 0) return 'stok bitti!';
+    return '~$days gün yeter';
+  }
+
+  // MARK: - Sıralama Listeleri
+
+  Widget _buildRankingList({
+    required String title,
+    required List<Map<String, dynamic>> items,
+    required String Function(Map<String, dynamic>) subtitleOf,
+    Widget Function(Map<String, dynamic>)? trailingOf,
+    Color accent = AppTheme.primaryColor,
+    IconData icon = Icons.emoji_events,
+  }) {
+    return _sectionCard(
+      title: title,
+      child: Column(
+        children: List.generate(items.length, (index) {
+          final item = items[index];
+          final name = (item['product_name'] ?? item['name'] ?? '').toString();
+          return ListTile(
+            dense: true,
+            contentPadding: EdgeInsets.zero,
+            leading: CircleAvatar(
+              radius: 18,
+              backgroundColor: index < 3
+                  ? accent.withOpacity(0.15)
+                  : Colors.grey.withOpacity(0.1),
+              child: index < 3
+                  ? Icon(icon, size: 18, color: accent)
+                  : Text(
+                      '${index + 1}',
+                      style: const TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.bold,
+                        color: Colors.grey,
+                      ),
+                    ),
+            ),
+            title: Text(
+              name,
+              style: const TextStyle(
+                fontSize: 13,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+            subtitle: Text(
+              subtitleOf(item),
+              style: const TextStyle(fontSize: 11),
+            ),
+            trailing: trailingOf?.call(item),
+          );
+        }),
+      ),
+    );
+  }
+
+  // MARK: - Sık Kullandıklarım
 
   Widget _buildFavoritesSection() {
     final favoritesProvider =
@@ -505,6 +801,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
     );
   }
 
+  // MARK: - Yardımcılar
+
   Widget _sectionCard({
     required String title,
     required Widget child,
@@ -538,5 +836,13 @@ class _DashboardScreenState extends State<DashboardScreen> {
         ],
       ),
     );
+  }
+
+  String _compact(double value) {
+    if (value >= 1000) {
+      final k = value / 1000;
+      return '${k.toStringAsFixed(k >= 10 ? 0 : 1)}k';
+    }
+    return value.toStringAsFixed(0);
   }
 }

@@ -1,0 +1,112 @@
+const express = require('express');
+const pool = require('../db');
+const { requireAuth } = require('../middleware/auth');
+
+const router = express.Router();
+
+// Dashboard özet verileri (ciro, kâr, stok değeri, kritik stok, top listeler)
+router.get('/summary', requireAuth, async (req, res) => {
+  try {
+    const [today, month, lastMonth, stockValue, lowStock, topProducts, topProfit, slowProducts, topCustomers] =
+      await Promise.all([
+        pool.query(
+          `SELECT COALESCE(SUM(s.total_price),0)::float AS amount,
+                  COUNT(*)::int AS count,
+                  COALESCE(SUM(s.total_price - COALESCE(s.quantity * p.purchase_price, 0)),0)::float AS profit
+           FROM sales s
+           LEFT JOIN products p ON s.product_id = p.id
+           WHERE s.sale_date >= date_trunc('day', now())`
+        ),
+        pool.query(
+          `SELECT COALESCE(SUM(s.total_price),0)::float AS amount,
+                  COUNT(*)::int AS count,
+                  COALESCE(SUM(s.total_price - COALESCE(s.quantity * p.purchase_price, 0)),0)::float AS profit
+           FROM sales s
+           LEFT JOIN products p ON s.product_id = p.id
+           WHERE s.sale_date >= date_trunc('month', now())`
+        ),
+        pool.query(
+          `SELECT COALESCE(SUM(s.total_price),0)::float AS amount,
+                  COUNT(*)::int AS count,
+                  COALESCE(SUM(s.total_price - COALESCE(s.quantity * p.purchase_price, 0)),0)::float AS profit
+           FROM sales s
+           LEFT JOIN products p ON s.product_id = p.id
+           WHERE s.sale_date >= date_trunc('month', now()) - interval '1 month'
+             AND s.sale_date < date_trunc('month', now())`
+        ),
+        pool.query(
+          `SELECT COALESCE(SUM(stock * purchase_price),0)::float AS value
+           FROM products WHERE is_active = true`
+        ),
+        pool.query(
+          `SELECT p.id::text, p.name, p.unit, p.stock, p.min_stock, p.price,
+                  COALESCE((SELECT SUM(s.quantity) FROM sales s
+                            WHERE s.product_id = p.id
+                              AND s.sale_date >= date_trunc('day', now()) - interval '30 days'), 0)::float AS sold_30
+           FROM products p
+           WHERE p.is_active = true AND p.stock <= p.min_stock
+           ORDER BY (p.stock::float / NULLIF(p.min_stock, 0)) ASC
+           LIMIT 10`
+        ),
+        pool.query(
+          `SELECT product_id::text, product_name,
+                  SUM(quantity)::float AS quantity,
+                  SUM(total_price)::float AS total
+           FROM sales
+           WHERE product_id IS NOT NULL
+             AND sale_date >= date_trunc('day', now()) - interval '30 days'
+           GROUP BY product_id, product_name
+           ORDER BY quantity DESC
+           LIMIT 5`
+        ),
+        pool.query(
+          `SELECT s.product_id::text, s.product_name,
+                  SUM(s.total_price - COALESCE(s.quantity * p.purchase_price, 0))::float AS profit,
+                  SUM(s.quantity)::float AS quantity
+           FROM sales s
+           LEFT JOIN products p ON s.product_id = p.id
+           WHERE s.product_id IS NOT NULL
+             AND s.sale_date >= date_trunc('day', now()) - interval '30 days'
+           GROUP BY s.product_id, s.product_name
+           ORDER BY profit DESC
+           LIMIT 5`
+        ),
+        pool.query(
+          `SELECT p.id::text, p.name, p.unit, p.stock, p.price, p.purchase_price
+           FROM products p
+           WHERE p.is_active = true
+             AND NOT EXISTS (
+               SELECT 1 FROM sales s
+               WHERE s.product_id = p.id
+                 AND s.sale_date >= date_trunc('day', now()) - interval '30 days'
+             )
+           ORDER BY p.stock DESC
+           LIMIT 5`
+        ),
+        pool.query(
+          `SELECT id::text, customer_name, customer_surname, customer_phone, remaining_amount::float
+           FROM credits
+           WHERE remaining_amount > 0
+           ORDER BY remaining_amount DESC
+           LIMIT 5`
+        ),
+      ]);
+
+    res.json({
+      today: today.rows[0],
+      month: month.rows[0],
+      lastMonth: lastMonth.rows[0],
+      stockValue: stockValue.rows[0].value,
+      lowStock: lowStock.rows,
+      topProducts: topProducts.rows,
+      topProfitProducts: topProfit.rows,
+      slowProducts: slowProducts.rows,
+      topCustomers: topCustomers.rows,
+    });
+  } catch (e) {
+    console.error('dashboard summary error:', e);
+    res.status(500).json({ error: 'Dashboard verileri yüklenirken hata oluştu' });
+  }
+});
+
+module.exports = router;
