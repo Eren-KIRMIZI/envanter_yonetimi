@@ -4,6 +4,8 @@ import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:http_parser/http_parser.dart';
 
+import 'offline_queue_service.dart';
+
 /// REST API istemcisi.
 /// Tüm HTTP çağrıları bu sınıf üzerinden yapılır; JWT token
 /// [setToken]/[clearToken] ile yönetilir.
@@ -57,6 +59,51 @@ class ApiClient {
   }
 
   static Future<dynamic> post(String path, [Map<String, dynamic>? body]) async {
+    try {
+      return await postRaw(path, body);
+    } on ApiException {
+      rethrow;
+    } catch (_) {
+      // Ağ hatası: işlem kaybolmasın diye kuyruğa al (auth hariç)
+      if (!path.startsWith('/auth/')) {
+        await OfflineQueueService.enqueue(method: 'POST', path: path, body: body);
+      }
+      throw const OfflineQueueException(
+          'Bağlantı kurulamadı. İşlem kuyruğa alındı, çevrimiçi olunca senkronize edilecek.');
+    }
+  }
+
+  static Future<dynamic> put(String path, [Map<String, dynamic>? body]) async {
+    try {
+      return await putRaw(path, body);
+    } on ApiException {
+      rethrow;
+    } catch (_) {
+      if (!path.startsWith('/auth/')) {
+        await OfflineQueueService.enqueue(method: 'PUT', path: path, body: body);
+      }
+      throw const OfflineQueueException(
+          'Bağlantı kurulamadı. İşlem kuyruğa alındı, çevrimiçi olunca senkronize edilecek.');
+    }
+  }
+
+  static Future<dynamic> delete(String path) async {
+    try {
+      return await deleteRaw(path);
+    } on ApiException {
+      rethrow;
+    } catch (_) {
+      if (!path.startsWith('/auth/')) {
+        await OfflineQueueService.enqueue(method: 'DELETE', path: path, body: null);
+      }
+      throw const OfflineQueueException(
+          'Bağlantı kurulamadı. İşlem kuyruğa alındı, çevrimiçi olunca senkronize edilecek.');
+    }
+  }
+
+  /// Kuyruk oynatımı için ham istekler (ağ hatasında kuyruğa ekleme yapmaz).
+  static Future<dynamic> postRaw(
+      String path, [Map<String, dynamic>? body]) async {
     final resp = await http.post(
       _uri(path),
       headers: _headers(),
@@ -66,7 +113,7 @@ class ApiClient {
     return resp.body.isEmpty ? null : jsonDecode(resp.body);
   }
 
-  static Future<dynamic> put(String path, [Map<String, dynamic>? body]) async {
+  static Future<dynamic> putRaw(String path, [Map<String, dynamic>? body]) async {
     final resp = await http.put(
       _uri(path),
       headers: _headers(),
@@ -76,7 +123,7 @@ class ApiClient {
     return resp.body.isEmpty ? null : jsonDecode(resp.body);
   }
 
-  static Future<dynamic> delete(String path) async {
+  static Future<dynamic> deleteRaw(String path) async {
     final resp = await http.delete(_uri(path), headers: _headers());
     _checkStatus(resp);
     return resp.body.isEmpty ? null : jsonDecode(resp.body);
@@ -137,6 +184,15 @@ class ApiException implements Exception {
   final String message;
 
   ApiException(this.statusCode, this.message);
+
+  @override
+  String toString() => message;
+}
+
+class OfflineQueueException implements Exception {
+  final String message;
+
+  const OfflineQueueException(this.message);
 
   @override
   String toString() => message;

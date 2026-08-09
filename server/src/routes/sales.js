@@ -69,6 +69,32 @@ router.get('/daily', requireAuth, async (req, res) => {
   }
 });
 
+// En çok satan ürünler (satış adedine göre)
+router.get('/top', requireAuth, async (req, res) => {
+  try {
+    const days = Number(req.query.days) || 30;
+    const limit = Math.min(Number(req.query.limit) || 10, 50);
+    const result = await pool.query(
+      `SELECT product_id,
+              product_name,
+              SUM(quantity)::float AS quantity,
+              SUM(total_price)::float AS total,
+              COUNT(*)::int AS count
+       FROM sales
+       WHERE product_id IS NOT NULL
+         AND sale_date >= date_trunc('day', now()) - ($1 || ' days')::interval
+       GROUP BY product_id, product_name
+       ORDER BY quantity DESC
+       LIMIT $2`,
+      [days - 1, limit]
+    );
+    res.json(result.rows);
+  } catch (e) {
+    console.error('top sales error:', e);
+    res.status(500).json({ error: 'En çok satan ürünler yüklenirken hata oluştu' });
+  }
+});
+
 // Ürüne göre satışlar
 router.get('/product/:productId', requireAuth, async (req, res) => {
   try {

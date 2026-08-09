@@ -1,21 +1,25 @@
 import 'package:flutter/material.dart';
 import 'package:connectivity_plus/connectivity_plus.dart';
+import '../../core/services/offline_queue_service.dart';
 
 class AppProvider extends ChangeNotifier {
   int _currentIndex = 0;
   bool _isOnline = true;
   bool _isLoading = false;
   String? _statusMessage;
+  int _pendingSyncCount = 0;
 
   // Getters
   int get currentIndex => _currentIndex;
   bool get isOnline => _isOnline;
   bool get isLoading => _isLoading;
   String? get statusMessage => _statusMessage;
+  int get pendingSyncCount => _pendingSyncCount;
 
   // Constructor
   AppProvider() {
     _checkConnectivity();
+    _initialSync();
   }
 
   // Bottom navigation index değiştir
@@ -46,16 +50,36 @@ class AppProvider extends ChangeNotifier {
     });
   }
 
-  // Offline verileri senkronize et
+  // Uygulama açılışında çevrimiçiyse bekleyen offline işlemleri senkronize et
+  Future<void> _initialSync() async {
+    try {
+      final results = await Connectivity().checkConnectivity();
+      final online =
+          results.isNotEmpty && results.first != ConnectivityResult.none;
+      if (!online) return;
+      _pendingSyncCount = await OfflineQueueService.pendingCount();
+      if (_pendingSyncCount == 0) return;
+      _statusMessage =
+          '$_pendingSyncCount bekleyen işlem senkronize ediliyor...';
+      notifyListeners();
+      await _syncOfflineData();
+    } catch (_) {
+      // Sessiz geç; kullanıcı çevrimiçi olduğunda yeniden dene
+    }
+  }
+
+  // Offline verileri gerçek kuyruktan senkronize et
   Future<void> _syncOfflineData() async {
     try {
       _isLoading = true;
       notifyListeners();
 
-      // TODO: Offline verileri Firebase'e sync et
-      await Future.delayed(const Duration(seconds: 2)); // Simülasyon
+      await OfflineQueueService.flush();
+      _pendingSyncCount = await OfflineQueueService.pendingCount();
 
-      _statusMessage = 'Veriler başarıyla senkronize edildi.';
+      _statusMessage = _pendingSyncCount > 0
+          ? 'Senkronizasyon tamamlanamadı. $_pendingSyncCount işlem bekliyor.'
+          : 'Veriler başarıyla senkronize edildi.';
     } catch (e) {
       _statusMessage = 'Senkronizasyon hatası: $e';
     } finally {

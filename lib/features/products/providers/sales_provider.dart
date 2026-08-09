@@ -52,34 +52,18 @@ class SalesProvider with ChangeNotifier {
     }
   }
 
-  // Haftalık satış sayısı
-  Future<Map<String, dynamic>> getWeeklySales(String productId) async {
-    final data = await ApiClient.get('/sales/product/$productId/stats');
-    return {
-      'count': data['weekly']['count'] ?? 0,
-      'quantity': (data['weekly']['quantity'] ?? 0.0).toDouble(),
-      'amount': (data['weekly']['amount'] ?? 0.0).toDouble(),
-    };
-  }
-
-  // Aylık satış sayısı
-  Future<Map<String, dynamic>> getMonthlySales(String productId) async {
-    final data = await ApiClient.get('/sales/product/$productId/stats');
-    return {
-      'count': data['monthly']['count'] ?? 0,
-      'quantity': (data['monthly']['quantity'] ?? 0.0).toDouble(),
-      'amount': (data['monthly']['amount'] ?? 0.0).toDouble(),
-    };
-  }
-
-  // Yıllık satış sayısı
-  Future<Map<String, dynamic>> getYearlySales(String productId) async {
-    final data = await ApiClient.get('/sales/product/$productId/stats');
-    return {
-      'count': data['yearly']['count'] ?? 0,
-      'quantity': (data['yearly']['quantity'] ?? 0.0).toDouble(),
-      'amount': (data['yearly']['amount'] ?? 0.0).toDouble(),
-    };
+  // En çok satan ürünler (satış adedine göre)
+  Future<List<Map<String, dynamic>>> getTopProducts({
+    int days = 30,
+    int limit = 10,
+  }) async {
+    try {
+      final data = await ApiClient.get('/sales/top?days=$days&limit=$limit');
+      return (data as List).map((e) => e as Map<String, dynamic>).toList();
+    } catch (e) {
+      print('Error getting top products: $e');
+      return [];
+    }
   }
 
   // Tüm satış istatistiklerini getir

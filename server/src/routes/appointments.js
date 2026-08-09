@@ -35,6 +35,32 @@ router.post('/', async (req, res) => {
       return res.status(400).json({ error: 'İşletme, müşteri adı ve tarih gerekli' });
     }
 
+    const appointment = new Date(appointmentDate);
+    if (isNaN(appointment.getTime())) {
+      return res.status(400).json({ error: 'Geçersiz randevu tarihi' });
+    }
+
+    // İşletme kaydı var mı kontrol et
+    const biz = await pool.query(
+      'SELECT id FROM users WHERE id=$1 AND is_active=true',
+      [Number(businessId)]
+    );
+    if (biz.rowCount === 0) {
+      return res.status(400).json({ error: 'İşletme bulunamadı' });
+    }
+
+    // Aynı saat için çift randevu engelle (aynı işletme + pending/confirmed)
+    const dup = await pool.query(
+      `SELECT id FROM appointments
+       WHERE business_id=$1
+         AND status IN ('pending', 'confirmed')
+         AND appointment_date = $2`,
+      [Number(businessId), appointment]
+    );
+    if (dup.rowCount > 0) {
+      return res.status(400).json({ error: 'Bu saat için randevu dolu' });
+    }
+
     const result = await pool.query(
       `INSERT INTO appointments (business_id, customer_name, customer_phone, customer_email, appointment_date, status, notes, created_at)
        VALUES ($1,$2,$3,$4,$5,'pending',$6,now())
@@ -44,7 +70,7 @@ router.post('/', async (req, res) => {
         customerName,
         customerPhone,
         customerEmail,
-        new Date(appointmentDate),
+        appointment,
         notes,
       ]
     );
