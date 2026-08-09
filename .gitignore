@@ -1,0 +1,74 @@
+# === Flutter / Dart ===
+.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+.packages
+.pub-cache/
+.pub/
+build/
+**/doc/api/
+*.dill
+*.dill.track.dill
+*.cache.dill
+*.snapshot
+app.*.symbols
+app.*.map.json
+
+# === Android ===
+android/.gradle/
+android/local.properties
+android/key.properties
+*.keystore
+*.jks
+*.key
+
+# === iOS ===
+ios/Pods/
+ios/.symlinks/
+ios/Flutter/.last_build_id
+ios/Flutter/ephemeral/
+ios/Flutter/Generated.xcconfig
+ios/Flutter/flutter_export_environment.sh
+
+# === Node.js / Express backend ===
+node_modules/
+server/node_modules/
+server/uploads/
+*.log
+logs/
+
+# === Ortam değişkenleri ve sırlar (GÜVENLİK - asla commit etmeyin) ===
+.env
+.env.*
+*.pem
+*.p8
+*.p12
+serviceAccountKey.json
+google-services.json
+**/google-services.json
+GoogleService-Info.plist
+**/GoogleService-Info.plist
+lib/firebase_options.dart
+
+# === Windows ===
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+
+# === macOS ===
+.DS_Store
+
+# === IDE ve editör ===
+.idea/
+.vscode/
+*.iml
+*.swp
+*.swo
+*~
+
+# === Derleme çıktıları ===
+releases/
+dist/
+out/
+target/

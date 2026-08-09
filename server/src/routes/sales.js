@@ -1,0 +1,145 @@
+const express = require('express');
+const pool = require('../db');
+const { requireAuth } = require('../middleware/auth');
+const { mapSale } = require('../helpers');
+
+const router = express.Router();
+
+// Tüm satışlar (en yeni önce)
+router.get('/', requireAuth, async (req, res) => {
+  try {
+    const result = await pool.query(
+      'SELECT * FROM sales ORDER BY sale_date DESC, id DESC'
+    );
+    res.json(result.rows.map(mapSale));
+  } catch (e) {
+    console.error('sales list error:', e);
+    res.status(500).json({ error: 'Satışlar yüklenirken hata oluştu' });
+  }
+});
+
+// Son N satış
+router.get('/recent', requireAuth, async (req, res) => {
+  try {
+    const limit = Math.min(Number(req.query.limit) || 50, 500);
+    const result = await pool.query(
+      'SELECT * FROM sales ORDER BY sale_date DESC, id DESC LIMIT $1',
+      [limit]
+    );
+    res.json(result.rows.map(mapSale));
+  } catch (e) {
+    console.error('recent sales error:', e);
+    res.status(500).json({ error: 'Satışlar yüklenirken hata oluştu' });
+  }
+});
+
+// Bugünkü satışlar
+router.get('/today', requireAuth, async (req, res) => {
+  try {
+    const result = await pool.query(
+      `SELECT * FROM sales
+       WHERE sale_date >= date_trunc('day', now())
+       ORDER BY sale_date DESC, id DESC`
+    );
+    res.json(result.rows.map(mapSale));
+  } catch (e) {
+    console.error('today sales error:', e);
+    res.status(500).json({ error: 'Bugünkü satışlar yüklenirken hata oluştu' });
+  }
+});
+
+// Ürüne göre satışlar
+router.get('/product/:productId', requireAuth, async (req, res) => {
+  try {
+    const result = await pool.query(
+      'SELECT * FROM sales WHERE product_id=$1 ORDER BY sale_date DESC, id DESC',
+      [Number(req.params.productId)]
+    );
+    res.json(result.rows.map(mapSale));
+  } catch (e) {
+    console.error('sales by product error:', e);
+    res.status(500).json({ error: 'Satışlar yüklenirken hata oluştu' });
+  }
+});
+
+// Ürün satış istatistikleri
+router.get('/product/:productId/stats', requireAuth, async (req, res) => {
+  try {
+    const pid = Number(req.params.productId);
+    const today = new Date();
+    const weekAgo = new Date(today.getTime() - 7 * 24 * 60 * 60 * 1000);
+    const monthAgo = new Date(today.getFullYear(), today.getMonth() - 1, today.getDate());
+    const yearAgo = new Date(today.getFullYear() - 1, today.getMonth(), today.getDate());
+
+    const summarize = (rows) => {
+      let quantity = 0;
+      let amount = 0;
+      for (const r of rows) {
+        quantity += r.quantity;
+        amount += r.total_price;
+      }
+      return { count: rows.length, quantity, amount };
+    };
+
+    const [weekly, monthly, yearly] = await Promise.all([
+      pool.query(
+        'SELECT quantity, total_price FROM sales WHERE product_id=$1 AND sale_date >= $2',
+        [pid, weekAgo]
+      ),
+      pool.query(
+        'SELECT quantity, total_price FROM sales WHERE product_id=$1 AND sale_date >= $2',
+        [pid, monthAgo]
+      ),
+      pool.query(
+        'SELECT quantity, total_price FROM sales WHERE product_id=$1 AND sale_date >= $2',
+        [pid, yearAgo]
+      ),
+    ]);
+
+    res.json({
+      weekly: summarize(weekly.rows),
+      monthly: summarize(monthly.rows),
+      yearly: summarize(yearly.rows),
+    });
+  } catch (e) {
+    console.error('sales stats error:', e);
+    res.status(500).json({ error: 'Satış istatistikleri yüklenirken hata oluştu' });
+  }
+});
+
+// Satış ekle
+router.post('/', requireAuth, async (req, res) => {
+  try {
+    const {
+      productId,
+      productName,
+      quantity,
+      unitPrice,
+      creditId = null,
+      saleType = 'cash',
+    } = req.body || {};
+
+    const totalPrice = (quantity || 0) * (unitPrice || 0);
+    const result = await pool.query(
+      `INSERT INTO sales (product_id, product_name, quantity, unit_price, total_price, sale_date, created_by, credit_id, sale_type)
+       VALUES ($1,$2,$3,$4,$5,now(),$6,$7,$8)
+       RETURNING *`,
+      [
+        productId ? Number(productId) : null,
+        productName,
+        quantity,
+        unitPrice,
+        totalPrice,
+        req.user.id,
+        creditId ? Number(creditId) : null,
+        saleType,
+      ]
+    );
+    res.status(201).json(mapSale(result.rows[0]));
+  } catch (e) {
+    console.error('sale create error:', e);
+    res.status(500).json({ error: 'Satış eklenirken hata oluştu' });
+  }
+});
+
+module.exports = router;

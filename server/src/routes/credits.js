@@ -1,0 +1,162 @@
+const express = require('express');
+const pool = require('../db');
+const { requireAuth } = require('../middleware/auth');
+const { mapCredit, iso } = require('../helpers');
+
+const router = express.Router();
+
+// Vadesi gecenleri isaretle, sonra listeyi don
+async function markOverdueAndList() {
+  await pool.query(
+    `UPDATE credits SET status='overdue'
+     WHERE status='active' AND remaining_amount > 0 AND due_date IS NOT NULL AND due_date < now()`
+  );
+  const result = await pool.query(
+    'SELECT * FROM credits ORDER BY created_at DESC, id DESC'
+  );
+  return result.rows.map(mapCredit);
+}
+
+router.get('/', requireAuth, async (req, res) => {
+  try {
+    res.json(await markOverdueAndList());
+  } catch (e) {
+    console.error('credits list error:', e);
+    res.status(500).json({ error: 'Veresiye kayıtları yüklenirken hata oluştu' });
+  }
+});
+
+router.post('/', requireAuth, async (req, res) => {
+  try {
+    const {
+      customerName,
+      customerSurname = '',
+      customerPhone = '',
+      items = [],
+      totalAmount,
+      dueDate = null,
+      notes = '',
+    } = req.body || {};
+
+    if (!customerName || totalAmount == null) {
+      return res.status(400).json({ error: 'Müşteri adı ve tutar gerekli' });
+    }
+
+    const result = await pool.query(
+      `INSERT INTO credits (customer_name, customer_surname, customer_phone, items, total_amount, paid_amount, remaining_amount, created_at, due_date, status, notes, created_by, payments)
+       VALUES ($1,$2,$3,$4,$5,0,$5,now(),$6,'active',$7,$8,'[]')
+       RETURNING *`,
+      [
+        customerName,
+        customerSurname,
+        customerPhone,
+        JSON.stringify(items || []),
+        totalAmount,
+        dueDate ? new Date(dueDate) : null,
+        notes,
+        req.user.id,
+      ]
+    );
+    res.status(201).json(mapCredit(result.rows[0]));
+  } catch (e) {
+    console.error('credit create error:', e);
+    res.status(500).json({ error: 'Veresiye eklenirken hata oluştu' });
+  }
+});
+
+router.put('/:id', requireAuth, async (req, res) => {
+  try {
+    const id = Number(req.params.id);
+    const {
+      customerName,
+      customerSurname,
+      customerPhone,
+      items,
+      totalAmount,
+      paidAmount,
+      dueDate,
+      status,
+      notes,
+      payments,
+    } = req.body || {};
+
+    const remainingAmount = (totalAmount || 0) - (paidAmount || 0);
+    let newStatus = status;
+    if (remainingAmount <= 0) newStatus = 'paid';
+
+    const result = await pool.query(
+      `UPDATE credits SET
+         customer_name=$1, customer_surname=$2, customer_phone=$3, items=$4,
+         total_amount=$5, paid_amount=$6, remaining_amount=$7, due_date=$8,
+         status=$9, notes=$10, payments=$11
+       WHERE id=$12
+       RETURNING *`,
+      [
+        customerName,
+        customerSurname,
+        customerPhone,
+        JSON.stringify(items || []),
+        totalAmount,
+        paidAmount,
+        remainingAmount,
+        dueDate ? new Date(dueDate) : null,
+        newStatus,
+        notes,
+        JSON.stringify(payments || []),
+        id,
+      ]
+    );
+    if (result.rowCount === 0) return res.status(404).json({ error: 'Veresiye kaydı bulunamadı' });
+    res.json(mapCredit(result.rows[0]));
+  } catch (e) {
+    console.error('credit update error:', e);
+    res.status(500).json({ error: 'Veresiye güncellenirken hata oluştu' });
+  }
+});
+
+router.delete('/:id', requireAuth, async (req, res) => {
+  try {
+    await pool.query('DELETE FROM credits WHERE id=$1', [Number(req.params.id)]);
+    res.json({ success: true });
+  } catch (e) {
+    console.error('credit delete error:', e);
+    res.status(500).json({ error: 'Veresiye silinirken hata oluştu' });
+  }
+});
+
+router.post('/:id/payments', requireAuth, async (req, res) => {
+  try {
+    const id = Number(req.params.id);
+    const { amount, method = 'cash', notes = '' } = req.body || {};
+
+    const credit = await pool.query('SELECT * FROM credits WHERE id=$1', [id]);
+    if (credit.rowCount === 0) {
+      return res.status(404).json({ error: 'Veresiye kaydı bulunamadı' });
+    }
+    const c = credit.rows[0];
+
+    const payment = {
+      amount,
+      date: iso(new Date()),
+      method,
+      notes,
+      receivedBy: String(req.user.id),
+    };
+    const payments = [...(c.payments || []), payment];
+    const newPaidAmount = (c.paid_amount || 0) + amount;
+    const newRemainingAmount = (c.total_amount || 0) - newPaidAmount;
+    const newStatus = newRemainingAmount <= 0 ? 'paid' : c.status;
+
+    const result = await pool.query(
+      `UPDATE credits SET payments=$1, paid_amount=$2, remaining_amount=$3, status=$4
+       WHERE id=$5 RETURNING *`,
+      [JSON.stringify(payments), newPaidAmount, newRemainingAmount, newStatus, id]
+    );
+    res.json(mapCredit(result.rows[0]));
+  } catch (e) {
+    console.error('payment add error:', e);
+    res.status(500).json({ error: 'Ödeme eklenirken hata oluştu' });
+  }
+});
+
+module.exports = router;
