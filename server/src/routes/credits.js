@@ -70,33 +70,43 @@ router.post('/', requireAuth, async (req, res) => {
       if (!pid) continue;
 
       const prod = await client.query(
-        'SELECT id, stock, name FROM products WHERE id=$1 AND is_active=true',
+        'SELECT id, stock, name FROM products WHERE id=$1 AND is_active=true FOR UPDATE',
         [pid]
       );
       if (prod.rowCount === 0) continue;
 
       const p = prod.rows[0];
-      const newStock = Number(p.stock || 0) - qty;
+      const qtyNum = Number(qty);
+      if (qtyNum > Number(p.stock || 0)) {
+        await client.query('ROLLBACK');
+        return res.status(400).json({ error: `Yetersiz stok: ${p.name}` });
+      }
+      const newStock = Number(p.stock || 0) - qtyNum;
       await client.query(
         'UPDATE products SET stock=$1, updated_at=now() WHERE id=$2',
         [newStock, pid]
       );
       await client.query(
-        `UPDATE inventory SET current_stock=$1, last_updated=now(), last_updated_by=$2,
-         movements = movements || $3::jsonb
-         WHERE product_id=$4`,
+        `INSERT INTO inventory (product_id, current_stock, minimum_stock, maximum_stock, location, last_updated, last_updated_by, movements)
+         VALUES ($1,$2,(SELECT min_stock FROM products WHERE id=$1),$3,'Ana Depo',now(),$4,$5::jsonb)
+         ON CONFLICT (product_id) DO UPDATE SET
+           current_stock = EXCLUDED.current_stock,
+           last_updated = now(),
+           last_updated_by = EXCLUDED.last_updated_by,
+           movements = inventory.movements || EXCLUDED.movements`,
         [
+          pid,
           newStock,
+          newStock * 10,
           req.user.id,
           JSON.stringify([
             {
               date: new Date().toISOString(),
               type: 'sale',
-              quantity: -qty,
+              quantity: -qtyNum,
               reason: 'Veresiye',
             },
           ]),
-          pid,
         ]
       );
 

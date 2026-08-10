@@ -87,6 +87,17 @@ class _ProductSelectorWidgetState extends State<ProductSelectorWidget> {
     final quantity = double.tryParse(_quantityController.text) ?? 1;
     final price = double.tryParse(_priceController.text) ?? _selectedProduct!.price;
 
+    if (quantity > _selectedProduct!.stock) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Yetersiz stok: ${_selectedProduct!.name} (mevcut: ${_selectedProduct!.stock.toStringAsFixed(0)})'),
+          backgroundColor: AppTheme.errorColor,
+        ),
+      );
+      return;
+    }
+
+    final productName = _selectedProduct!.name;
     widget.onProductAdded(_selectedProduct!, quantity, price);
 
     // Formu temizle
@@ -99,7 +110,7 @@ class _ProductSelectorWidgetState extends State<ProductSelectorWidget> {
 
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text('${_selectedProduct?.name ?? 'Ürün'} eklendi'),
+        content: Text('$productName eklendi'),
         backgroundColor: AppTheme.successColor,
         duration: const Duration(seconds: 1),
       ),

@@ -238,4 +238,81 @@ router.post('/', requireAuth, async (req, res) => {
   }
 });
 
+// Satış iptali / iade (stok atomik geri yüklenir, kayıt işaretlenir)
+router.post('/:id/refund', requireAuth, async (req, res) => {
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+    const id = Number(req.params.id);
+    const reason = (req.body || {}).reason || 'Satış iptali';
+
+    const sale = await client.query('SELECT * FROM sales WHERE id=$1', [id]);
+    if (sale.rowCount === 0) {
+      await client.query('ROLLBACK');
+      return res.status(404).json({ error: 'Satış bulunamadı' });
+    }
+    const s = sale.rows[0];
+
+    if (s.status === 'refunded') {
+      await client.query('ROLLBACK');
+      return res.status(400).json({ error: 'Bu satış zaten iade edilmiş' });
+    }
+    if (s.credit_id) {
+      await client.query('ROLLBACK');
+      return res.status(400).json({ error: 'Veresiye satışları iade edilemez' });
+    }
+    if (!s.product_id) {
+      await client.query('ROLLBACK');
+      return res.status(400).json({ error: 'Ürünü olmayan satış iade edilemez' });
+    }
+
+    // Stoku geri yükle (satış hangi stok seviyesinden yapıldıysa oraya)
+    const qty = Number(s.quantity || 0);
+    const prod = await client.query(
+      'SELECT id, stock FROM products WHERE id=$1 AND is_active=true',
+      [s.product_id]
+    );
+    if (prod.rowCount > 0) {
+      const newStock = Number(prod.rows[0].stock || 0) + qty;
+      await client.query(
+        'UPDATE products SET stock=$1, updated_at=now() WHERE id=$2',
+        [newStock, s.product_id]
+      );
+      await client.query(
+        `UPDATE inventory SET current_stock=$1, last_updated=now(), last_updated_by=$2,
+         movements = movements || $3::jsonb
+         WHERE product_id=$4`,
+        [
+          newStock,
+          req.user.id,
+          JSON.stringify([
+            {
+              date: new Date().toISOString(),
+              type: 'refund',
+              quantity: qty,
+              reason,
+            },
+          ]),
+          s.product_id,
+        ]
+      );
+    }
+
+    await client.query(
+      `UPDATE sales SET status='refunded', refunded_at=now(), refund_reason=$1 WHERE id=$2`,
+      [reason, id]
+    );
+
+    await client.query('COMMIT');
+    const updated = await pool.query('SELECT * FROM sales WHERE id=$1', [id]);
+    res.json(mapSale(updated.rows[0]));
+  } catch (e) {
+    await client.query('ROLLBACK');
+    console.error('sale refund error:', e);
+    res.status(500).json({ error: 'Satış iade edilirken hata oluştu' });
+  } finally {
+    client.release();
+  }
+});
+
 module.exports = router;

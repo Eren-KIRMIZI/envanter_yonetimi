@@ -64,7 +64,10 @@ CREATE TABLE sales (
   sale_date    TIMESTAMPTZ NOT NULL DEFAULT now(),
   created_by   INTEGER REFERENCES users(id),
   credit_id    INTEGER,
-  sale_type    TEXT NOT NULL DEFAULT 'cash' -- 'cash' | 'credit' | 'card'
+  sale_type    TEXT NOT NULL DEFAULT 'cash', -- 'cash' | 'credit' | 'card'
+  status       TEXT NOT NULL DEFAULT 'completed', -- 'completed' | 'refunded'
+  refunded_at  TIMESTAMPTZ,
+  refund_reason TEXT
 );
 
 CREATE TABLE credits (

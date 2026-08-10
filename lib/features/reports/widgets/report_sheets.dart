@@ -534,25 +534,32 @@ void showSalesHistorySheet(
             const Divider(height: 1),
             Container(
               padding: const EdgeInsets.all(16),
-              child: Row(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Expanded(
-                    child: _miniSummaryCard(
-                      'Toplam Satış',
-                      '${salesProvider.sales.length}',
-                      Icons.shopping_cart,
-                      const Color(0xFF10B981),
-                    ),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: _miniSummaryCard(
+                          'Toplam Satış',
+                          '${salesProvider.sales.length}',
+                          Icons.shopping_cart,
+                          const Color(0xFF10B981),
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: _miniSummaryCard(
+                          'Toplam Tutar',
+                          '₺${salesProvider.totalSalesAmount.toStringAsFixed(2)}',
+                          Icons.attach_money,
+                          const Color(0xFFF59E0B),
+                        ),
+                      ),
+                    ],
                   ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: _miniSummaryCard(
-                      'Toplam Tutar',
-                      '₺${salesProvider.totalSalesAmount.toStringAsFixed(2)}',
-                      Icons.attach_money,
-                      const Color(0xFFF59E0B),
-                    ),
-                  ),
+                  const SizedBox(height: 12),
+                  _PaymentTypeBreakdown(sales: salesProvider.sales),
                 ],
               ),
             ),
@@ -599,7 +606,13 @@ void showSalesHistorySheet(
                             createdBy: '',
                           ),
                         );
-                        return _saleCard(sale, product.barcode);
+                        return _saleCard(
+                          sale,
+                          product.barcode,
+                          onRefund: sale.isRefunded || sale.saleType == 'credit'
+                              ? null
+                              : () => _confirmRefund(context, sale, salesProvider),
+                        );
                       },
                     ),
             ),
@@ -608,6 +621,144 @@ void showSalesHistorySheet(
       ),
     ),
   );
+}
+
+Future<void> _confirmRefund(
+  BuildContext context,
+  SalesModel sale,
+  SalesProvider salesProvider,
+) async {
+  final reasonController = TextEditingController();
+  final confirmed = await showDialog<bool>(
+    context: context,
+    builder: (context) => AlertDialog(
+      title: const Text('Satışı İade Et'),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            '${sale.productName} (₺${sale.totalPrice.toStringAsFixed(2)}) satışı iade edilecek ve stok geri yüklenecek.',
+            style: const TextStyle(fontSize: 14),
+          ),
+          const SizedBox(height: 12),
+          TextField(
+            controller: reasonController,
+            decoration: const InputDecoration(
+              labelText: 'İade nedeni (opsiyonel)',
+              border: OutlineInputBorder(),
+              isDense: true,
+            ),
+          ),
+        ],
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context, false),
+          child: const Text('Vazgeç'),
+        ),
+        FilledButton(
+          style: FilledButton.styleFrom(
+            backgroundColor: AppTheme.errorColor,
+          ),
+          onPressed: () => Navigator.pop(context, true),
+          child: const Text('İade Et'),
+        ),
+      ],
+    ),
+  );
+
+  if (confirmed == true && context.mounted) {
+    final reason = reasonController.text.trim().isEmpty
+        ? 'Satış iptali'
+        : reasonController.text.trim();
+    try {
+      await salesProvider.refundSale(sale.id, reason: reason);
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('${sale.productName} satışı iade edildi, stok geri yüklendi'),
+            backgroundColor: AppTheme.successColor,
+          ),
+        );
+      }
+    } catch (e) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('İade başarısız: $e'),
+            backgroundColor: AppTheme.errorColor,
+          ),
+        );
+      }
+    }
+  }
+}
+
+class _PaymentTypeBreakdown extends StatelessWidget {
+  final List<SalesModel> sales;
+  const _PaymentTypeBreakdown({required this.sales});
+
+  @override
+  Widget build(BuildContext context) {
+    final active = sales.where((s) => !s.isRefunded).toList();
+    final cash = active.where((s) => s.saleType == 'cash').fold<double>(0, (s, x) => s + x.totalPrice);
+    final card = active.where((s) => s.saleType == 'card').fold<double>(0, (s, x) => s + x.totalPrice);
+    final credit = active.where((s) => s.saleType == 'credit').fold<double>(0, (s, x) => s + x.totalPrice);
+    final refundedCount = sales.where((s) => s.isRefunded).length;
+
+    Widget item(Color color, String label, double amount) {
+      return Expanded(
+        child: Column(
+          children: [
+            Text(
+              '₺${amount.toStringAsFixed(2)}',
+              style: TextStyle(
+                fontWeight: FontWeight.bold,
+                fontSize: 13,
+                color: color,
+              ),
+            ),
+            const SizedBox(height: 2),
+            Text(label, style: TextStyle(fontSize: 11, color: Colors.grey[600])),
+          ],
+        ),
+      );
+    }
+
+    return Container(
+      padding: const EdgeInsets.symmetric(vertical: 12),
+      decoration: BoxDecoration(
+        color: Colors.grey[50],
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Column(
+        children: [
+          Row(
+            children: [
+              item(AppTheme.successColor, 'Nakit', cash),
+              item(AppTheme.primaryColor, 'Kart', card),
+              item(AppTheme.warningColor, 'Veresiye', credit),
+            ],
+          ),
+          if (refundedCount > 0) ...[
+            const SizedBox(height: 8),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                const Icon(Icons.replay, size: 14, color: Colors.redAccent),
+                const SizedBox(width: 4),
+                Text(
+                  '$refundedCount iade edilmiş satış',
+                  style: TextStyle(fontSize: 12, color: Colors.redAccent),
+                ),
+              ],
+            ),
+          ],
+        ],
+      ),
+    );
+  }
 }
 
 Widget _miniSummaryCard(String title, String value, IconData icon, Color color) {
@@ -638,7 +789,7 @@ Widget _miniSummaryCard(String title, String value, IconData icon, Color color) 
   );
 }
 
-Widget _saleCard(SalesModel sale, String barcode) {
+Widget _saleCard(SalesModel sale, String barcode, {VoidCallback? onRefund}) {
   final dateFormat = DateFormat('dd.MM.yyyy HH:mm');
 
   Color saleTypeColor;
@@ -729,6 +880,46 @@ Widget _saleCard(SalesModel sale, String barcode) {
           ],
         ),
         const SizedBox(height: 12),
+        if (sale.isRefunded) ...[
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+            decoration: BoxDecoration(
+              color: Colors.red[50],
+              borderRadius: BorderRadius.circular(8),
+              border: Border.all(color: Colors.red[100]!),
+            ),
+            child: Row(
+              children: [
+                const Icon(Icons.replay, size: 16, color: Colors.redAccent),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text(
+                        'İade Edildi',
+                        style: TextStyle(
+                          color: Colors.redAccent,
+                          fontWeight: FontWeight.bold,
+                          fontSize: 13,
+                        ),
+                      ),
+                      if (sale.refundReason != null &&
+                          sale.refundReason!.isNotEmpty) ...[
+                        const SizedBox(height: 2),
+                        Text(
+                          sale.refundReason!,
+                          style: TextStyle(color: Colors.red[400], fontSize: 11),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 12),
+        ],
         if (barcode.isNotEmpty) ...[
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
@@ -771,6 +962,21 @@ Widget _saleCard(SalesModel sale, String barcode) {
             ],
           ),
         ),
+        if (onRefund != null) ...[
+          const SizedBox(height: 12),
+          SizedBox(
+            width: double.infinity,
+            child: OutlinedButton.icon(
+              onPressed: onRefund,
+              style: OutlinedButton.styleFrom(
+                foregroundColor: AppTheme.errorColor,
+                side: const BorderSide(color: AppTheme.errorColor),
+              ),
+              icon: const Icon(Icons.replay, size: 18),
+              label: const Text('Satışı İade Et'),
+            ),
+          ),
+        ],
       ],
     ),
   );

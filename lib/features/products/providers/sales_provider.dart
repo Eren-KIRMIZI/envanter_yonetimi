@@ -146,6 +146,37 @@ class SalesProvider with ChangeNotifier {
     return _sales.fold(0, (sum, sale) => sum + sale.totalPrice);
   }
 
+  // Satışı iade et / iptal et (stok atomik geri yüklenir)
+  Future<void> refundSale(String saleId, {String reason = 'Satış iptali'}) async {
+    try {
+      await ApiClient.post('/sales/$saleId/refund', {'reason': reason});
+      final index = _sales.indexWhere((s) => s.id == saleId);
+      if (index != -1) {
+        final updated = SalesModel(
+          id: _sales[index].id,
+          productId: _sales[index].productId,
+          productName: _sales[index].productName,
+          quantity: _sales[index].quantity,
+          unitPrice: _sales[index].unitPrice,
+          totalPrice: _sales[index].totalPrice,
+          saleDate: _sales[index].saleDate,
+          createdBy: _sales[index].createdBy,
+          creditId: _sales[index].creditId,
+          saleType: _sales[index].saleType,
+          status: 'refunded',
+          refundedAt: DateTime.now(),
+          refundReason: reason,
+        );
+        _sales[index] = updated;
+        notifyListeners();
+      }
+    } catch (e) {
+      _errorMessage = 'Satış iade edilirken hata oluştu: $e';
+      print('Error refunding sale: $e');
+      rethrow;
+    }
+  }
+
   // Toplam satış adedi
   double get totalSalesQuantity {
     return _sales.fold(0, (sum, sale) => sum + sale.quantity);

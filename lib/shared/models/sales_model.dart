@@ -9,6 +9,9 @@ class SalesModel {
   final String createdBy;
   final String? creditId; // Veresiyeden gelen satış için
   final String saleType; // 'cash', 'credit', 'card'
+  final String status; // 'completed', 'refunded'
+  final DateTime? refundedAt;
+  final String? refundReason;
 
   SalesModel({
     required this.id,
@@ -21,6 +24,9 @@ class SalesModel {
     required this.createdBy,
     this.creditId,
     this.saleType = 'cash',
+    this.status = 'completed',
+    this.refundedAt,
+    this.refundReason,
   });
 
   factory SalesModel.fromJson(Map<String, dynamic> json) {
@@ -37,6 +43,11 @@ class SalesModel {
       createdBy: (json['createdBy'] ?? '').toString(),
       creditId: json['creditId']?.toString(),
       saleType: json['saleType'] ?? 'cash',
+      status: json['status'] ?? 'completed',
+      refundedAt: json['refundedAt'] != null
+          ? DateTime.tryParse(json['refundedAt'].toString())
+          : null,
+      refundReason: json['refundReason']?.toString(),
     );
   }
 
@@ -51,6 +62,11 @@ class SalesModel {
       'createdBy': createdBy,
       'creditId': creditId,
       'saleType': saleType,
+      'status': status,
+      'refundedAt': refundedAt?.toIso8601String(),
+      'refundReason': refundReason,
     };
   }
+
+  bool get isRefunded => status == 'refunded';
 }
