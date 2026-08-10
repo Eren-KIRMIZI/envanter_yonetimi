@@ -25,10 +25,14 @@ router.get('/low-stock', requireAuth, async (req, res) => {
   try {
     const result = await pool.query(
       `SELECT p.id::text, p.name, p.brand, p.unit, p.stock, p.min_stock, p.price, p.purchase_price,
-              COALESCE((SELECT SUM(s.quantity) FROM sales s
-                        WHERE s.product_id = p.id
-                          AND s.sale_date >= date_trunc('day', now()) - interval '30 days'), 0)::float AS sold_30
+              COALESCE(s.sold_30, 0)::float AS sold_30
        FROM products p
+       LEFT JOIN (
+         SELECT s.product_id, SUM(s.quantity) AS sold_30
+         FROM sales s
+         WHERE s.sale_date >= date_trunc('day', now()) - interval '30 days'
+         GROUP BY s.product_id
+       ) s ON s.product_id = p.id
        WHERE p.is_active = true AND p.stock <= p.min_stock AND p.created_by = $1
        ORDER BY (p.stock::float / NULLIF(p.min_stock, 0)) ASC
        LIMIT 100`,

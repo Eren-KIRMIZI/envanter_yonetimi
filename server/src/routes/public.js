@@ -24,13 +24,19 @@ router.get('/businesses', async (req, res) => {
   try {
     const result = await pool.query(
       `SELECT u.*,
-              (SELECT COUNT(*)::int FROM products p
-               WHERE p.created_by = u.id AND p.is_active = true) AS product_count,
-              (SELECT COALESCE(json_agg(DISTINCT cat.cat), '[]'::json)
-               FROM (SELECT p.category AS cat FROM products p
-                     WHERE p.created_by = u.id AND p.is_active = true
-                       AND p.category IS NOT NULL AND p.category != '') cat) AS categories
+              COALESCE(p.product_count, 0)::int AS product_count,
+              COALESCE(p.categories, '[]'::json) AS categories
        FROM users u
+       LEFT JOIN (
+         SELECT created_by,
+                COUNT(*)::int AS product_count,
+                json_agg(DISTINCT category) FILTER (
+                  WHERE category IS NOT NULL AND category != ''
+                ) AS categories
+         FROM products
+         WHERE is_active = true
+         GROUP BY created_by
+       ) p ON p.created_by = u.id
        WHERE u.is_active = true AND u.business_name IS NOT NULL AND u.business_name != ''
        ORDER BY product_count DESC, u.business_name ASC`
     );
