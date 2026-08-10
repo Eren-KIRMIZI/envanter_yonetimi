@@ -14,6 +14,7 @@ const uploadRoutes = require('./routes/upload');
 const favoriteRoutes = require('./routes/favorites');
 const dashboardRoutes = require('./routes/dashboard');
 const { runMigrations } = require('../migrate');
+const { notFound, errorHandler } = require('./utils/errors');
 
 const app = express();
 const PORT = Number(process.env.PORT) || 3000;
@@ -40,15 +41,10 @@ app.get('/api/health', (req, res) => {
   res.json({ status: 'ok' });
 });
 
-app.use((req, res) => {
-  res.status(404).json({ error: 'Böyle bir uç bulunamadı' });
-});
+app.use(notFound);
 
-// Hata yakalayici
-app.use((err, req, res, next) => {
-  console.error('Unhandled error:', err);
-  res.status(500).json({ error: err.message || 'Beklenmeyen bir hata oluştu' });
-});
+// Merkezi hata yakalayici (standardize { error: { code, message } })
+app.use(errorHandler);
 
 // Migration'lari sunucu baslamadan once uygula (SKIP_MIGRATIONS=true ile atlanabilir).
 async function start() {

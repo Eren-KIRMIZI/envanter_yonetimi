@@ -3,6 +3,7 @@ const multer = require('multer');
 const path = require('path');
 const fs = require('fs');
 const { requireAuth } = require('../middleware/auth');
+const { error } = require('../utils/errors');
 
 const router = express.Router();
 
@@ -30,7 +31,7 @@ const upload = multer({
 
 // Tek dosya yukleme
 router.post('/', requireAuth, upload.single('file'), (req, res) => {
-  if (!req.file) return res.status(400).json({ error: 'Dosya bulunamadı' });
+  if (!req.file) return error(res, 400, 'Dosya bulunamadı', 'validation_error');
   const url = `/uploads/${req.file.filename}`;
   res.status(201).json({ url });
 });
@@ -38,7 +39,7 @@ router.post('/', requireAuth, upload.single('file'), (req, res) => {
 // Birden fazla dosya yukleme
 router.post('/many', requireAuth, upload.array('files', 20), (req, res) => {
   if (!req.files || req.files.length === 0) {
-    return res.status(400).json({ error: 'Dosya bulunamadı' });
+    return error(res, 400, 'Dosya bulunamadı', 'validation_error');
   }
   const urls = req.files.map((f) => `/uploads/${f.filename}`);
   res.status(201).json({ urls });

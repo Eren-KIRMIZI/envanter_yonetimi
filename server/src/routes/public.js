@@ -1,6 +1,7 @@
 const express = require('express');
 const pool = require('../db');
 const { mapUser, mapProduct } = require('../helpers');
+const { error } = require('../utils/errors');
 
 const router = express.Router();
 
@@ -28,7 +29,7 @@ router.get('/businesses', async (req, res) => {
     );
   } catch (e) {
     console.error('businesses list error:', e);
-    res.status(500).json({ error: 'İşletmeler yüklenirken hata oluştu' });
+    return error(res, 500, 'İşletmeler yüklenirken hata oluştu');
   }
 });
 
@@ -38,11 +39,11 @@ router.get('/businesses/:id', async (req, res) => {
     const result = await pool.query('SELECT * FROM users WHERE id=$1', [
       Number(req.params.id),
     ]);
-    if (result.rowCount === 0) return res.status(404).json({ error: 'İşletme bulunamadı' });
+    if (result.rowCount === 0) return error(res, 404, 'İşletme bulunamadı');
     res.json(mapUser(result.rows[0]));
   } catch (e) {
     console.error('business detail error:', e);
-    res.status(500).json({ error: 'İşletme bilgisi yüklenirken hata oluştu' });
+    return error(res, 500, 'İşletme bilgisi yüklenirken hata oluştu');
   }
 });
 
@@ -72,7 +73,7 @@ router.get('/businesses/:id/products', async (req, res) => {
     res.json(result.rows.map(mapProduct));
   } catch (e) {
     console.error('business products error:', e);
-    res.status(500).json({ error: 'İşletme ürünleri yüklenirken hata oluştu' });
+    return error(res, 500, 'İşletme ürünleri yüklenirken hata oluştu');
   }
 });
 

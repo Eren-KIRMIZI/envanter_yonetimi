@@ -1,25 +1,20 @@
-import 'package:flutter/foundation.dart';
-import '../../../core/services/api_client.dart';
+import '../../../core/providers/base_provider.dart';
+import '../services/favorites_service.dart';
 
-class FavoritesProvider extends ChangeNotifier {
+class FavoritesProvider extends BaseProvider {
   Set<String> _favoriteIds = {};
-  bool _isLoading = false;
 
   Set<String> get favoriteIds => _favoriteIds;
-  bool get isLoading => _isLoading;
 
   bool isFavorite(String productId) => _favoriteIds.contains(productId);
 
   Future<void> loadFavorites() async {
-    try {
-      _isLoading = true;
-      notifyListeners();
-      final data = await ApiClient.get('/favorites');
-      _favoriteIds = (data as List).map((e) => e.toString()).toSet();
-    } catch (e) {
-      print('Error loading favorites: $e');
-    } finally {
-      _isLoading = false;
+    final result = await guard(
+      FavoritesService.fetchAll,
+      fallback: 'Favoriler yüklenirken hata oluştu',
+    );
+    if (result != null) {
+      _favoriteIds = result;
       notifyListeners();
     }
   }
@@ -28,15 +23,15 @@ class FavoritesProvider extends ChangeNotifier {
     final isFav = _favoriteIds.contains(productId);
     try {
       if (isFav) {
-        await ApiClient.delete('/favorites/$productId');
+        await FavoritesService.remove(productId);
         _favoriteIds.remove(productId);
       } else {
-        await ApiClient.post('/favorites/$productId', {});
+        await FavoritesService.add(productId);
         _favoriteIds.add(productId);
       }
       notifyListeners();
     } catch (e) {
-      print('Error toggling favorite: $e');
+      setError(e, message: 'Favori güncellenirken hata oluştu');
       rethrow;
     }
   }

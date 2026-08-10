@@ -1,6 +1,7 @@
 const express = require('express');
 const pool = require('../db');
 const { requireAuth } = require('../middleware/auth');
+const { error } = require('../utils/errors');
 
 const router = express.Router();
 
@@ -110,7 +111,7 @@ router.get('/summary', requireAuth, async (req, res) => {
     });
   } catch (e) {
     console.error('dashboard summary error:', e);
-    res.status(500).json({ error: 'Dashboard verileri yüklenirken hata oluştu' });
+    return error(res, 500, 'Dashboard verileri yüklenirken hata oluştu');
   }
 });
 

@@ -2,6 +2,7 @@ const express = require('express');
 const pool = require('../db');
 const { requireAuth } = require('../middleware/auth');
 const { mapCredit, iso } = require('../helpers');
+const { error } = require('../utils/errors');
 
 const router = express.Router();
 
@@ -22,7 +23,7 @@ router.get('/', requireAuth, async (req, res) => {
     res.json(await markOverdueAndList());
   } catch (e) {
     console.error('credits list error:', e);
-    res.status(500).json({ error: 'Veresiye kayıtları yüklenirken hata oluştu' });
+    return error(res, 500, 'Veresiye kayıtları yüklenirken hata oluştu');
   }
 });
 
@@ -43,7 +44,7 @@ router.post('/', requireAuth, async (req, res) => {
 
     if (!customerName || totalAmount == null) {
       await client.query('ROLLBACK');
-      return res.status(400).json({ error: 'Müşteri adı ve tutar gerekli' });
+      return error(res, 400, 'Müşteri adı ve tutar gerekli', 'validation_error');
     }
 
     const result = await client.query(
@@ -79,7 +80,7 @@ router.post('/', requireAuth, async (req, res) => {
       const qtyNum = Number(qty);
       if (qtyNum > Number(p.stock || 0)) {
         await client.query('ROLLBACK');
-        return res.status(400).json({ error: `Yetersiz stok: ${p.name}` });
+        return error(res, 400, `Yetersiz stok: ${p.name}`, 'insufficient_stock');
       }
       const newStock = Number(p.stock || 0) - qtyNum;
       await client.query(
@@ -134,7 +135,7 @@ router.post('/', requireAuth, async (req, res) => {
   } catch (e) {
     await client.query('ROLLBACK');
     console.error('credit create error:', e);
-    res.status(500).json({ error: 'Veresiye eklenirken hata oluştu' });
+    return error(res, 500, 'Veresiye eklenirken hata oluştu');
   } finally {
     client.release();
   }
@@ -182,11 +183,11 @@ router.put('/:id', requireAuth, async (req, res) => {
         id,
       ]
     );
-    if (result.rowCount === 0) return res.status(404).json({ error: 'Veresiye kaydı bulunamadı' });
+    if (result.rowCount === 0) return error(res, 404, 'Veresiye kaydı bulunamadı');
     res.json(mapCredit(result.rows[0]));
   } catch (e) {
     console.error('credit update error:', e);
-    res.status(500).json({ error: 'Veresiye güncellenirken hata oluştu' });
+    return error(res, 500, 'Veresiye güncellenirken hata oluştu');
   }
 });
 
@@ -196,7 +197,7 @@ router.delete('/:id', requireAuth, async (req, res) => {
     res.json({ success: true });
   } catch (e) {
     console.error('credit delete error:', e);
-    res.status(500).json({ error: 'Veresiye silinirken hata oluştu' });
+    return error(res, 500, 'Veresiye silinirken hata oluştu');
   }
 });
 
@@ -207,7 +208,7 @@ router.post('/:id/payments', requireAuth, async (req, res) => {
 
     const credit = await pool.query('SELECT * FROM credits WHERE id=$1', [id]);
     if (credit.rowCount === 0) {
-      return res.status(404).json({ error: 'Veresiye kaydı bulunamadı' });
+      return error(res, 404, 'Veresiye kaydı bulunamadı');
     }
     const c = credit.rows[0];
 
@@ -231,7 +232,7 @@ router.post('/:id/payments', requireAuth, async (req, res) => {
     res.json(mapCredit(result.rows[0]));
   } catch (e) {
     console.error('payment add error:', e);
-    res.status(500).json({ error: 'Ödeme eklenirken hata oluştu' });
+    return error(res, 500, 'Ödeme eklenirken hata oluştu');
   }
 });
 

@@ -3,6 +3,7 @@ const bcrypt = require('bcryptjs');
 const pool = require('../db');
 const { signToken, requireAuth } = require('../middleware/auth');
 const { mapUser } = require('../helpers');
+const { error } = require('../utils/errors');
 
 const router = express.Router();
 
@@ -10,16 +11,16 @@ router.post('/register', async (req, res) => {
   try {
     const { email, password, name, businessName } = req.body || {};
     if (!email || !password) {
-      return res.status(400).json({ error: 'Email ve şifre gerekli' });
+      return error(res, 400, 'Email ve şifre gerekli', 'validation_error');
     }
     if (String(password).length < 6) {
-      return res.status(400).json({ error: 'Şifre çok zayıf. En az 6 karakter olmalıdır.' });
+      return error(res, 400, 'Şifre çok zayıf. En az 6 karakter olmalıdır.', 'weak_password');
     }
 
     const normalized = String(email).toLowerCase().trim();
     const existing = await pool.query('SELECT id FROM users WHERE email = $1', [normalized]);
     if (existing.rowCount > 0) {
-      return res.status(400).json({ error: 'Bu email adresi zaten kullanımda.' });
+      return error(res, 400, 'Bu email adresi zaten kullanımda.', 'email_exists');
     }
 
     const hash = await bcrypt.hash(String(password), 10);
@@ -34,7 +35,7 @@ router.post('/register', async (req, res) => {
     res.json({ token, user });
   } catch (e) {
     console.error('register error:', e);
-    res.status(500).json({ error: 'Kayıt işlemi sırasında hata oluştu' });
+    return error(res, 500, 'Kayıt işlemi sırasında hata oluştu');
   }
 });
 
@@ -44,15 +45,15 @@ router.post('/login', async (req, res) => {
     const normalized = String(email || '').toLowerCase().trim();
     const result = await pool.query('SELECT * FROM users WHERE email = $1', [normalized]);
     if (result.rowCount === 0) {
-      return res.status(401).json({ error: 'Bu email adresi ile kayıtlı kullanıcı bulunamadı.' });
+      return error(res, 401, 'Bu email adresi ile kayıtlı kullanıcı bulunamadı.', 'user_not_found');
     }
     const row = result.rows[0];
     const ok = await bcrypt.compare(String(password || ''), row.password_hash);
     if (!ok) {
-      return res.status(401).json({ error: 'Hatalı şifre girdiniz.' });
+      return error(res, 401, 'Hatalı şifre girdiniz.', 'invalid_credentials');
     }
     if (!row.is_active) {
-      return res.status(403).json({ error: 'Hesap devre dışı bırakılmış.' });
+      return error(res, 403, 'Hesap devre dışı bırakılmış.', 'account_disabled');
     }
     await pool.query('UPDATE users SET last_login_at = now() WHERE id = $1', [row.id]);
     const updated = await pool.query('SELECT * FROM users WHERE id = $1', [row.id]);
@@ -61,18 +62,18 @@ router.post('/login', async (req, res) => {
     res.json({ token, user });
   } catch (e) {
     console.error('login error:', e);
-    res.status(500).json({ error: 'Giriş yapılırken hata oluştu' });
+    return error(res, 500, 'Giriş yapılırken hata oluştu');
   }
 });
 
 router.get('/me', requireAuth, async (req, res) => {
   try {
     const result = await pool.query('SELECT * FROM users WHERE id = $1', [req.user.id]);
-    if (result.rowCount === 0) return res.status(404).json({ error: 'Kullanıcı bulunamadı' });
+    if (result.rowCount === 0) return error(res, 404, 'Kullanıcı bulunamadı');
     res.json({ user: mapUser(result.rows[0]) });
   } catch (e) {
     console.error('me error:', e);
-    res.status(500).json({ error: 'Kullanıcı bilgileri yüklenirken hata oluştu' });
+    return error(res, 500, 'Kullanıcı bilgileri yüklenirken hata oluştu');
   }
 });
 
@@ -80,27 +81,27 @@ router.post('/change-password', requireAuth, async (req, res) => {
   try {
     const { currentPassword, newPassword } = req.body || {};
     if (!newPassword || String(newPassword).length < 6) {
-      return res.status(400).json({ error: 'Şifre çok zayıf. En az 6 karakter olmalıdır.' });
+      return error(res, 400, 'Şifre çok zayıf. En az 6 karakter olmalıdır.', 'weak_password');
     }
     const result = await pool.query('SELECT password_hash FROM users WHERE id = $1', [req.user.id]);
     const ok = await bcrypt.compare(String(currentPassword || ''), result.rows[0].password_hash);
-    if (!ok) return res.status(401).json({ error: 'Mevcut şifre hatalı.' });
+      return error(res, 401, 'Mevcut şifre hatalı.', 'invalid_current_password');
     const hash = await bcrypt.hash(String(newPassword), 10);
     await pool.query('UPDATE users SET password_hash = $1 WHERE id = $2', [hash, req.user.id]);
     res.json({ success: true });
   } catch (e) {
     console.error('change-password error:', e);
-    res.status(500).json({ error: 'Şifre güncellenirken hata oluştu' });
+    return error(res, 500, 'Şifre güncellenirken hata oluştu');
   }
 });
 
 router.post('/change-email', requireAuth, async (req, res) => {
   try {
     const { newEmail, password } = req.body || {};
-    if (!newEmail) return res.status(400).json({ error: 'Yeni email gerekli' });
+    if (!newEmail) return error(res, 400, 'Yeni email gerekli', 'validation_error');
     const result = await pool.query('SELECT password_hash FROM users WHERE id = $1', [req.user.id]);
     const ok = await bcrypt.compare(String(password || ''), result.rows[0].password_hash);
-    if (!ok) return res.status(401).json({ error: 'Hatalı şifre girdiniz.' });
+    if (!ok) return error(res, 401, 'Hatalı şifre girdiniz.', 'invalid_credentials');
 
     const normalized = String(newEmail).toLowerCase().trim();
     const exists = await pool.query('SELECT id FROM users WHERE email = $1 AND id <> $2', [
@@ -108,7 +109,7 @@ router.post('/change-email', requireAuth, async (req, res) => {
       req.user.id,
     ]);
     if (exists.rowCount > 0) {
-      return res.status(400).json({ error: 'Bu email adresi zaten kullanımda.' });
+      return error(res, 400, 'Bu email adresi zaten kullanımda.', 'email_exists');
     }
 
     await pool.query('UPDATE users SET email = $1 WHERE id = $2', [normalized, req.user.id]);
@@ -116,7 +117,7 @@ router.post('/change-email', requireAuth, async (req, res) => {
     res.json({ user: mapUser(updated.rows[0]) });
   } catch (e) {
     console.error('change-email error:', e);
-    res.status(500).json({ error: 'E-posta güncellenirken hata oluştu' });
+    return error(res, 500, 'E-posta güncellenirken hata oluştu');
   }
 });
 
@@ -138,7 +139,7 @@ router.put('/profile', requireAuth, async (req, res) => {
       sets.push(`phone = $${vals.length}`);
     }
     if (sets.length === 0) {
-      return res.status(400).json({ error: 'Güncellenecek bilgi bulunamadı' });
+      return error(res, 400, 'Güncellenecek bilgi bulunamadı', 'validation_error');
     }
     vals.push(req.user.id);
     await pool.query(`UPDATE users SET ${sets.join(', ')} WHERE id = $${vals.length}`, vals);
@@ -146,7 +147,7 @@ router.put('/profile', requireAuth, async (req, res) => {
     res.json({ user: mapUser(updated.rows[0]) });
   } catch (e) {
     console.error('profile error:', e);
-    res.status(500).json({ error: 'Profil güncellenirken hata oluştu' });
+    return error(res, 500, 'Profil güncellenirken hata oluştu');
   }
 });
 

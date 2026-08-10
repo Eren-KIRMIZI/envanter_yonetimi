@@ -2,6 +2,7 @@ const express = require('express');
 const pool = require('../db');
 const { requireAuth } = require('../middleware/auth');
 const { mapNote } = require('../helpers');
+const { error } = require('../utils/errors');
 
 const router = express.Router();
 
@@ -13,7 +14,7 @@ router.get('/', requireAuth, async (req, res) => {
     res.json(result.rows.map(mapNote));
   } catch (e) {
     console.error('notes list error:', e);
-    res.status(500).json({ error: 'Notlar yüklenirken hata oluştu' });
+    return error(res, 500, 'Notlar yüklenirken hata oluştu');
   }
 });
 
@@ -30,7 +31,7 @@ router.post('/', requireAuth, async (req, res) => {
       notificationId = null,
     } = req.body || {};
 
-    if (!title) return res.status(400).json({ error: 'Başlık gerekli' });
+    if (!title) return error(res, 400, 'Başlık gerekli', 'validation_error');
 
     const result = await pool.query(
       `INSERT INTO notes (title, content, created_at, updated_at, color_value, created_by, is_active, reminder_datetime, has_reminder, repeat_type, custom_days, notification_id)
@@ -51,7 +52,7 @@ router.post('/', requireAuth, async (req, res) => {
     res.status(201).json(mapNote(result.rows[0]));
   } catch (e) {
     console.error('note create error:', e);
-    res.status(500).json({ error: 'Not eklenirken hata oluştu' });
+    return error(res, 500, 'Not eklenirken hata oluştu');
   }
 });
 
@@ -98,11 +99,11 @@ router.put('/:id', requireAuth, async (req, res) => {
         id,
       ]
     );
-    if (result.rowCount === 0) return res.status(404).json({ error: 'Not bulunamadı' });
+    if (result.rowCount === 0) return error(res, 404, 'Not bulunamadı');
     res.json(mapNote(result.rows[0]));
   } catch (e) {
     console.error('note update error:', e);
-    res.status(500).json({ error: 'Not güncellenirken hata oluştu' });
+    return error(res, 500, 'Not güncellenirken hata oluştu');
   }
 });
 
@@ -115,7 +116,7 @@ router.delete('/:id', requireAuth, async (req, res) => {
     res.json({ success: true });
   } catch (e) {
     console.error('note delete error:', e);
-    res.status(500).json({ error: 'Not silinirken hata oluştu' });
+    return error(res, 500, 'Not silinirken hata oluştu');
   }
 });
 

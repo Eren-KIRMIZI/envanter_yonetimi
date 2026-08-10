@@ -2,6 +2,7 @@ const express = require('express');
 const pool = require('../db');
 const { requireAuth } = require('../middleware/auth');
 const { mapSale } = require('../helpers');
+const { error } = require('../utils/errors');
 
 const router = express.Router();
 
@@ -14,7 +15,7 @@ router.get('/', requireAuth, async (req, res) => {
     res.json(result.rows.map(mapSale));
   } catch (e) {
     console.error('sales list error:', e);
-    res.status(500).json({ error: 'Satışlar yüklenirken hata oluştu' });
+    return error(res, 500, 'Satışlar yüklenirken hata oluştu');
   }
 });
 
@@ -29,7 +30,7 @@ router.get('/recent', requireAuth, async (req, res) => {
     res.json(result.rows.map(mapSale));
   } catch (e) {
     console.error('recent sales error:', e);
-    res.status(500).json({ error: 'Satışlar yüklenirken hata oluştu' });
+    return error(res, 500, 'Satışlar yüklenirken hata oluştu');
   }
 });
 
@@ -45,7 +46,7 @@ router.get('/today', requireAuth, async (req, res) => {
     res.json(result.rows.map(mapSale));
   } catch (e) {
     console.error('today sales error:', e);
-    res.status(500).json({ error: 'Bugünkü satışlar yüklenirken hata oluştu' });
+    return error(res, 500, 'Bugünkü satışlar yüklenirken hata oluştu');
   }
 });
 
@@ -68,7 +69,7 @@ router.get('/daily', requireAuth, async (req, res) => {
     res.json(result.rows);
   } catch (e) {
     console.error('daily sales error:', e);
-    res.status(500).json({ error: 'Günlük satışlar yüklenirken hata oluştu' });
+    return error(res, 500, 'Günlük satışlar yüklenirken hata oluştu');
   }
 });
 
@@ -96,7 +97,7 @@ router.get('/top', requireAuth, async (req, res) => {
     res.json(result.rows);
   } catch (e) {
     console.error('top sales error:', e);
-    res.status(500).json({ error: 'En çok satan ürünler yüklenirken hata oluştu' });
+    return error(res, 500, 'En çok satan ürünler yüklenirken hata oluştu');
   }
 });
 
@@ -110,7 +111,7 @@ router.get('/product/:productId', requireAuth, async (req, res) => {
     res.json(result.rows.map(mapSale));
   } catch (e) {
     console.error('sales by product error:', e);
-    res.status(500).json({ error: 'Satışlar yüklenirken hata oluştu' });
+    return error(res, 500, 'Satışlar yüklenirken hata oluştu');
   }
 });
 
@@ -157,7 +158,7 @@ router.get('/product/:productId/stats', requireAuth, async (req, res) => {
     });
   } catch (e) {
     console.error('sales stats error:', e);
-    res.status(500).json({ error: 'Satış istatistikleri yüklenirken hata oluştu' });
+    return error(res, 500, 'Satış istatistikleri yüklenirken hata oluştu');
   }
 });
 
@@ -186,14 +187,14 @@ router.post('/', requireAuth, async (req, res) => {
       );
       if (prod.rowCount === 0) {
         await client.query('ROLLBACK');
-        return res.status(404).json({ error: 'Ürün bulunamadı' });
+        return error(res, 404, 'Ürün bulunamadı');
       }
       finalProductId = prod.rows[0].id;
       purchasePrice = Number(prod.rows[0].purchase_price || 0);
       const currentStock = Number(prod.rows[0].stock || 0);
       if (quantity > currentStock) {
         await client.query('ROLLBACK');
-        return res.status(400).json({ error: 'Stok yetersiz' });
+        return error(res, 400, 'Stok yetersiz', 'insufficient_stock');
       }
       const newStock = currentStock - quantity;
       await client.query(
@@ -247,7 +248,7 @@ router.post('/', requireAuth, async (req, res) => {
   } catch (e) {
     await client.query('ROLLBACK');
     console.error('sale create error:', e);
-    res.status(500).json({ error: 'Satış eklenirken hata oluştu' });
+    return error(res, 500, 'Satış eklenirken hata oluştu');
   } finally {
     client.release();
   }
@@ -264,21 +265,21 @@ router.post('/:id/refund', requireAuth, async (req, res) => {
     const sale = await client.query('SELECT * FROM sales WHERE id=$1', [id]);
     if (sale.rowCount === 0) {
       await client.query('ROLLBACK');
-      return res.status(404).json({ error: 'Satış bulunamadı' });
+      return error(res, 404, 'Satış bulunamadı');
     }
     const s = sale.rows[0];
 
     if (s.status === 'refunded') {
       await client.query('ROLLBACK');
-      return res.status(400).json({ error: 'Bu satış zaten iade edilmiş' });
+      return error(res, 400, 'Bu satış zaten iade edilmiş', 'already_refunded');
     }
     if (s.credit_id) {
       await client.query('ROLLBACK');
-      return res.status(400).json({ error: 'Veresiye satışları iade edilemez' });
+      return error(res, 400, 'Veresiye satışları iade edilemez', 'credit_refund_not_allowed');
     }
     if (!s.product_id) {
       await client.query('ROLLBACK');
-      return res.status(400).json({ error: 'Ürünü olmayan satış iade edilemez' });
+      return error(res, 400, 'Ürünü olmayan satış iade edilemez', 'productless_refund_not_allowed');
     }
 
     // Stoku geri yükle (satış hangi stok seviyesinden yapıldıysa oraya)
@@ -324,7 +325,7 @@ router.post('/:id/refund', requireAuth, async (req, res) => {
   } catch (e) {
     await client.query('ROLLBACK');
     console.error('sale refund error:', e);
-    res.status(500).json({ error: 'Satış iade edilirken hata oluştu' });
+    return error(res, 500, 'Satış iade edilirken hata oluştu');
   } finally {
     client.release();
   }

@@ -1,4 +1,5 @@
 const jwt = require('jsonwebtoken');
+const { error } = require('../utils/errors');
 
 // Production'da JWT_SECRET zorunludur; aksi halde token'lar forge edilebilir.
 const JWT_SECRET = process.env.JWT_SECRET;
@@ -25,12 +26,12 @@ function signToken(user) {
 function requireAuth(req, res, next) {
   const header = req.headers.authorization || '';
   const token = header.startsWith('Bearer ') ? header.slice(7) : null;
-  if (!token) return res.status(401).json({ error: 'Yetkilendirme gerekli' });
+  if (!token) return error(res, 401, 'Yetkilendirme gerekli', 'auth_required');
   try {
     req.user = jwt.verify(token, secret);
     next();
   } catch (e) {
-    return res.status(401).json({ error: 'Geçersiz token' });
+    return error(res, 401, 'Geçersiz token', 'invalid_token');
   }
 }
 

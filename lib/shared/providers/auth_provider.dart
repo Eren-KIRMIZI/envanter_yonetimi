@@ -1,24 +1,22 @@
-import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import '../models/user_model.dart';
-import '../../core/services/api_client.dart';
 
-class AuthProvider extends ChangeNotifier {
+import '../../core/providers/base_provider.dart';
+import '../../core/services/api_client.dart';
+import '../../features/auth/services/auth_service.dart';
+import '../models/user_model.dart';
+
+class AuthProvider extends BaseProvider {
   static const String _tokenKey = 'auth_token';
 
   UserModel? _currentUser;
-  bool _isLoading = false;
   bool _isRestoring = true;
-  String? _errorMessage;
 
   // Getters
   UserModel? get currentUser => _currentUser;
   bool get isAuthenticated => _currentUser != null;
   bool get isAdmin => _currentUser?.role == 'admin';
   bool get isEmployee => _currentUser?.role == 'employee';
-  bool get isLoading => _isLoading;
   bool get isRestoring => _isRestoring;
-  String? get errorMessage => _errorMessage;
 
   // Constructor
   AuthProvider() {
@@ -37,8 +35,7 @@ class AuthProvider extends ChangeNotifier {
       }
 
       ApiClient.setToken(token);
-      final data = await ApiClient.get('/auth/me');
-      _currentUser = UserModel.fromJson(data['user']);
+      _currentUser = await AuthService.me();
     } catch (e) {
       ApiClient.setToken(null);
       final prefs = await SharedPreferences.getInstance();
@@ -66,60 +63,32 @@ class AuthProvider extends ChangeNotifier {
     required String name,
     required String businessName,
   }) async {
-    try {
-      _isLoading = true;
-      _errorMessage = null;
-      notifyListeners();
-
-      final data = await ApiClient.post('/auth/register', {
-        'email': email,
-        'password': password,
-        'name': name,
-        'businessName': businessName,
-      });
-
-      await _saveToken(data['token']);
-      _currentUser = UserModel.fromJson(data['user']);
-      notifyListeners();
+    final ok = await guard(() async {
+      final session = await AuthService.register(
+        email: email,
+        password: password,
+        name: name,
+        businessName: businessName,
+      );
+      await _saveToken(session.token);
+      _currentUser = session.user;
       return true;
-    } on ApiException catch (e) {
-      _errorMessage = e.message;
-      return false;
-    } catch (e) {
-      _errorMessage = 'Kayıt işlemi sırasında hata oluştu: $e';
-      return false;
-    } finally {
-      _isLoading = false;
-      notifyListeners();
-    }
+    }, fallback: 'Kayıt işlemi sırasında hata oluştu');
+    return ok ?? false;
   }
 
   // Email ile giriş
   Future<bool> signInWithEmail(String email, String password) async {
-    try {
-      _isLoading = true;
-      _errorMessage = null;
-      notifyListeners();
-
-      final data = await ApiClient.post('/auth/login', {
-        'email': email,
-        'password': password,
-      });
-
-      await _saveToken(data['token']);
-      _currentUser = UserModel.fromJson(data['user']);
-      notifyListeners();
+    final ok = await guard(() async {
+      final session = await AuthService.login(
+        email: email,
+        password: password,
+      );
+      await _saveToken(session.token);
+      _currentUser = session.user;
       return true;
-    } on ApiException catch (e) {
-      _errorMessage = e.message;
-      return false;
-    } catch (e) {
-      _errorMessage = 'Giriş yapılırken hata oluştu: $e';
-      return false;
-    } finally {
-      _isLoading = false;
-      notifyListeners();
-    }
+    }, fallback: 'Giriş yapılırken hata oluştu');
+    return ok ?? false;
   }
 
   // Çıkış yap
@@ -129,15 +98,8 @@ class AuthProvider extends ChangeNotifier {
       _currentUser = null;
       notifyListeners();
     } catch (e) {
-      _errorMessage = 'Çıkış yapılırken hata oluştu: $e';
-      notifyListeners();
+      setError(e, message: 'Çıkış yapılırken hata oluştu');
     }
-  }
-
-  // Hata mesajını temizle
-  void clearError() {
-    _errorMessage = null;
-    notifyListeners();
   }
 
   // Şifre güncelle
@@ -145,31 +107,18 @@ class AuthProvider extends ChangeNotifier {
     required String currentPassword,
     required String newPassword,
   }) async {
-    try {
-      _isLoading = true;
-      _errorMessage = null;
-      notifyListeners();
-
-      if (_currentUser == null) {
-        _errorMessage = 'Kullanıcı bulunamadı';
-        return false;
-      }
-
-      await ApiClient.post('/auth/change-password', {
-        'currentPassword': currentPassword,
-        'newPassword': newPassword,
-      });
-      return true;
-    } on ApiException catch (e) {
-      _errorMessage = e.message;
+    if (_currentUser == null) {
+      setError('Kullanıcı bulunamadı');
       return false;
-    } catch (e) {
-      _errorMessage = 'Şifre güncellenirken hata oluştu: $e';
-      return false;
-    } finally {
-      _isLoading = false;
-      notifyListeners();
     }
+    final ok = await guard(() async {
+      await AuthService.changePassword(
+        currentPassword: currentPassword,
+        newPassword: newPassword,
+      );
+      return true;
+    }, fallback: 'Şifre güncellenirken hata oluştu');
+    return ok ?? false;
   }
 
   // E-posta değiştir
@@ -177,29 +126,14 @@ class AuthProvider extends ChangeNotifier {
     required String newEmail,
     required String password,
   }) async {
-    try {
-      _isLoading = true;
-      _errorMessage = null;
-      notifyListeners();
-
-      final data = await ApiClient.post('/auth/change-email', {
-        'newEmail': newEmail,
-        'password': password,
-      });
-
-      _currentUser = UserModel.fromJson(data['user']);
-      notifyListeners();
+    final ok = await guard(() async {
+      _currentUser = await AuthService.changeEmail(
+        newEmail: newEmail,
+        password: password,
+      );
       return true;
-    } on ApiException catch (e) {
-      _errorMessage = e.message;
-      return false;
-    } catch (e) {
-      _errorMessage = 'E-posta güncellenirken hata oluştu: $e';
-      return false;
-    } finally {
-      _isLoading = false;
-      notifyListeners();
-    }
+    }, fallback: 'E-posta güncellenirken hata oluştu');
+    return ok ?? false;
   }
 
   // Profil bilgilerini güncelle
@@ -208,40 +142,22 @@ class AuthProvider extends ChangeNotifier {
     String? businessName,
     String? phone,
   }) async {
-    try {
-      _isLoading = true;
-      _errorMessage = null;
-      notifyListeners();
-
-      if (_currentUser == null) {
-        _errorMessage = 'Kullanıcı bulunamadı';
-        return false;
-      }
-
-      final body = <String, dynamic>{
-        if (name != null && name.isNotEmpty) 'name': name,
-        if (businessName != null) 'businessName': businessName,
-        if (phone != null) 'phone': phone,
-      };
-
-      if (body.isEmpty) {
-        _errorMessage = 'Güncellenecek bilgi bulunamadı';
-        return false;
-      }
-
-      final data = await ApiClient.put('/auth/profile', body);
-      _currentUser = UserModel.fromJson(data['user']);
-      notifyListeners();
-      return true;
-    } on ApiException catch (e) {
-      _errorMessage = e.message;
+    if (_currentUser == null) {
+      setError('Kullanıcı bulunamadı');
       return false;
-    } catch (e) {
-      _errorMessage = 'Profil güncellenirken hata oluştu: $e';
-      return false;
-    } finally {
-      _isLoading = false;
-      notifyListeners();
     }
+    if ((name == null || name.isEmpty) && businessName == null && phone == null) {
+      setError('Güncellenecek bilgi bulunamadı');
+      return false;
+    }
+    final ok = await guard(() async {
+      _currentUser = await AuthService.updateProfile(
+        name: name,
+        businessName: businessName,
+        phone: phone,
+      );
+      return true;
+    }, fallback: 'Profil güncellenirken hata oluştu');
+    return ok ?? false;
   }
 }

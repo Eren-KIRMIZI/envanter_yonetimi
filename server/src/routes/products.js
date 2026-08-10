@@ -2,6 +2,7 @@ const express = require('express');
 const pool = require('../db');
 const { requireAuth } = require('../middleware/auth');
 const { mapProduct } = require('../helpers');
+const { error } = require('../utils/errors');
 
 const router = express.Router();
 
@@ -13,7 +14,7 @@ router.get('/', async (req, res) => {
     res.json(result.rows.map(mapProduct));
   } catch (e) {
     console.error('products list error:', e);
-    res.status(500).json({ error: 'Ürünler yüklenirken hata oluştu' });
+    return error(res, 500, 'Ürünler yüklenirken hata oluştu');
   }
 });
 
@@ -45,7 +46,7 @@ router.get('/low-stock', requireAuth, async (req, res) => {
     );
   } catch (e) {
     console.error('low stock error:', e);
-    res.status(500).json({ error: 'Kritik stok ürünleri yüklenirken hata oluştu' });
+    return error(res, 500, 'Kritik stok ürünleri yüklenirken hata oluştu');
   }
 });
 
@@ -104,7 +105,7 @@ router.post('/', requireAuth, async (req, res) => {
   } catch (e) {
     await client.query('ROLLBACK');
     console.error('product create error:', e);
-    res.status(500).json({ error: 'Ürün eklenirken hata oluştu' });
+    return error(res, 500, 'Ürün eklenirken hata oluştu');
   } finally {
     client.release();
   }
@@ -137,7 +138,7 @@ router.put('/:id', requireAuth, async (req, res) => {
     );
     if (existing.rowCount === 0) {
       await client.query('ROLLBACK');
-      return res.status(404).json({ error: 'Ürün bulunamadı' });
+      return error(res, 404, 'Ürün bulunamadı');
     }
     const cur = existing.rows[0];
 
@@ -214,7 +215,7 @@ router.put('/:id', requireAuth, async (req, res) => {
   } catch (e) {
     await client.query('ROLLBACK');
     console.error('product update error:', e);
-    res.status(500).json({ error: 'Ürün güncellenirken hata oluştu' });
+    return error(res, 500, 'Ürün güncellenirken hata oluştu');
   } finally {
     client.release();
   }
@@ -229,7 +230,7 @@ router.delete('/:id', requireAuth, async (req, res) => {
     res.json({ success: true });
   } catch (e) {
     console.error('product delete error:', e);
-    res.status(500).json({ error: 'Ürün silinirken hata oluştu' });
+    return error(res, 500, 'Ürün silinirken hata oluştu');
   }
 });
 
@@ -246,7 +247,7 @@ router.post('/:id/stock', requireAuth, async (req, res) => {
     );
     if (prod.rowCount === 0) {
       await client.query('ROLLBACK');
-      return res.status(404).json({ error: 'Ürün bulunamadı' });
+      return error(res, 404, 'Ürün bulunamadı');
     }
 
     const newStock = Number(stock || 0);
@@ -290,7 +291,7 @@ router.post('/:id/stock', requireAuth, async (req, res) => {
   } catch (e) {
     await client.query('ROLLBACK');
     console.error('stock update error:', e);
-    res.status(500).json({ error: 'Stok güncellenirken hata oluştu' });
+    return error(res, 500, 'Stok güncellenirken hata oluştu');
   } finally {
     client.release();
   }
@@ -312,7 +313,7 @@ router.get('/:id/movements', requireAuth, async (req, res) => {
         [id]
       );
       if (prod.rowCount === 0) {
-        return res.status(404).json({ error: 'Ürün bulunamadı' });
+        return error(res, 404, 'Ürün bulunamadı');
       }
       const p = prod.rows[0];
       await pool.query(
@@ -326,7 +327,7 @@ router.get('/:id/movements', requireAuth, async (req, res) => {
     res.json([...movements].reverse());
   } catch (e) {
     console.error('movements error:', e);
-    res.status(500).json({ error: 'Stok hareketleri yüklenirken hata oluştu' });
+        return error(res, 500, 'Stok hareketleri yüklenirken hata oluştu');
   }
 });
 

@@ -1,37 +1,12 @@
-import 'package:flutter/foundation.dart';
+import '../../../core/providers/base_provider.dart';
 import '../../../shared/models/product_model.dart';
-import '../../../core/services/api_client.dart';
+import '../services/product_service.dart';
 
-class ProductProvider with ChangeNotifier {
+class ProductProvider extends BaseProvider {
   List<ProductModel> _products = [];
-  bool _isLoading = false;
-  String? _errorMessage;
 
   // Getters
   List<ProductModel> get products => _products;
-  bool get isLoading => _isLoading;
-  String? get errorMessage => _errorMessage;
-
-  // Ekranlardan gelen map'i temiz JSON'a cevirir
-  Map<String, dynamic> _cleanBody(Map<String, dynamic> data) {
-    return {
-      'name': data['name'] ?? '',
-      'brand': data['brand'] ?? '',
-      'barcode': data['barcode'] ?? '',
-      'sku': data['sku'] ?? '',
-      'description': data['description'] ?? '',
-      'price': (data['price'] ?? 0).toDouble(),
-      'purchasePrice': (data['purchasePrice'] ?? 0).toDouble(),
-      'unit': data['unit'] ?? 'adet',
-      'stock': (data['stock'] ?? 0).toDouble(),
-      'minStock': (data['minStock'] ?? 5).toDouble(),
-      'imageUrls': (data['imageUrls'] ?? [])
-          .map((u) => ApiClient.stripBaseUrl(u.toString()))
-          .toList(),
-      'category': data['category'] ?? 'Nalburiye',
-      'metadata': data['metadata'],
-    };
-  }
 
   // Kategoriye göre filtrelenmiş ürünler
   List<ProductModel> getProductsByCategory(String category) {
@@ -90,46 +65,25 @@ class ProductProvider with ChangeNotifier {
 
   // Ürünleri yükle
   Future<void> loadProducts() async {
-    try {
-      _isLoading = true;
-      _errorMessage = null;
-      notifyListeners();
-
-      final data = await ApiClient.get('/products');
-      _products = (data as List)
-          .map((e) => ProductModel.fromJson(e as Map<String, dynamic>))
-          .toList();
-    } catch (e) {
-      _errorMessage = 'Ürünler yüklenirken hata oluştu: $e';
-      print('Error loading products: $e');
-    } finally {
-      _isLoading = false;
+    final result = await guard(
+      ProductService.fetchAll,
+      fallback: 'Ürünler yüklenirken hata oluştu',
+    );
+    if (result != null) {
+      _products = result;
       notifyListeners();
     }
   }
 
   // Yeni ürün ekle
   Future<String> addProduct(Map<String, dynamic> productData) async {
-    try {
-      _isLoading = true;
-      _errorMessage = null;
-      notifyListeners();
-
-      final data = await ApiClient.post('/products', _cleanBody(productData));
-      final created = ProductModel.fromJson(data as Map<String, dynamic>);
-
+    final result = await guard(() async {
+      final created = await ProductService.create(productData);
       // Yerel listeyi güncelle
       await loadProducts();
-
       return created.id;
-    } catch (e) {
-      _errorMessage = 'Ürün eklenirken hata oluştu: $e';
-      print('Error adding product: $e');
-      rethrow;
-    } finally {
-      _isLoading = false;
-      notifyListeners();
-    }
+    }, rethrowError: true, fallback: 'Ürün eklenirken hata oluştu');
+    return result ?? '';
   }
 
   // Ürün güncelle
@@ -137,44 +91,20 @@ class ProductProvider with ChangeNotifier {
     String productId,
     Map<String, dynamic> productData,
   ) async {
-    try {
-      _isLoading = true;
-      _errorMessage = null;
-      notifyListeners();
-
-      await ApiClient.put('/products/$productId', _cleanBody(productData));
-
+    await guard(() async {
+      await ProductService.update(productId, productData);
       // Yerel listeyi güncelle
       await loadProducts();
-    } catch (e) {
-      _errorMessage = 'Ürün güncellenirken hata oluştu: $e';
-      print('Error updating product: $e');
-      rethrow;
-    } finally {
-      _isLoading = false;
-      notifyListeners();
-    }
+    }, rethrowError: true, fallback: 'Ürün güncellenirken hata oluştu');
   }
 
   // Ürün sil (soft delete)
   Future<void> deleteProduct(String productId) async {
-    try {
-      _isLoading = true;
-      _errorMessage = null;
-      notifyListeners();
-
-      await ApiClient.delete('/products/$productId');
-
+    await guard(() async {
+      await ProductService.delete(productId);
       // Yerel listeyi güncelle
       await loadProducts();
-    } catch (e) {
-      _errorMessage = 'Ürün silinirken hata oluştu: $e';
-      print('Error deleting product: $e');
-      rethrow;
-    } finally {
-      _isLoading = false;
-      notifyListeners();
-    }
+    }, rethrowError: true, fallback: 'Ürün silinirken hata oluştu');
   }
 
   // Stok güncelle
@@ -183,36 +113,18 @@ class ProductProvider with ChangeNotifier {
     double newStock,
     String reason,
   ) async {
-    try {
-      _isLoading = true;
-      _errorMessage = null;
-      notifyListeners();
-
-      await ApiClient.post('/products/$productId/stock', {
-        'stock': newStock,
-        'reason': reason,
-      });
-
+    await guard(() async {
+      await ProductService.updateStock(productId, newStock, reason);
       // Yerel listeyi güncelle
       await loadProducts();
-    } catch (e) {
-      _errorMessage = 'Stok güncellenirken hata oluştu: $e';
-      print('Error updating stock: $e');
-      rethrow;
-    } finally {
-      _isLoading = false;
-      notifyListeners();
-    }
+    }, rethrowError: true, fallback: 'Stok güncellenirken hata oluştu');
   }
 
   // Ürün stok hareketlerini getir
   Future<List<dynamic>> getMovements(String productId) async {
     try {
-      final res = await ApiClient.get('/products/$productId/movements');
-      if (res is List) return res;
-      return (res['movements'] as List?) ?? [];
-    } catch (e) {
-      print('Error fetching movements: $e');
+      return await ProductService.movements(productId);
+    } catch (_) {
       return [];
     }
   }
@@ -233,11 +145,5 @@ class ProductProvider with ChangeNotifier {
     } catch (e) {
       return null;
     }
-  }
-
-  // Hata mesajını temizle
-  void clearError() {
-    _errorMessage = null;
-    notifyListeners();
   }
 }

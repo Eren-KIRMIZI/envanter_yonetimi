@@ -1,19 +1,15 @@
-import 'package:flutter/foundation.dart';
-import '../../../shared/models/note_model.dart';
-import '../../../core/services/api_client.dart';
+import '../../../core/providers/base_provider.dart';
 import '../../../core/services/notification_service.dart';
+import '../../../shared/models/note_model.dart';
+import '../services/notes_service.dart';
 
-class NotesProvider with ChangeNotifier {
+class NotesProvider extends BaseProvider {
   final NotificationService _notificationService = NotificationService();
 
   List<NoteModel> _notes = [];
-  bool _isLoading = false;
-  String? _errorMessage;
 
   // Getters
   List<NoteModel> get notes => _notes;
-  bool get isLoading => _isLoading;
-  String? get errorMessage => _errorMessage;
 
   // Not sayısı
   int get noteCount => _notes.length;
@@ -34,24 +30,16 @@ class NotesProvider with ChangeNotifier {
 
   // Notları yükle
   Future<void> loadNotes() async {
-    try {
-      _isLoading = true;
-      _errorMessage = null;
+    final result = await guard(
+      NotesService.fetchAll,
+      fallback: 'Notlar yüklenirken hata oluştu',
+    );
+    if (result != null) {
+      _notes = result;
       notifyListeners();
-
-      final data = await ApiClient.get('/notes');
-      _notes = (data as List)
-          .map((e) => NoteModel.fromJson(e as Map<String, dynamic>))
-          .toList();
 
       // Tüm hatırlatıcıları yeniden planla
       await _rescheduleAllReminders();
-    } catch (e) {
-      _errorMessage = 'Notlar yüklenirken hata oluştu: $e';
-      print('Error loading notes: $e');
-    } finally {
-      _isLoading = false;
-      notifyListeners();
     }
   }
 
@@ -66,60 +54,50 @@ class NotesProvider with ChangeNotifier {
     String repeatType = RepeatType.none,
     List<int>? customDays,
   }) async {
-    try {
-      _isLoading = true;
-      _errorMessage = null;
-      notifyListeners();
+    // Bildirim ID oluştur
+    final notificationId = hasReminder
+        ? DateTime.now().millisecondsSinceEpoch.remainder(100000)
+        : null;
 
-      // Bildirim ID oluştur
-      final notificationId = hasReminder
-          ? DateTime.now().millisecondsSinceEpoch.remainder(100000)
-          : null;
+    final noteId = await guard(
+      () => NotesService.create(
+        title: title,
+        content: content,
+        colorValue: colorValue,
+        reminderDateTime: reminderDateTime,
+        hasReminder: hasReminder,
+        repeatType: repeatType,
+        customDays: customDays,
+        notificationId: notificationId,
+      ),
+      rethrowError: true,
+      fallback: 'Not eklenirken hata oluştu',
+    );
+    if (noteId == null || noteId.isEmpty) return '';
 
-      final data = await ApiClient.post('/notes', {
-        'title': title,
-        'content': content,
-        'colorValue': colorValue,
-        'reminderDateTime': reminderDateTime?.toIso8601String(),
-        'hasReminder': hasReminder,
-        'repeatType': repeatType,
-        'customDays': customDays,
-        'notificationId': notificationId,
-      });
-
-      final noteId = (data['id'] ?? '').toString();
-
-      // Hatırlatıcı varsa planla
-      if (hasReminder && reminderDateTime != null) {
-        final savedNote = NoteModel(
-          id: noteId,
-          title: title,
-          content: content,
-          createdAt: DateTime.now(),
-          colorValue: colorValue,
-          createdBy: createdBy,
-          isActive: true,
-          reminderDateTime: reminderDateTime,
-          hasReminder: hasReminder,
-          repeatType: repeatType,
-          customDays: customDays,
-          notificationId: notificationId,
-        );
-        await _notificationService.scheduleNoteReminder(savedNote);
-      }
-
-      // Listeyi yeniden yükle
-      await loadNotes();
-
-      return noteId;
-    } catch (e) {
-      _errorMessage = 'Not eklenirken hata oluştu: $e';
-      print('Error adding note: $e');
-      rethrow;
-    } finally {
-      _isLoading = false;
-      notifyListeners();
+    // Hatırlatıcı varsa planla
+    if (hasReminder && reminderDateTime != null) {
+      final savedNote = NoteModel(
+        id: noteId,
+        title: title,
+        content: content,
+        createdAt: DateTime.now(),
+        colorValue: colorValue,
+        createdBy: createdBy,
+        isActive: true,
+        reminderDateTime: reminderDateTime,
+        hasReminder: hasReminder,
+        repeatType: repeatType,
+        customDays: customDays,
+        notificationId: notificationId,
+      );
+      await _notificationService.scheduleNoteReminder(savedNote);
     }
+
+    // Listeyi yeniden yükle
+    await loadNotes();
+
+    return noteId;
   }
 
   // Not güncelle
@@ -133,96 +111,77 @@ class NotesProvider with ChangeNotifier {
     String? repeatType,
     List<int>? customDays,
   }) async {
-    try {
-      _isLoading = true;
-      _errorMessage = null;
-      notifyListeners();
+    // Mevcut notu al
+    final existingNote = getNoteById(noteId);
 
-      // Mevcut notu al
-      final existingNote = getNoteById(noteId);
-
-      // Eski hatırlatıcıyı iptal et
-      if (existingNote?.notificationId != null) {
-        await _notificationService.cancelReminder(
-          existingNote!.notificationId!,
-        );
-      }
-
-      // Yeni bildirim ID
-      final newNotificationId = (hasReminder ?? false)
-          ? DateTime.now().millisecondsSinceEpoch.remainder(100000)
-          : null;
-
-      final body = <String, dynamic>{
-        'title': title,
-        'content': content,
-        'reminderDateTime': reminderDateTime?.toIso8601String(),
-        'hasReminder': hasReminder ?? false,
-        'repeatType': repeatType ?? RepeatType.none,
-        'customDays': customDays,
-        'notificationId': newNotificationId,
-        if (colorValue != null) 'colorValue': colorValue,
-      };
-
-      await ApiClient.put('/notes/$noteId', body);
-
-      // Yeni hatırlatıcı planla
-      if ((hasReminder ?? false) && reminderDateTime != null) {
-        final updatedNote = NoteModel(
-          id: noteId,
-          title: title,
-          content: content,
-          createdAt: existingNote?.createdAt ?? DateTime.now(),
-          colorValue: colorValue ?? existingNote?.colorValue ?? 0xFF2196F3,
-          createdBy: existingNote?.createdBy ?? '',
-          reminderDateTime: reminderDateTime,
-          hasReminder: true,
-          repeatType: repeatType ?? RepeatType.none,
-          customDays: customDays,
-          notificationId: newNotificationId,
-        );
-        await _notificationService.scheduleNoteReminder(updatedNote);
-      }
-
-      // Listeyi yeniden yükle
-      await loadNotes();
-    } catch (e) {
-      _errorMessage = 'Not güncellenirken hata oluştu: $e';
-      print('Error updating note: $e');
-      rethrow;
-    } finally {
-      _isLoading = false;
-      notifyListeners();
+    // Eski hatırlatıcıyı iptal et
+    if (existingNote?.notificationId != null) {
+      await _notificationService.cancelReminder(
+        existingNote!.notificationId!,
+      );
     }
+
+    // Yeni bildirim ID
+    final newNotificationId = (hasReminder ?? false)
+        ? DateTime.now().millisecondsSinceEpoch.remainder(100000)
+        : null;
+
+    await guard(
+      () => NotesService.update(
+        noteId: noteId,
+        title: title,
+        content: content,
+        colorValue: colorValue,
+        reminderDateTime: reminderDateTime,
+        hasReminder: hasReminder ?? false,
+        repeatType: repeatType ?? RepeatType.none,
+        customDays: customDays,
+        notificationId: newNotificationId,
+      ),
+      rethrowError: true,
+      fallback: 'Not güncellenirken hata oluştu',
+    );
+
+    // Yeni hatırlatıcı planla
+    if ((hasReminder ?? false) && reminderDateTime != null) {
+      final updatedNote = NoteModel(
+        id: noteId,
+        title: title,
+        content: content,
+        createdAt: existingNote?.createdAt ?? DateTime.now(),
+        colorValue: colorValue ?? existingNote?.colorValue ?? 0xFF2196F3,
+        createdBy: existingNote?.createdBy ?? '',
+        reminderDateTime: reminderDateTime,
+        hasReminder: true,
+        repeatType: repeatType ?? RepeatType.none,
+        customDays: customDays,
+        notificationId: newNotificationId,
+      );
+      await _notificationService.scheduleNoteReminder(updatedNote);
+    }
+
+    // Listeyi yeniden yükle
+    await loadNotes();
   }
 
   // Not sil (soft delete)
   Future<void> deleteNote(String noteId) async {
-    try {
-      _isLoading = true;
-      _errorMessage = null;
-      notifyListeners();
-
-      // Hatırlatıcıyı iptal et
-      final existingNote = getNoteById(noteId);
-      if (existingNote?.notificationId != null) {
-        await _notificationService.cancelReminder(
-          existingNote!.notificationId!,
-        );
-      }
-
-      await ApiClient.delete('/notes/$noteId');
-
-      // Listeyi yeniden yükle
-      await loadNotes();
-    } catch (e) {
-      _errorMessage = 'Not silinirken hata oluştu: $e';
-      print('Error deleting note: $e');
-      rethrow;
-    } finally {
-      _isLoading = false;
-      notifyListeners();
+    // Hatırlatıcıyı iptal et
+    final existingNote = getNoteById(noteId);
+    if (existingNote?.notificationId != null) {
+      await _notificationService.cancelReminder(
+        existingNote!.notificationId!,
+      );
     }
+
+    await guard(
+      () => NotesService.delete(noteId),
+      rethrowError: true,
+      fallback: 'Not silinirken hata oluştu',
+    );
+
+    // Listeyi yeniden yükle
+    await loadNotes();
   }
 
   // ID ile not bul
@@ -270,12 +229,6 @@ class NotesProvider with ChangeNotifier {
       soundEnabled: soundEnabled,
       selectedSound: selectedSound,
     );
-    notifyListeners();
-  }
-
-  // Hata mesajını temizle
-  void clearError() {
-    _errorMessage = null;
     notifyListeners();
   }
 }

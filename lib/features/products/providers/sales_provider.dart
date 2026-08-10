@@ -1,16 +1,12 @@
-import 'package:flutter/foundation.dart';
+import '../../../core/providers/base_provider.dart';
 import '../../../shared/models/sales_model.dart';
-import '../../../core/services/api_client.dart';
+import '../services/sales_service.dart';
 
-class SalesProvider with ChangeNotifier {
+class SalesProvider extends BaseProvider {
   List<SalesModel> _sales = [];
-  bool _isLoading = false;
-  String? _errorMessage;
 
   // Getters
   List<SalesModel> get sales => _sales;
-  bool get isLoading => _isLoading;
-  String? get errorMessage => _errorMessage;
 
   // Satış ekle
   Future<String> addSale({
@@ -22,32 +18,26 @@ class SalesProvider with ChangeNotifier {
     String? creditId,
     String saleType = 'cash',
   }) async {
-    try {
-      final data = await ApiClient.post('/sales', {
-        'productId': productId,
-        'productName': productName,
-        'quantity': quantity,
-        'unitPrice': unitPrice,
-        'creditId': creditId,
-        'saleType': saleType,
-      });
-      return (data['id'] ?? '').toString();
-    } catch (e) {
-      _errorMessage = 'Satış eklenirken hata oluştu: $e';
-      print('Error adding sale: $e');
-      rethrow;
-    }
+    final result = await guard(
+      () => SalesService.create(
+        productId: productId,
+        productName: productName,
+        quantity: quantity,
+        unitPrice: unitPrice,
+        creditId: creditId,
+        saleType: saleType,
+      ),
+      rethrowError: true,
+      fallback: 'Satış eklenirken hata oluştu',
+    );
+    return result ?? '';
   }
 
   // Ürüne göre satışları getir
   Future<List<SalesModel>> getSalesByProduct(String productId) async {
     try {
-      final data = await ApiClient.get('/sales/product/$productId');
-      return (data as List)
-          .map((e) => SalesModel.fromJson(e as Map<String, dynamic>))
-          .toList();
-    } catch (e) {
-      print('Error getting sales by product: $e');
+      return await SalesService.byProduct(productId);
+    } catch (_) {
       return [];
     }
   }
@@ -58,10 +48,8 @@ class SalesProvider with ChangeNotifier {
     int limit = 10,
   }) async {
     try {
-      final data = await ApiClient.get('/sales/top?days=$days&limit=$limit');
-      return (data as List).map((e) => e as Map<String, dynamic>).toList();
-    } catch (e) {
-      print('Error getting top products: $e');
+      return await SalesService.top(days: days, limit: limit);
+    } catch (_) {
       return [];
     }
   }
@@ -70,35 +58,17 @@ class SalesProvider with ChangeNotifier {
   Future<Map<String, Map<String, dynamic>>> getAllSalesStats(
     String productId,
   ) async {
-    final data = await ApiClient.get('/sales/product/$productId/stats');
-    Map<String, dynamic> summarize(Map<String, dynamic> m) => {
-          'count': m['count'] ?? 0,
-          'quantity': (m['quantity'] ?? 0.0).toDouble(),
-          'amount': (m['amount'] ?? 0.0).toDouble(),
-          'profit': (m['profit'] ?? 0.0).toDouble(),
-        };
-    return {
-      'weekly': summarize(data['weekly']),
-      'monthly': summarize(data['monthly']),
-      'yearly': summarize(data['yearly']),
-    };
+    return SalesService.stats(productId);
   }
 
   // Tüm satışları yükle
   Future<void> loadAllSales() async {
-    try {
-      _isLoading = true;
-      notifyListeners();
-
-      final data = await ApiClient.get('/sales');
-      _sales = (data as List)
-          .map((e) => SalesModel.fromJson(e as Map<String, dynamic>))
-          .toList();
-    } catch (e) {
-      _errorMessage = 'Satışlar yüklenirken hata: $e';
-      print('Error loading sales: $e');
-    } finally {
-      _isLoading = false;
+    final result = await guard(
+      SalesService.fetchAll,
+      fallback: 'Satışlar yüklenirken hata oluştu',
+    );
+    if (result != null) {
+      _sales = result;
       notifyListeners();
     }
   }
@@ -106,12 +76,8 @@ class SalesProvider with ChangeNotifier {
   // Son N satışı getir
   Future<List<SalesModel>> getRecentSales({int limit = 50}) async {
     try {
-      final data = await ApiClient.get('/sales/recent?limit=$limit');
-      return (data as List)
-          .map((e) => SalesModel.fromJson(e as Map<String, dynamic>))
-          .toList();
-    } catch (e) {
-      print('Error getting recent sales: $e');
+      return await SalesService.recent(limit: limit);
+    } catch (_) {
       return [];
     }
   }
@@ -119,12 +85,8 @@ class SalesProvider with ChangeNotifier {
   // Bugünkü satışları getir
   Future<List<SalesModel>> getTodaySales() async {
     try {
-      final data = await ApiClient.get('/sales/today');
-      return (data as List)
-          .map((e) => SalesModel.fromJson(e as Map<String, dynamic>))
-          .toList();
-    } catch (e) {
-      print('Error getting today sales: $e');
+      return await SalesService.today();
+    } catch (_) {
       return [];
     }
   }
@@ -132,12 +94,8 @@ class SalesProvider with ChangeNotifier {
   // Son N günün günlük satış toplamları (dashboard grafiği)
   Future<List<Map<String, dynamic>>> getDailySales({int days = 7}) async {
     try {
-      final data = await ApiClient.get('/sales/daily?days=$days');
-      return (data as List)
-          .map((e) => e as Map<String, dynamic>)
-          .toList();
-    } catch (e) {
-      print('Error getting daily sales: $e');
+      return await SalesService.daily(days: days);
+    } catch (_) {
       return [];
     }
   }
@@ -149,44 +107,36 @@ class SalesProvider with ChangeNotifier {
 
   // Satışı iade et / iptal et (stok atomik geri yüklenir)
   Future<void> refundSale(String saleId, {String reason = 'Satış iptali'}) async {
-    try {
-      await ApiClient.post('/sales/$saleId/refund', {'reason': reason});
-      final index = _sales.indexWhere((s) => s.id == saleId);
-      if (index != -1) {
-        final updated = SalesModel(
-          id: _sales[index].id,
-          productId: _sales[index].productId,
-          productName: _sales[index].productName,
-          quantity: _sales[index].quantity,
-          unitPrice: _sales[index].unitPrice,
-          totalPrice: _sales[index].totalPrice,
-          saleDate: _sales[index].saleDate,
-          createdBy: _sales[index].createdBy,
-          creditId: _sales[index].creditId,
-          saleType: _sales[index].saleType,
-          purchasePrice: _sales[index].purchasePrice,
-          status: 'refunded',
-          refundedAt: DateTime.now(),
-          refundReason: reason,
-        );
-        _sales[index] = updated;
-        notifyListeners();
-      }
-    } catch (e) {
-      _errorMessage = 'Satış iade edilirken hata oluştu: $e';
-      print('Error refunding sale: $e');
-      rethrow;
+    await guard(
+      () => SalesService.refund(saleId, reason: reason),
+      rethrowError: true,
+      fallback: 'Satış iade edilirken hata oluştu',
+    );
+    final index = _sales.indexWhere((s) => s.id == saleId);
+    if (index != -1) {
+      final updated = SalesModel(
+        id: _sales[index].id,
+        productId: _sales[index].productId,
+        productName: _sales[index].productName,
+        quantity: _sales[index].quantity,
+        unitPrice: _sales[index].unitPrice,
+        totalPrice: _sales[index].totalPrice,
+        saleDate: _sales[index].saleDate,
+        createdBy: _sales[index].createdBy,
+        creditId: _sales[index].creditId,
+        saleType: _sales[index].saleType,
+        purchasePrice: _sales[index].purchasePrice,
+        status: 'refunded',
+        refundedAt: DateTime.now(),
+        refundReason: reason,
+      );
+      _sales[index] = updated;
+      notifyListeners();
     }
   }
 
   // Toplam satış adedi
   double get totalSalesQuantity {
     return _sales.fold(0, (sum, sale) => sum + sale.quantity);
-  }
-
-  // Hata mesajını temizle
-  void clearError() {
-    _errorMessage = null;
-    notifyListeners();
   }
 }

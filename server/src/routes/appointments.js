@@ -2,6 +2,7 @@ const express = require('express');
 const pool = require('../db');
 const { requireAuth } = require('../middleware/auth');
 const { mapAppointment } = require('../helpers');
+const { error } = require('../utils/errors');
 
 const router = express.Router();
 
@@ -15,7 +16,7 @@ router.get('/', requireAuth, async (req, res) => {
     res.json(result.rows.map(mapAppointment));
   } catch (e) {
     console.error('appointments list error:', e);
-    res.status(500).json({ error: 'Randevular yüklenirken hata oluştu' });
+    return error(res, 500, 'Randevular yüklenirken hata oluştu');
   }
 });
 
@@ -32,12 +33,12 @@ router.post('/', async (req, res) => {
     } = req.body || {};
 
     if (!businessId || !customerName || !appointmentDate) {
-      return res.status(400).json({ error: 'İşletme, müşteri adı ve tarih gerekli' });
+      return error(res, 400, 'İşletme, müşteri adı ve tarih gerekli', 'validation_error');
     }
 
     const appointment = new Date(appointmentDate);
     if (isNaN(appointment.getTime())) {
-      return res.status(400).json({ error: 'Geçersiz randevu tarihi' });
+      return error(res, 400, 'Geçersiz randevu tarihi', 'invalid_date');
     }
 
     // İşletme kaydı var mı kontrol et
@@ -46,7 +47,7 @@ router.post('/', async (req, res) => {
       [Number(businessId)]
     );
     if (biz.rowCount === 0) {
-      return res.status(400).json({ error: 'İşletme bulunamadı' });
+      return error(res, 400, 'İşletme bulunamadı', 'business_not_found');
     }
 
     // Aynı saat için çift randevu engelle (aynı işletme + pending/confirmed)
@@ -58,7 +59,7 @@ router.post('/', async (req, res) => {
       [Number(businessId), appointment]
     );
     if (dup.rowCount > 0) {
-      return res.status(400).json({ error: 'Bu saat için randevu dolu' });
+      return error(res, 400, 'Bu saat için randevu dolu', 'appointment_slot_full');
     }
 
     const result = await pool.query(
@@ -77,7 +78,7 @@ router.post('/', async (req, res) => {
     res.status(201).json(mapAppointment(result.rows[0]));
   } catch (e) {
     console.error('appointment create error:', e);
-    res.status(500).json({ error: 'Randevu eklenemedi' });
+    return error(res, 500, 'Randevu eklenemedi');
   }
 });
 
@@ -89,11 +90,11 @@ router.put('/:id/status', requireAuth, async (req, res) => {
       'UPDATE appointments SET status=$1 WHERE id=$2 AND business_id=$3 RETURNING *',
       [status, Number(req.params.id), req.user.id]
     );
-    if (result.rowCount === 0) return res.status(404).json({ error: 'Randevu bulunamadı' });
+    if (result.rowCount === 0) return error(res, 404, 'Randevu bulunamadı');
     res.json(mapAppointment(result.rows[0]));
   } catch (e) {
     console.error('appointment status error:', e);
-    res.status(500).json({ error: 'Randevu durumu güncellenemedi' });
+    return error(res, 500, 'Randevu durumu güncellenemedi');
   }
 });
 
@@ -107,7 +108,7 @@ router.delete('/:id', requireAuth, async (req, res) => {
     res.json({ success: true });
   } catch (e) {
     console.error('appointment delete error:', e);
-    res.status(500).json({ error: 'Randevu silinemedi' });
+    return error(res, 500, 'Randevu silinemedi');
   }
 });
 

@@ -5,6 +5,11 @@ import 'package:http/http.dart' as http;
 import 'package:http_parser/http_parser.dart';
 
 import 'offline_queue_service.dart';
+import '../errors/app_exception.dart';
+
+// Eski import'lar (provider/servis) bu dosyadan exception siniflarini
+// gorebilsin diye yeniden ihrac edilir.
+export '../errors/app_exception.dart';
 
 /// REST API istemcisi.
 /// Tüm HTTP çağrıları bu sınıf üzerinden yapılır; JWT token
@@ -42,13 +47,22 @@ class ApiClient {
   static void _checkStatus(http.Response resp) {
     if (resp.statusCode < 200 || resp.statusCode >= 300) {
       String message = 'İstek başarısız (${resp.statusCode})';
+      String? code;
       try {
         final body = jsonDecode(resp.body);
-        if (body is Map && body['error'] != null) {
-          message = body['error'].toString();
+        if (body is Map) {
+          final err = body['error'];
+          if (err is String) {
+            // Eski format: { error: 'mesaj' }
+            message = err;
+          } else if (err is Map) {
+            // Standardize format: { error: { code, message, fieldErrors? } }
+            message = err['message']?.toString() ?? message;
+            code = err['code']?.toString();
+          }
         }
       } catch (_) {}
-      throw ApiException(resp.statusCode, message);
+      throw ApiException(resp.statusCode, message, code: code);
     }
   }
 
@@ -174,26 +188,7 @@ class ApiClient {
 
   static String stripBaseUrl(String url) {
     if (url.startsWith('http') == false) return url;
-    final origin = '$baseUrl'.replaceFirst('/api', '');
+    final origin = baseUrl.replaceFirst('/api', '');
     return url.startsWith(origin) ? url.substring(origin.length) : url;
   }
-}
-
-class ApiException implements Exception {
-  final int statusCode;
-  final String message;
-
-  ApiException(this.statusCode, this.message);
-
-  @override
-  String toString() => message;
-}
-
-class OfflineQueueException implements Exception {
-  final String message;
-
-  const OfflineQueueException(this.message);
-
-  @override
-  String toString() => message;
 }
