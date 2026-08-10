@@ -109,6 +109,10 @@ class OfflineQueueService {
             case 'DELETE':
               await ApiClient.deleteRaw(op.path);
               break;
+            default:
+              // Tanınmayan method: veri kaybını önlemek için kuyrukta tut.
+              remaining.add(op);
+              break;
           }
         } on ApiException catch (e) {
           if (e.statusCode == 401 || e.statusCode >= 500) {

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/foundation.dart';
@@ -66,10 +67,24 @@ class ApiClient {
     }
   }
 
+  /// Bağlantı/timeout kaynaklı hata mı? (sunucu yanıtı yok)
+  static bool _isNetworkError(Object e) =>
+      e is http.ClientException || e is TimeoutException;
+
   static Future<dynamic> get(String path) async {
-    final resp = await http.get(_uri(path), headers: _headers());
-    _checkStatus(resp);
-    return resp.body.isEmpty ? null : jsonDecode(resp.body);
+    try {
+      final resp = await http.get(_uri(path), headers: _headers());
+      _checkStatus(resp);
+      return resp.body.isEmpty ? null : jsonDecode(resp.body);
+    } on ApiException {
+      rethrow;
+    } catch (e) {
+      if (_isNetworkError(e)) {
+        throw NetworkException(
+            'Bağlantı kurulamadı. İnternet bağlantınızı kontrol edin.');
+      }
+      rethrow;
+    }
   }
 
   static Future<dynamic> post(String path, [Map<String, dynamic>? body]) async {
@@ -77,8 +92,9 @@ class ApiClient {
       return await postRaw(path, body);
     } on ApiException {
       rethrow;
-    } catch (_) {
-      // Ağ hatası: işlem kaybolmasın diye kuyruğa al (auth hariç)
+    } catch (e) {
+      // Sadece ağ hatası kuyruğa alınır; parse vb. hatalar olduğu gibi fırlar.
+      if (!_isNetworkError(e)) rethrow;
       if (!path.startsWith('/auth/')) {
         await OfflineQueueService.enqueue(method: 'POST', path: path, body: body);
       }
@@ -92,7 +108,8 @@ class ApiClient {
       return await putRaw(path, body);
     } on ApiException {
       rethrow;
-    } catch (_) {
+    } catch (e) {
+      if (!_isNetworkError(e)) rethrow;
       if (!path.startsWith('/auth/')) {
         await OfflineQueueService.enqueue(method: 'PUT', path: path, body: body);
       }
@@ -106,7 +123,8 @@ class ApiClient {
       return await deleteRaw(path);
     } on ApiException {
       rethrow;
-    } catch (_) {
+    } catch (e) {
+      if (!_isNetworkError(e)) rethrow;
       if (!path.startsWith('/auth/')) {
         await OfflineQueueService.enqueue(method: 'DELETE', path: path, body: null);
       }
@@ -149,32 +167,42 @@ class ApiClient {
     List<Object> files, {
     List<String>? fileNames,
   }) async {
-    final request = http.MultipartRequest('POST', _uri('/upload/many'));
-    request.headers['Authorization'] =
-        _token != null ? 'Bearer $_token' : '';
-    for (int i = 0; i < files.length; i++) {
-      final file = files[i];
-      final name = (fileNames != null && i < fileNames.length)
-          ? fileNames[i]
-          : 'file_$i.jpg';
-      if (kIsWeb) {
-        final bytes = file as Uint8List;
-        request.files.add(http.MultipartFile.fromBytes(
-          fieldName,
-          bytes,
-          filename: name,
-          contentType: MediaType('image', 'jpeg'),
-        ));
-      } else {
-        final path = (file as File).path;
-        request.files.add(await http.MultipartFile.fromPath(fieldName, path));
+    try {
+      final request = http.MultipartRequest('POST', _uri('/upload/many'));
+      request.headers['Authorization'] =
+          _token != null ? 'Bearer $_token' : '';
+      for (int i = 0; i < files.length; i++) {
+        final file = files[i];
+        final name = (fileNames != null && i < fileNames.length)
+            ? fileNames[i]
+            : 'file_$i.jpg';
+        if (kIsWeb) {
+          final bytes = file as Uint8List;
+          request.files.add(http.MultipartFile.fromBytes(
+            fieldName,
+            bytes,
+            filename: name,
+            contentType: MediaType('image', 'jpeg'),
+          ));
+        } else {
+          final path = (file as File).path;
+          request.files.add(await http.MultipartFile.fromPath(fieldName, path));
+        }
       }
+      final streamed = await request.send();
+      final resp = await http.Response.fromStream(streamed);
+      _checkStatus(resp);
+      final body = jsonDecode(resp.body) as Map<String, dynamic>;
+      return List<String>.from(body['urls'] ?? []);
+    } on ApiException {
+      rethrow;
+    } catch (e) {
+      if (_isNetworkError(e)) {
+        throw NetworkException(
+            'Bağlantı kurulamadı. Dosya yüklenemedi. İnternet bağlantınızı kontrol edin.');
+      }
+      rethrow;
     }
-    final streamed = await request.send();
-    final resp = await http.Response.fromStream(streamed);
-    _checkStatus(resp);
-    final body = jsonDecode(resp.body) as Map<String, dynamic>;
-    return List<String>.from(body['urls'] ?? []);
   }
 
   static String resolveUrl(String url) {
