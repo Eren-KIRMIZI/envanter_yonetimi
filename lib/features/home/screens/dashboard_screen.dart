@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:intl/intl.dart';
 import '../../../shared/providers/auth_provider.dart';
-import '../../../core/services/api_client.dart';
 import '../../../core/theme/app_theme.dart';
+import '../services/dashboard_service.dart';
 import '../../products/providers/product_provider.dart';
 import '../../products/providers/sales_provider.dart';
 import '../../products/providers/favorites_provider.dart';
@@ -46,12 +46,12 @@ class _DashboardScreenState extends State<DashboardScreen> {
         favoritesProvider.loadFavorites(),
       ]);
 
-      final summary = await ApiClient.get('/dashboard/summary');
+      final summary = await DashboardService.fetchSummary();
       final dailySales = await salesProvider.getDailySales(days: _trendDays);
 
       if (mounted) {
         setState(() {
-          _summary = (summary as Map?)?.cast<String, dynamic>() ?? {};
+          _summary = summary;
           _dailySales = dailySales;
           _isLoading = false;
         });

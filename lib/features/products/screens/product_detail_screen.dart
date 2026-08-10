@@ -7,6 +7,7 @@ import 'package:flutter/foundation.dart';
 import '../../../shared/providers/auth_provider.dart';
 import '../../../shared/models/product_model.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/errors/app_exception.dart';
 import '../providers/product_provider.dart';
 import '../providers/sales_provider.dart';
 import '../providers/favorites_provider.dart';
@@ -116,7 +117,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                           if (mounted) {
                             ScaffoldMessenger.of(context).showSnackBar(
                               SnackBar(
-                                content: Text('Hata: $e'),
+                                content: Text(AppErrors.message(e)),
                                 backgroundColor: AppTheme.errorColor,
                               ),
                             );
@@ -1109,7 +1110,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Hata: $e'),
+            content: Text(AppErrors.message(e)),
             backgroundColor: AppTheme.errorColor,
           ),
         );
@@ -1290,7 +1291,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Hata: $e'),
+            content: Text(AppErrors.message(e)),
             backgroundColor: AppTheme.errorColor,
           ),
         );
@@ -1478,7 +1479,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Hata: $e'),
+            content: Text(AppErrors.message(e)),
             backgroundColor: AppTheme.errorColor,
           ),
         );

@@ -4,6 +4,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../../shared/providers/auth_provider.dart';
 import '../../../shared/models/credit_model.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/errors/app_exception.dart';
 import '../providers/credit_provider.dart';
 import '../widgets/add_payment_dialog.dart';
 import 'add_credit_screen.dart';
@@ -886,7 +887,7 @@ class _CreditScreenState extends State<CreditScreen>
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Hata: $e'),
+            content: Text(AppErrors.message(e)),
             backgroundColor: AppTheme.errorColor,
           ),
         );
@@ -941,7 +942,7 @@ class _CreditScreenState extends State<CreditScreen>
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-              content: Text('Hata: $e'),
+              content: Text(AppErrors.message(e)),
               backgroundColor: AppTheme.errorColor,
             ),
           );
@@ -994,7 +995,7 @@ class _CreditScreenState extends State<CreditScreen>
                 if (mounted) {
                   ScaffoldMessenger.of(context).showSnackBar(
                     SnackBar(
-                      content: Text('Hata: $e'),
+                      content: Text(AppErrors.message(e)),
                       backgroundColor: AppTheme.errorColor,
                     ),
                   );

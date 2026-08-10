@@ -8,8 +8,9 @@ import '../../../shared/widgets/image_picker_widget.dart';
 import '../../../shared/widgets/barcode_scanner_page.dart';
 import '../../../shared/widgets/usb_barcode_listener.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/errors/app_exception.dart';
 import '../../../core/constants/app_constants.dart';
-import '../../../core/services/api_client.dart';
+import '../services/upload_service.dart';
 import '../providers/product_provider.dart';
 
 class EditProductScreen extends StatefulWidget {
@@ -769,7 +770,7 @@ class _EditProductScreenState extends State<EditProductScreen>
 
   Future<String?> _uploadImageToFirebase(File imageFile) async {
     try {
-      final urls = await ApiClient.uploadFiles('files', [imageFile]);
+      final urls = await UploadService.uploadFiles('files', [imageFile]);
       return urls.isNotEmpty ? urls.first : null;
     } catch (e) {
       print('Resim yükleme hatası: $e');
@@ -894,7 +895,8 @@ class _EditProductScreenState extends State<EditProductScreen>
                 const SizedBox(width: 12),
                 Expanded(
                   child: Text(
-                    'Ürün güncellenirken hata oluştu: $e',
+                    'Ürün güncellenirken hata oluştu: '
+                    '${AppErrors.message(e, fallback: 'Ürün güncellenemedi')}',
                     style: const TextStyle(fontSize: 16),
                   ),
                 ),

@@ -9,8 +9,9 @@ import '../../../shared/providers/auth_provider.dart';
 import '../../../shared/widgets/barcode_scanner_page.dart';
 import '../../../shared/widgets/usb_barcode_listener.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/errors/app_exception.dart';
 import '../../../core/constants/app_constants.dart';
-import '../../../core/services/api_client.dart';
+import '../services/upload_service.dart';
 import '../providers/product_provider.dart';
 
 class AddProductScreen extends StatefulWidget {
@@ -1034,7 +1035,7 @@ class _AddProductScreenState extends State<AddProductScreen>
         setState(() {});
       }
     } catch (e) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Hata: $e')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(AppErrors.message(e))));
     }
   }
 
@@ -1047,7 +1048,7 @@ class _AddProductScreenState extends State<AddProductScreen>
         setState(() {});
       }
     } catch (e) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Hata: $e')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(AppErrors.message(e))));
     }
   }
 
@@ -1074,7 +1075,7 @@ class _AddProductScreenState extends State<AddProductScreen>
               .toList()
               .cast<Object>();
       if (files.isEmpty) return [];
-      return await ApiClient.uploadFiles('files', files);
+      return await UploadService.uploadFiles('files', files);
     } catch (e) {
       print('Upload error: $e');
       return [];
@@ -1123,7 +1124,7 @@ class _AddProductScreenState extends State<AddProductScreen>
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Hata: $e'), backgroundColor: AppTheme.errorColor));
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(AppErrors.message(e)), backgroundColor: AppTheme.errorColor));
       }
     } finally {
       if (mounted) setState(() => _isLoading = false);

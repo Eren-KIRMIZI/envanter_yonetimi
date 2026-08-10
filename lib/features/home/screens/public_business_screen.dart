@@ -3,8 +3,9 @@ import 'package:url_launcher/url_launcher.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import '../../../shared/models/user_model.dart';
 import '../../../shared/models/product_model.dart';
-import '../../../core/services/api_client.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/errors/app_exception.dart';
+import '../services/public_service.dart';
 import '../../appointments/screens/book_appointment_screen.dart';
 import 'public_product_detail_screen.dart';
 
@@ -42,12 +43,7 @@ class _PublicBusinessScreenState extends State<PublicBusinessScreen> {
 
   Future<void> _loadProducts() async {
     try {
-      final data = await ApiClient.get(
-        '/public/businesses/${business.id}/products',
-      );
-      final products = (data as List)
-          .map((e) => ProductModel.fromJson(e as Map<String, dynamic>))
-          .toList();
+      final products = await PublicService.fetchBusinessProducts(business.id);
       if (mounted) {
         setState(() {
           _products = products;
@@ -59,7 +55,7 @@ class _PublicBusinessScreenState extends State<PublicBusinessScreen> {
     } catch (e) {
       if (mounted) {
         setState(() {
-          _error = '$e';
+          _error = AppErrors.message(e, fallback: 'Ürünler yüklenemedi');
           _isLoading = false;
         });
       }

@@ -3,6 +3,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'dart:io';
 import '../../core/theme/app_theme.dart';
+import '../../core/errors/app_exception.dart';
 
 class ImagePickerWidget extends StatefulWidget {
   final List<String> initialImageUrls;
@@ -329,7 +330,9 @@ class _ImagePickerWidgetState extends State<ImagePickerWidget> {
     } catch (e) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Fotoğraf seçilirken hata oluştu: $e'),
+          content: Text(
+            AppErrors.message(e, fallback: 'Fotoğraf seçilirken hata oluştu'),
+          ),
           backgroundColor: AppTheme.errorColor,
         ),
       );

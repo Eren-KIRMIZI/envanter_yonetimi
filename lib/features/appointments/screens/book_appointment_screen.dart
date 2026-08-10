@@ -3,7 +3,8 @@ import 'package:provider/provider.dart';
 import 'package:intl/intl.dart';
 import '../providers/appointment_provider.dart';
 import '../../../shared/models/user_model.dart';
-import '../../../core/services/api_client.dart';
+import '../../../core/errors/app_exception.dart';
+import '../../home/services/public_service.dart';
 
 class BookAppointmentScreen extends StatefulWidget {
   final String? preselectedBusinessId;
@@ -46,14 +47,11 @@ class _BookAppointmentScreenState extends State<BookAppointmentScreen> {
   Future<void> _loadBusinesses() async {
     try {
       setState(() => _isLoadingBusinesses = true);
-      
-      final data = await ApiClient.get('/public/businesses');
-      final businessesList = (data as List)
-          .map((e) => UserModel.fromJson(e as Map<String, dynamic>))
-          .toList();
+
+      final businesses = await PublicService.fetchBusinesses();
 
       setState(() {
-        _businesses = businessesList;
+        _businesses = businesses;
         _isLoadingBusinesses = false;
         // İlk işletmeyi varsayılan olarak seç
         if (_businesses.isNotEmpty) {
@@ -67,7 +65,12 @@ class _BookAppointmentScreenState extends State<BookAppointmentScreen> {
       setState(() => _isLoadingBusinesses = false);
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('İşletmeler yüklenirken hata: $e'), backgroundColor: Colors.red),
+          SnackBar(
+            content: Text(
+              AppErrors.message(e, fallback: 'İşletmeler yüklenirken hata oluştu'),
+            ),
+            backgroundColor: Colors.red,
+          ),
         );
       }
     }
@@ -199,7 +202,12 @@ class _BookAppointmentScreenState extends State<BookAppointmentScreen> {
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Hata: $e'), backgroundColor: Colors.red),
+          SnackBar(
+            content: Text(
+              AppErrors.message(e, fallback: 'Randevu eklenemedi'),
+            ),
+            backgroundColor: Colors.red,
+          ),
         );
       }
     } finally {

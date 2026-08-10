@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 import '../../../shared/providers/auth_provider.dart';
 import '../../../shared/models/note_model.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/errors/app_exception.dart';
 import '../providers/notes_provider.dart';
 
 class NotesScreen extends StatefulWidget {
@@ -701,7 +702,7 @@ class _NotesScreenState extends State<NotesScreen> {
                     if (mounted) {
                       ScaffoldMessenger.of(this.context).showSnackBar(
                         SnackBar(
-                          content: Text('Hata: $e'),
+                          content: Text(AppErrors.message(e)),
                           backgroundColor: AppTheme.errorColor,
                         ),
                       );
@@ -1065,7 +1066,7 @@ class _NotesScreenState extends State<NotesScreen> {
                     if (mounted) {
                       ScaffoldMessenger.of(this.context).showSnackBar(
                         SnackBar(
-                          content: Text('Hata: $e'),
+                          content: Text(AppErrors.message(e)),
                           backgroundColor: AppTheme.errorColor,
                         ),
                       );
@@ -1113,7 +1114,7 @@ class _NotesScreenState extends State<NotesScreen> {
                 if (mounted) {
                   ScaffoldMessenger.of(this.context).showSnackBar(
                     SnackBar(
-                      content: Text('Hata: $e'),
+                      content: Text(AppErrors.message(e)),
                       backgroundColor: AppTheme.errorColor,
                     ),
                   );

@@ -5,6 +5,7 @@ import '../../../shared/providers/auth_provider.dart';
 import '../../../shared/models/credit_model.dart';
 import '../../../shared/models/product_model.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/errors/app_exception.dart';
 import '../../products/providers/product_provider.dart';
 import '../providers/credit_provider.dart';
 import '../widgets/product_selector_widget.dart';
@@ -647,7 +648,7 @@ class _AddCreditScreenState extends State<AddCreditScreen> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Hata: $e'),
+            content: Text(AppErrors.message(e)),
             backgroundColor: AppTheme.errorColor,
           ),
         );

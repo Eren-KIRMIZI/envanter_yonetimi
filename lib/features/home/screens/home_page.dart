@@ -5,9 +5,9 @@ import 'package:flutter/foundation.dart' show kIsWeb;
 import '../../../shared/providers/auth_provider.dart';
 import '../../../shared/models/user_model.dart';
 import '../../../shared/models/product_model.dart';
-import '../../../core/services/api_client.dart';
-import '../../../features/auth/screens/login_screen.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../features/auth/screens/login_screen.dart';
+import '../services/public_service.dart';
 import '../../../features/products/providers/product_provider.dart';
 import 'public_product_search_screen.dart';
 import 'public_product_detail_screen.dart';
@@ -69,14 +69,11 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
       });
 
       // İşletmeleri yükle
-      final data = await ApiClient.get('/public/businesses');
-      final businessesList = (data as List)
-          .map((e) => UserModel.fromJson(e as Map<String, dynamic>))
-          .toList();
+      final businesses = await PublicService.fetchBusinesses();
 
       setState(() {
-        _businesses = businessesList.take(10).toList();
-        _totalBusinesses = businessesList.length;
+        _businesses = businesses.take(10).toList();
+        _totalBusinesses = businesses.length;
         _isLoading = false;
       });
     } catch (e) {

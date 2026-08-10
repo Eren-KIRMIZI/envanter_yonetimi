@@ -4,8 +4,8 @@ import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:cached_network_image/cached_network_image.dart';
 import '../../../shared/models/product_model.dart';
 import '../../../shared/models/user_model.dart';
-import '../../../core/services/api_client.dart';
 import '../../../core/theme/app_theme.dart';
+import '../services/public_service.dart';
 import 'public_business_screen.dart';
 
 class PublicProductDetailScreen extends StatefulWidget {
@@ -30,10 +30,8 @@ class _PublicProductDetailScreenState extends State<PublicProductDetailScreen> {
 
   Future<void> _loadBusinessInfo() async {
     try {
-      final data = await ApiClient.get(
-        '/public/businesses/${widget.product.createdBy}',
-      );
-      final business = UserModel.fromJson(data as Map<String, dynamic>);
+      final business =
+          await PublicService.fetchBusiness(widget.product.createdBy);
       if (mounted) {
         setState(() {
           _business = business;
