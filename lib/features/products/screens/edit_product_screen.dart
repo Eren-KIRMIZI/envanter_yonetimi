@@ -8,6 +8,7 @@ import '../../../shared/widgets/image_picker_widget.dart';
 import '../../../shared/widgets/barcode_scanner_page.dart';
 import '../../../shared/widgets/usb_barcode_listener.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/constants/app_constants.dart';
 import '../../../core/services/api_client.dart';
 import '../providers/product_provider.dart';
 
@@ -62,18 +63,7 @@ class _EditProductScreenState extends State<EditProductScreen>
   ];
 
   // Kategori seçenekleri
-  final List<String> _categories = [
-    'Nalburiye',
-    'Boya',
-    'Elektrik',
-    'Tesisat',
-    'Hırdavat',
-    'Bahçe',
-    'İnşaat',
-    'Otomotiv',
-    'Temizlik',
-    'Diğer',
-  ];
+  final List<String> _categories = AppConstants.productCategories;
 
   @override
   void initState() {

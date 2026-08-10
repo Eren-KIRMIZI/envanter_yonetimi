@@ -28,7 +28,7 @@ class ProductProvider with ChangeNotifier {
       'imageUrls': (data['imageUrls'] ?? [])
           .map((u) => ApiClient.stripBaseUrl(u.toString()))
           .toList(),
-      'category': data['category'] ?? 'Genel',
+      'category': data['category'] ?? 'Nalburiye',
       'metadata': data['metadata'],
     };
   }

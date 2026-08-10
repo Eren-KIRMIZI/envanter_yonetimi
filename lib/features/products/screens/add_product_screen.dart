@@ -9,6 +9,7 @@ import '../../../shared/providers/auth_provider.dart';
 import '../../../shared/widgets/barcode_scanner_page.dart';
 import '../../../shared/widgets/usb_barcode_listener.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/constants/app_constants.dart';
 import '../../../core/services/api_client.dart';
 import '../providers/product_provider.dart';
 
@@ -33,7 +34,7 @@ class _AddProductScreenState extends State<AddProductScreen>
   final _minStockController = TextEditingController(text: '5');
   final _barcodeController = TextEditingController();
 
-  String _selectedCategory = 'Nalburiye';
+  String _selectedCategory = AppConstants.defaultProductCategory;
   String _selectedUnit = 'Adet';
   bool _isLoading = false;
   int _currentPage = 0;

@@ -33,7 +33,7 @@ class ProductModel {
     required this.stock,
     required this.minStock,
     this.imageUrls = const [],
-    this.category = 'Genel',
+    this.category = 'Nalburiye',
     required this.createdAt,
     required this.updatedAt,
     required this.createdBy,
@@ -57,7 +57,7 @@ class ProductModel {
       imageUrls: (json['imageUrls'] as List? ?? [])
           .map((u) => ApiClient.resolveUrl(u.toString()))
           .toList(),
-      category: json['category'] ?? 'Genel',
+      category: json['category'] ?? 'Nalburiye',
       createdAt: json['createdAt'] != null
           ? DateTime.parse(json['createdAt'].toString())
           : DateTime.now(),

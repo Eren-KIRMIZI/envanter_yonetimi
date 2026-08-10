@@ -17,6 +17,38 @@ router.get('/', async (req, res) => {
   }
 });
 
+// Kritik stoktaki ürünler (sunucu tarafı tek kaynak; 30 günlük satışla birlikte)
+router.get('/low-stock', requireAuth, async (req, res) => {
+  try {
+    const result = await pool.query(
+      `SELECT p.id::text, p.name, p.brand, p.unit, p.stock, p.min_stock, p.price, p.purchase_price,
+              COALESCE((SELECT SUM(s.quantity) FROM sales s
+                        WHERE s.product_id = p.id
+                          AND s.sale_date >= date_trunc('day', now()) - interval '30 days'), 0)::float AS sold_30
+       FROM products p
+       WHERE p.is_active = true AND p.stock <= p.min_stock
+       ORDER BY (p.stock::float / NULLIF(p.min_stock, 0)) ASC
+       LIMIT 100`
+    );
+    res.json(
+      result.rows.map((row) => ({
+        id: row.id,
+        name: row.name,
+        brand: row.brand,
+        unit: row.unit,
+        stock: row.stock,
+        minStock: row.min_stock,
+        price: row.price,
+        purchasePrice: row.purchase_price,
+        sold30: row.sold_30,
+      }))
+    );
+  } catch (e) {
+    console.error('low stock error:', e);
+    res.status(500).json({ error: 'Kritik stok ürünleri yüklenirken hata oluştu' });
+  }
+});
+
 router.post('/', requireAuth, async (req, res) => {
   const client = await pool.connect();
   try {
@@ -33,7 +65,7 @@ router.post('/', requireAuth, async (req, res) => {
       stock = 0,
       minStock = 5,
       imageUrls = [],
-      category = 'Genel',
+      category = 'Nalburiye',
       metadata = null,
     } = req.body || {};
     const finalSku = sku || `PRD${Date.now()}`;
@@ -140,26 +172,39 @@ router.put('/:id', requireAuth, async (req, res) => {
       ]
     );
 
-    // Stok değiştiyse inventory tablosunu ve hareketleri senkronize et
+    // Stok/min_stok değiştiyse inventory tablosunu ve hareketleri senkronize et
     const newStock = Number(result.rows[0].stock || 0);
     const oldStock = Number(cur.stock || 0);
-    if (newStock !== oldStock) {
+    const newMinStock = Number(result.rows[0].min_stock || 0);
+    if (newStock !== oldStock || newMinStock !== Number(cur.min_stock || 0)) {
+      const movement =
+        newStock !== oldStock
+          ? [
+              {
+                date: new Date().toISOString(),
+                type: 'stock_update',
+                quantity: newStock - oldStock,
+                reason: 'Ürün düzenleme',
+              },
+            ]
+          : [];
       await client.query(
-        `UPDATE inventory SET current_stock=$1, last_updated=now(), last_updated_by=$2,
-         movements = movements || $3::jsonb
-         WHERE product_id=$4`,
+        `INSERT INTO inventory (product_id, current_stock, minimum_stock, maximum_stock, location, last_updated, last_updated_by, movements)
+         VALUES ($1,$2,$3,$4,'Ana Depo',now(),$5,$6::jsonb)
+         ON CONFLICT (product_id) DO UPDATE SET
+           current_stock = EXCLUDED.current_stock,
+           minimum_stock = EXCLUDED.minimum_stock,
+           maximum_stock = EXCLUDED.maximum_stock,
+           last_updated = now(),
+           last_updated_by = EXCLUDED.last_updated_by,
+           movements = inventory.movements || EXCLUDED.movements`,
         [
-          newStock,
-          req.user.id,
-          JSON.stringify([
-            {
-              date: new Date().toISOString(),
-              type: 'stock_update',
-              quantity: newStock - oldStock,
-              reason: 'Ürün düzenleme',
-            },
-          ]),
           id,
+          newStock,
+          newMinStock,
+          newStock * 10,
+          req.user.id,
+          JSON.stringify(movement),
         ]
       );
     }
@@ -215,11 +260,17 @@ router.post('/:id/stock', requireAuth, async (req, res) => {
 
     if (delta !== 0) {
       await client.query(
-        `UPDATE inventory SET current_stock=$1, last_updated=now(), last_updated_by=$2,
-         movements = movements || $3::jsonb
-         WHERE product_id=$4`,
+        `INSERT INTO inventory (product_id, current_stock, minimum_stock, maximum_stock, location, last_updated, last_updated_by, movements)
+         VALUES ($1,$2,(SELECT min_stock FROM products WHERE id=$1),$3,'Ana Depo',now(),$4,$5::jsonb)
+         ON CONFLICT (product_id) DO UPDATE SET
+           current_stock = EXCLUDED.current_stock,
+           last_updated = now(),
+           last_updated_by = EXCLUDED.last_updated_by,
+           movements = inventory.movements || EXCLUDED.movements`,
         [
+          id,
           newStock,
+          newStock * 10,
           req.user.id,
           JSON.stringify([
             {
@@ -229,7 +280,6 @@ router.post('/:id/stock', requireAuth, async (req, res) => {
               reason: reason || '',
             },
           ]),
-          id,
         ]
       );
     }
@@ -247,15 +297,33 @@ router.post('/:id/stock', requireAuth, async (req, res) => {
 });
 
 // Stok hareketleri (inventory.movements JSONB)
-router.get('/:id/movements', async (req, res) => {
+router.get('/:id/movements', requireAuth, async (req, res) => {
   try {
+    const id = Number(req.params.id);
     const result = await pool.query(
       'SELECT movements FROM inventory WHERE product_id=$1',
-      [Number(req.params.id)]
+      [id]
     );
-    if (result.rowCount === 0) return res.json([]);
+    if (result.rowCount === 0) {
+      // Eksik inventory satırını geri doldur (ürün inventory tablosu varken
+      // oluşturulmamış ya da CASCADE ile silinmiş olabilir)
+      const prod = await pool.query(
+        'SELECT id, stock, min_stock FROM products WHERE id=$1 AND is_active=true',
+        [id]
+      );
+      if (prod.rowCount === 0) {
+        return res.status(404).json({ error: 'Ürün bulunamadı' });
+      }
+      const p = prod.rows[0];
+      await pool.query(
+        `INSERT INTO inventory (product_id, current_stock, minimum_stock, maximum_stock, location, last_updated, movements)
+         VALUES ($1,$2,$3,$4,'Ana Depo',now(),'[]')`,
+        [p.id, p.stock, p.min_stock, p.stock * 10]
+      );
+      return res.json([]);
+    }
     const movements = result.rows[0].movements || [];
-    res.json(movements.reverse());
+    res.json([...movements].reverse());
   } catch (e) {
     console.error('movements error:', e);
     res.status(500).json({ error: 'Stok hareketleri yüklenirken hata oluştu' });

@@ -22,6 +22,22 @@ class AppConstants {
     'm³',
   ];
 
+  // Product Categories (tek kaynak; ekranlardaki listeler buradan türetilir)
+  static const List<String> productCategories = [
+    'Nalburiye',
+    'Boya',
+    'Elektrik',
+    'Tesisat',
+    'Hırdavat',
+    'Bahçe',
+    'İnşaat',
+    'Otomotiv',
+    'Temizlik',
+    'Diğer',
+  ];
+
+  static const String defaultProductCategory = 'Nalburiye';
+
   // Settings
   static const String themeKey = 'theme_mode';
   static const String languageKey = 'language_code';

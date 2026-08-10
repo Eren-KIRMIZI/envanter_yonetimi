@@ -30,6 +30,7 @@ class _ProductsScreenState extends State<ProductsScreen>
   String _selectedCategory = 'Tümü';
   bool _isSearchActive = false;
   bool _isGridView = true;
+  bool _lowStockOnly = false;
   List<String> _recentSearches = [];
 
   // Kategori seçenekleri
@@ -199,6 +200,29 @@ class _ProductsScreenState extends State<ProductsScreen>
                       ),
                       Row(
                         children: [
+                          // Kritik Stok Filtresi
+                          Container(
+                            decoration: BoxDecoration(
+                              color: _lowStockOnly
+                                  ? AppTheme.primaryColor
+                                  : Colors.white.withOpacity(0.2),
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            child: IconButton(
+                              tooltip: 'Sadece kritik stok',
+                              icon: Icon(
+                                Icons.warning_amber,
+                                color: _lowStockOnly
+                                    ? Colors.white
+                                    : AppTheme.warningColor,
+                              ),
+                              onPressed: () {
+                                setState(() => _lowStockOnly = !_lowStockOnly);
+                                _updateFilteredProducts();
+                              },
+                            ),
+                          ),
+                          const SizedBox(width: 8),
                           // Grid/List Toggle
                           Container(
                             decoration: BoxDecoration(
@@ -1152,6 +1176,8 @@ class _ProductsScreenState extends State<ProductsScreen>
           _selectedCategory == 'Tümü' || product.category == _selectedCategory;
       if (!categoryMatch) return false;
 
+      if (_lowStockOnly && !(product.stock <= product.minStock)) return false;
+
       if (_searchController.text.isEmpty) return true;
 
       final searchResults = productProvider.searchProducts(_searchController.text);
@@ -1164,7 +1190,7 @@ class _ProductsScreenState extends State<ProductsScreen>
   }
 
   List<ProductModel> _getFilteredProducts(List<ProductModel> products) {
-    if (_isSearchActive || _selectedCategory != 'Tümü') {
+    if (_isSearchActive || _selectedCategory != 'Tümü' || _lowStockOnly) {
       return _filteredProducts;
     }
     return products;
