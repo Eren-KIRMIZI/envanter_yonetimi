@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../../shared/providers/auth_provider.dart';
 import '../../../shared/providers/app_provider.dart';
+import '../../../shared/models/user_model.dart';
+import '../../../shared/widgets/business_qr_card.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../../features/notes/providers/notes_provider.dart';
@@ -145,6 +147,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     title: 'Barkod Ayarları',
                     subtitle: 'Tarayıcı konfigürasyonu',
                     onTap: () => _showBarcodeSettings(context),
+                  ),
+                  _buildSettingsTile(
+                    icon: Icons.qr_code,
+                    title: 'Vitrin & QR Kodum',
+                    subtitle: 'Mağazanızın vitrin linki ve QR kodu',
+                    onTap: () => _showStorefrontQr(context, authProvider.currentUser),
                   ),
                 ],
               ),
@@ -483,6 +491,66 @@ class _SettingsScreenState extends State<SettingsScreen> {
         onChanged: onChanged,
         activeColor: AppTheme.secondaryContainer,
         activeThumbColor: AppTheme.onSecondaryContainer,
+      ),
+    );
+  }
+
+  void _showStorefrontQr(BuildContext context, UserModel? user) {
+    if (user == null || user.id.isEmpty) return;
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: AppTheme.backgroundColor,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (context) => Padding(
+        padding: EdgeInsets.only(
+          bottom: MediaQuery.of(context).viewInsets.bottom,
+        ),
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Center(
+                child: Container(
+                  width: 40,
+                  height: 4,
+                  margin: const EdgeInsets.only(bottom: 16),
+                  decoration: BoxDecoration(
+                    color: AppTheme.outlineVariant,
+                    borderRadius: BorderRadius.circular(2),
+                  ),
+                ),
+              ),
+              const Text(
+                'Vitrin QR Kodum',
+                style: TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.bold,
+                  color: AppTheme.textPrimary,
+                ),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                'Bu QR kodu yazdırıp mağazanızın camına asın. Müşteriler tarayınca '
+                'vitrininize ulaşır; işletmenizi tanıyıp ürünlerinize göz atabilir, '
+                'randevu alabilir ve WhatsApp üzerinden sizinle iletişime geçebilir.',
+                style: const TextStyle(
+                  fontSize: 13,
+                  color: AppTheme.onSurfaceVariant,
+                ),
+              ),
+              const SizedBox(height: 16),
+              BusinessQrCard(
+                businessName: user.businessName ?? user.name,
+                storefrontUrl: AppConstants.storefrontUrl(user.id),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }

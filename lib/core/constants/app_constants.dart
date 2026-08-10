@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 
 class AppConstants {
   // App Info
@@ -44,6 +45,47 @@ class AppConstants {
   ];
 
   static const String defaultProductCategory = 'Nalburiye';
+
+  // Vitrin (Storefront) URL
+  // Derleme sırasında --dart-define=STORE_URL=https://... ile özelleştirilebilir.
+  // Web'de varsayılan olarak uygulamanın barındırıldığı origin kullanılır.
+  static String get storefrontBaseUrl {
+    const fromEnv = String.fromEnvironment('STORE_URL');
+    if (fromEnv.isNotEmpty) return fromEnv;
+    if (kIsWeb) {
+      final uri = Uri.base;
+      if (uri.host.isNotEmpty) {
+        final port =
+            uri.hasPort && uri.port != 80 && uri.port != 443
+                ? ':${uri.port}'
+                : '';
+        return '${uri.scheme}://${uri.host}$port';
+      }
+    }
+    return 'https://stokya.com';
+  }
+
+  // İşletme vitrini için QR kodunda kullanılacak link
+  static String storefrontUrl(String businessId) =>
+      '$storefrontBaseUrl/business/$businessId';
+
+  // Verilen URI'den vitrin işletme id'sini çıkarır.
+  // Hem temiz path (/business/42) hem hash (#/business/42) formunu destekler.
+  static String? storefrontBusinessIdFromUri(Uri base) {
+    String? path;
+    if (base.pathSegments.isNotEmpty && base.pathSegments.first.isNotEmpty) {
+      path = base.path;
+    } else if (base.fragment.isNotEmpty) {
+      path = base.fragment;
+    }
+    if (path == null) return null;
+    final segments = path.split('/').where((s) => s.isNotEmpty).toList();
+    if (segments.isEmpty || segments.first != 'business') return null;
+    if (segments.length < 2) return null;
+    final id = segments[1].trim();
+    if (id.isEmpty) return null;
+    return id;
+  }
 
   // Settings
   static const String themeKey = 'theme_mode';

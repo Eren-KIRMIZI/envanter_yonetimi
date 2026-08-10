@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
+import '../../../core/constants/app_constants.dart';
 import '../../../shared/models/user_model.dart';
 import '../../../shared/models/product_model.dart';
 import '../../../core/theme/app_theme.dart';
@@ -112,6 +113,22 @@ class _PublicBusinessScreenState extends State<PublicBusinessScreen> {
     );
   }
 
+  Future<void> _shareOnWhatsApp() async {
+    final url = AppConstants.storefrontUrl(business.id);
+    final text = Uri.encodeComponent(
+      '${business.businessName ?? business.name} vitrinini görüntüle: $url',
+    );
+    final uri = Uri.parse('https://wa.me/?text=$text');
+    if (await canLaunchUrl(uri)) {
+      await launchUrl(
+        uri,
+        mode: kIsWeb
+            ? LaunchMode.externalApplication
+            : LaunchMode.platformDefault,
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final isWeb = MediaQuery.of(context).size.width > 600;
@@ -126,6 +143,13 @@ class _PublicBusinessScreenState extends State<PublicBusinessScreen> {
         backgroundColor: Colors.white,
         foregroundColor: AppTheme.primaryColor,
         elevation: 0,
+        actions: [
+          IconButton(
+            tooltip: "WhatsApp'ta Paylaş",
+            icon: const Icon(Icons.share),
+            onPressed: _shareOnWhatsApp,
+          ),
+        ],
       ),
       body: Column(
         children: [
