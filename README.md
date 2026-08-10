@@ -1,24 +1,27 @@
-# Stokya — Envanter Yönetimi
+# Stokya — Envanter & Veresiye Yönetimi
 
-İşletmeler için stok, satış, veresiye, not ve randevu yönetimi sağlayan tam yığın bir uygulama.
+İşletmeler için stok, satış, veresiye, not ve randevu yönetimi sağlayan tam yığın bir uygulama. Her işletme kendi verisiyle izole çalışır; vitrin (ürün kataloğu ve işletme sayfaları) herkese açıktır.
 
 **Mimari:** Flutter (istemci) + Node.js / Express (REST API) + PostgreSQL (veri tabanı)
 
+**Platformlar:** Android · Web · Windows
 
 ---
 
 ## ✨ Özellikler
 
-- 🏠 **Dashboard** — selamlama, istatistik kartları (Toplam Ürün / Veresiye / Bugünkü Satış), 7 günlük satış grafiği, kritik stoklar, sık kullandıklarım, hızlı işlem butonları
-- 🔐 **Kimlik Doğrulama** — JWT tabanlı kayıt, giriş, şifre değiştirme, profil yönetimi
-- 📦 **Ürün & Stok Yönetimi** — ürün CRUD, kategori, barkod/SKU, görsel yükleme, **alış fiyatı + kâr marjı**, stok güncelleme + **hareket geçmişi**, **favori ürünler**, **kritik stok filtresi**
-- 🛒 **Satış** — hızlı satış (Nakit/Kart seçimi), satış kaydı, bugünkü satışlar, ürün bazlı satış istatistikleri (haftalık/aylık/yıllık), **satış iadesi/iptali (stok atomik geri yüklenir)**, satış geçmişinde **ödeme tipi dökümü (Nakit/Kart/Veresiye)** ve iade rozeti
-- 📒 **Veresiye** — veresiye oluşturma, borç özeti (Toplam/Ödenen/Kalan), taksitli ödeme, vade takibi, **stok yetersizliği kontrolü**, **WhatsApp hatırlatma**
-- 🔍 **Arama** — ürün adı/brand/barkod, kategori filtreleri, **son aramalar**, kamera & USB barkod tarama
-- 📝 **Notlar** — not ekleme/düzenleme/silme + yerel bildirim (flutter_local_notifications)
-- 📅 **Randevular** — müşteri rezervasyonu, durum yönetimi (pending/confirmed/cancelled/completed)
-- 🏪 **İşletme Bul** — herkese açık işletme listesi ve ürün sayfası
-- ⚙️ **Ayarlar** — İşletme / Ürünler / Bildirimler / Görünüm / Güvenlik bölümleri
+- 🔐 **Kimlik Doğrulama & Roller** — JWT tabanlı kayıt, giriş, şifre değiştirme, e-posta değiştirme, profil yönetimi; `admin` / `employee` rolleri (çalışan yalnızca Ana Sayfa / Ürünler / Ayarlar sekmelerini görür)
+- 🏠 **Dashboard** — istatistik kartları (bugünkü ciro, kâr, stok değeri), 7 günlük satış grafiği, kritik stoklar, en çok satan / en az satan ürünler, borçlu müşteriler
+- 📦 **Ürün & Stok Yönetimi** — ürün CRUD, 10 kategori, barkod/SKU, görsel yükleme, **alış fiyatı + kâr marjı**, stok güncelleme + **hareket geçmişi**, **favori ürünler**, **kritik stok filtresi**
+- 🛒 **Satış** — hızlı satış (**Nakit/Kart** seçimi), veresiye satışları, satış kaydı, bugünkü/son satışlar, **satış iadesi/iptali (stok atomik geri yüklenir)**, ürün bazlı istatistikler (haftalık/aylık/yıllık), ödeme tipi dökümü
+- 📒 **Veresiye** — veresiye oluşturma (stok otomatik düşer), borç özeti (Toplam/Ödenen/Kalan), taksitli ödeme, **vade takibi (gecikenler otomatik işaretlenir)**, stok yetersizliği kontrolü, **WhatsApp hatırlatma**
+- 📝 **Notlar** — not ekleme/düzenleme/silme, renkler, **hatırlatma + tekrar** (flutter_local_notifications)
+- 📅 **Randevular** — **auth'suz müşteri rezervasyonu**, işletme tarafı durum yönetimi (pending/confirmed/cancelled/completed), aynı saat çakışma kontrolü
+- 🏪 **Vitrin (multi-tenant)** — herkese açık işletme listesi, ürün kataloğu, işletme sayfası, ürün detayı (e-posta/telefon iletişim)
+- 📊 **Raporlar** — düşük stok, veresiye özeti, en çok satan ürünler, aylık özet, satış geçmişi (detaylı bottom sheet'ler)
+- 🔍 **Arama & Tarama** — ürün adı/marka/barkod, kategori filtreleri, **son aramalar**, kamera & **USB barkod** tarama
+- 📴 **Offline Mod** — bağlantı kesilince mutasyon işlemleri (satış, stok, veresiye...) **kalıcı kuyruğa** alınır, bağlantı geri gelince otomatik senkronize edilir; ayarlardan açılıp kapatılabilir
+- ⚙️ **Ayarlar** — işletme bilgileri, ürün liste görünümü, offline senkronizasyon, tema, güvenlik (şifre değiştirme)
 
 ---
 
@@ -30,7 +33,7 @@
 | Lacivert | `#1e293b` | App bar, başlıklar, koyu zeminler |
 | Koyu Lacivert | `#0f172a` | Degrade ve gölge vurguları |
 
-Yeni **Stokya** markası uygulama ikonuna, splash ekranına ve tema geneline işlenmiştir.
+Stokya markası uygulama ikonuna, splash ekranına ve tema geneline işlenmiştir.
 
 ---
 
@@ -38,12 +41,16 @@ Yeni **Stokya** markası uygulama ikonuna, splash ekranına ve tema geneline iş
 
 | Katman | Teknoloji |
 |---|---|
-| İstemci | Flutter, Provider |
+| İstemci | Flutter, Provider, http |
+| Veri/tercih | shared_preferences (offline kuyruk + ayarlar) |
+| Bağlantı | connectivity_plus (online/offline izleme) |
+| Barkod | mobile_scanner (kamera), USB barkod dinleyici |
+| Görseller | image_picker, cached_network_image |
+| Bildirimler | flutter_local_notifications, timezone |
 | API | Node.js, Express 4 |
-| Veri tabanı | PostgreSQL (pg) |
+| Veri tabanı | PostgreSQL (pg) + migration sistemi |
 | Kimlik doğrulama | JWT (jsonwebtoken), bcryptjs |
 | Dosya yükleme | Multer (yerel disk) |
-| Bildirimler | flutter_local_notifications |
 
 ---
 
@@ -53,31 +60,42 @@ Yeni **Stokya** markası uygulama ikonuna, splash ekranına ve tema geneline iş
 stokya/
 ├── lib/                      # Flutter istemci kodu
 │   ├── core/
-│   │   ├── services/         # ApiClient (REST + JWT + dosya yükleme)
-│   │   └── constants/
+│   │   ├── services/         # ApiClient (REST + JWT + yükleme), offline kuyruk, bildirim
+│   │   ├── providers/        # BaseProvider (hata/loading sarmalayıcı)
+│   │   ├── constants/        # AppConstants (renk, kategori tek kaynağı, ayar anahtarları)
+│   │   ├── errors/           # AppException / AppErrors
+│   │   └── theme/            # Stokya teması (turuncu + lacivert)
 │   ├── shared/
-│   │   ├── models/           # ProductModel, CreditModel, SalesModel, ...
-│   │   ├── providers/        # AuthProvider
-│   │   └── widgets/
+│   │   ├── models/           # ProductModel, CreditModel, SalesModel, NoteModel, ...
+│   │   ├── providers/        # AuthProvider, AppProvider
+│   │   ├── utils/            # platform bağımlı kamera yardımcıları
+│   │   └── widgets/          # navigasyon, barkod, görsel, USB dinleyici
 │   └── features/
-│       ├── auth/             # giriş, kayıt ekranları
-│       ├── products/         # ürün, satış ekranları ve provider'lar
-│       ├── credit/           # veresiye ekranları
-│       ├── notes/
-│       ├── appointments/
-│       ├── home/
-│       ├── reports/
-│       └── settings/
+│       ├── auth/             # giriş, kayıt
+│       ├── products/         # ürün CRUD, satış, favoriler, tarama ekranı
+│       ├── credit/           # veresiye ekranları ve ödeme
+│       ├── notes/            # not + hatırlatma
+│       ├── appointments/     # randevu (rezervasyon + yönetim)
+│       ├── home/             # vitrin (public), dashboard
+│       ├── reports/          # rapor sheet'leri
+│       ├── scanner/          # kamera barkod tarayıcı
+│       └── settings/         # ayarlar
 ├── server/                   # Node.js / Express backend
 │   ├── src/
-│   │   ├── index.js          # uygulama girişi (port 3000)
+│   │   ├── index.js          # uygulama girişi (port 3000); migration'ları otomatik uygular
 │   │   ├── db.js             # PostgreSQL bağlantı havuzu
 │   │   ├── helpers.js        # satır → JSON dönüşümleri
-│   │   ├── middleware/auth.js# JWT doğrulama
-│   │   └── routes/           # auth, products, sales, credits, notes, appointments, public, upload
-│   ├── schema.sql            # veri tabanı şeması (8 tablo)
+│   │   ├── middleware/auth.js# JWT doğrulama + token imzalama
+│   │   ├── routes/           # auth, products, sales, credits, notes, appointments,
+│   │   │                     # public, upload, favorites, dashboard
+│   │   └── utils/errors.js   # standart hata biçimi ({ error: { code, message } })
+│   ├── migrations/           # SQL migration dosyaları (sıralı, idempotent)
+│   ├── migrate.js            # migration çalıştırıcı (schema_migrations takibi)
+│   ├── schema.sql            # tüm şemayı sıfırdan kuran betik (yıkıcı — yalnızca reset)
+│   ├── test/                 # uçtan uca smoke testleri (node --test)
 │   ├── uploads/              # yüklenen görseller (gitignore)
 │   └── package.json
+├── test/                     # Flutter birim testleri
 ├── android/  web/  windows/  # Flutter platform projeleri
 └── .gitignore
 ```
@@ -96,29 +114,41 @@ stokya/
 ```bash
 # Veri tabanını oluştur
 createdb -U postgres -h localhost stokya
-
-# Şemayı uygula
-cd server
-psql -U postgres -h localhost -d stokya -f schema.sql
 ```
 
-Bağlantı ayarları ortam değişkenleriyle yapılır (`db.js`):
-
-| Değişken | Varsayılan |
-|---|---|
-| `PGHOST` | `localhost` |
-| `PGPORT` | `5432` |
-| `PGUSER` | `postgres` |
-| `PGPASSWORD` | *(boş)* |
-| `PGDATABASE` | `stokya` |
-
-### 2. Backend (API)
+Şema **migration'larla** uygulanır; sunucu her başladığında bekleyen migration'ları otomatik çalıştırır:
 
 ```bash
 cd server
 npm install
-npm start          # http://localhost:3000
+npm start          # http://localhost:3000 — migration'ları uygular, sonra dinler
 ```
+
+Alternatif olarak migration'ları elle yönetebilirsiniz:
+
+```bash
+npm run migrate          # bekleyen migration'ları uygula
+npm run migrate:dry      # ne uygulanacağını listele (değişiklik yapmaz)
+npm run initdb           # YIKICI: şemayı sıfırdan kurar (schema.sql — veri kaybolur!)
+```
+
+### 2. Ortam değişkenleri (server/.env)
+
+`server/` dizininde `.env` dosyası oluşturun (repo'ya commit edilmez):
+
+| Değişken | Varsayılan | Açıklama |
+|---|---|---|
+| `PGHOST` | `localhost` | PostgreSQL sunucusu |
+| `PGPORT` | `5432` | PostgreSQL portu |
+| `PGUSER` | `postgres` | Veri tabanı kullanıcısı |
+| `PGPASSWORD` | *(boş)* | Veri tabanı şifresi |
+| `PGDATABASE` | `stokya` | Veri tabanı adı |
+| `JWT_SECRET` | *(geliştirme varsayılanı)* | Token imzalama anahtarı — **production'da zorunludur** |
+| `PORT` | `3000` | API portu |
+| `NODE_ENV` | *(boş)* | `production` olursa `JWT_SECRET` zorunlu |
+| `SKIP_MIGRATIONS` | *(boş)* | `true` ise açılışta migration çalışmaz |
+
+> `JWT_SECRET` tanımlı değilse geliştirme varsayılanı (`stokya-dev-secret`) kullanılır; `NODE_ENV=production` iken tanımsızsa sunucu başlamaz.
 
 Sağlık kontrolü: `GET http://localhost:3000/api/health`
 
@@ -135,38 +165,121 @@ API adresi derleme zamanı tanımlıdır (varsayılan `http://localhost:3000/api
 flutter run --dart-define=API_URL=http://localhost:3000/api
 ```
 
-> **Demo girişi:** Giriş ekranındaki **"Demo ile Otomatik Giriş"** butonuyla
-> `admin@stokya.com` / `admin123` hesabıyla anında giriş yapabilirsiniz.
+> **Demo girişi:** Giriş ekranındaki **"Demo ile Otomatik Giriş"** butonu
+> `admin@stokya.com` / `admin123` bilgilerini otomatik doldurur (bu hesabın
+> veri tabanında kayıtlı olması gerekir — önce kayıt olabilirsiniz).
 
 ---
 
-## API Uçları (özet)
+## Testler
 
+| Katman | Komut | Not |
+|---|---|---|
+| Backend (smoke) | `cd server && npm test` | **Sunucu açıkken** çalışır (`npm start`); `node --test` ile canlı API'ye istek atar, oluşturduğu verileri sonunda temizler |
+| Flutter birim testleri | `flutter test` | Model ayrıştırma, BaseProvider, offline kuyruk, hata sınıfları |
+| Statik analiz | `flutter analyze` | 0 hata / 0 uyarı hedefi |
+
+---
+
+## API Uçları
+
+Tüm korumalı uçlar `Authorization: Bearer <token>` başlığı ister.
+Hata biçimi: `{"error": {"code": "...", "message": "..."}}`.
+
+### Kimlik (`/api/auth`)
 | Yöntem | Yol | Açıklama |
 |---|---|---|
-| POST | `/api/auth/register` | Kayıt |
-| POST | `/api/auth/login` | Giriş |
-| GET | `/api/auth/me` | Oturum bilgisi |
-| POST | `/api/auth/change-password` | Şifre değiştir |
-| PUT | `/api/auth/profile` | Profil güncelle |
-| GET/POST | `/api/products` | Ürün listele / ekle |
-| PUT/DELETE | `/api/products/:id` | Ürün güncelle / sil |
-| POST | `/api/products/:id/stock` | Stok güncelle (hareket kaydıyla) |
-| GET | `/api/products/low-stock` | Kritik stoktaki ürünler |
-| GET | `/api/products/:id/movements` | Ürün stok hareketleri |
-| GET/POST | `/api/sales` | Satış listele / ekle |
-| POST | `/api/sales/:id/refund` | Satış iade / iptal (stok geri yüklenir) |
-| GET | `/api/sales/recent` · `/today` | Son / bugünkü satışlar |
-| GET | `/api/sales/daily?days=N` | Günlük satış toplamları (grafik) |
-| GET | `/api/sales/product/:id/stats` | Ürün satış istatistikleri |
-| GET/POST | `/api/favorites` | Favori ürünler |
-| POST/DELETE | `/api/favorites/:productId` | Favori ekle / kaldır |
-| GET/POST | `/api/credits` | Veresiye listele / ekle |
-| POST | `/api/credits/:id/payments` | Ödeme ekle |
-| GET/POST | `/api/notes` · `/api/appointments` | Not / randevu yönetimi |
-| GET | `/api/public/businesses` | İşletme listesi (herkese açık) |
-| POST | `/api/upload/many` | Görsel yükleme (multipart) |
+| POST | `/register` | Kayıt (business_name ile işletme oluşturur) |
+| POST | `/login` | Giriş |
+| GET | `/me` | Oturum bilgisi |
+| POST | `/change-password` | Şifre değiştir (mevcut şifre doğrulamasıyla) |
+| POST | `/change-email` | E-posta değiştir |
+| PUT | `/profile` | Profil güncelle |
 
-Tüm korumalı uçlar `Authorization: Bearer <token>` başlığı ister. Hata biçimi: `{"error": "mesaj"}`.
+### Ürünler & Stok (`/api/products`) — kendi işletmesine özel
+| Yöntem | Yol | Açıklama |
+|---|---|---|
+| GET | `/` | İşletmenin aktif ürünleri |
+| POST | `/` | Ürün ekle (inventory satırıyla birlikte) |
+| GET | `/low-stock` | Kritik stoktaki ürünler (30 günlük satışla birlikte) |
+| PUT | `/:id` | Ürün güncelle (sahibine ait değilse 404) |
+| DELETE | `/:id` | Soft delete |
+| POST | `/:id/stock` | Stok güncelle (hareket kaydıyla) |
+| GET | `/:id/movements` | Stok hareket geçmişi |
+
+### Satışlar (`/api/sales`) — kendi işletmesine özel
+| Yöntem | Yol | Açıklama |
+|---|---|---|
+| GET | `/` · `/recent` · `/today` | Tüm / son / bugünkü satışlar |
+| GET | `/daily?days=N` | Günlük toplamlar (grafik) |
+| GET | `/top` | En çok satan ürünler |
+| GET | `/product/:productId` | Ürün bazlı satışlar |
+| GET | `/product/:productId/stats` | Haftalık/aylık/yıllık istatistikler |
+| POST | `/` | Satış ekle (`saleType`: `cash`/`card`/`credit`; stok atomik düşer) |
+| POST | `/:id/refund` | İade/iptal (stok atomik geri yüklenir; veresiye satışları iade edilemez) |
+
+### Veresiye (`/api/credits`) — kendi işletmesine özel
+| Yöntem | Yol | Açıklama |
+|---|---|---|
+| GET | `/` | Veresiye listesi (gecikenler otomatik işaretlenir) |
+| POST | `/` | Veresiye ekle (ürün çıkışı + satış kaydı aynı transaction'da) |
+| PUT | `/:id` | Güncelle |
+| DELETE | `/:id` | Sil |
+| POST | `/:id/payments` | Taksit/ödeme ekle |
+
+### Notlar & Randevular — kendi işletmesine özel
+| Yöntem | Yol | Açıklama |
+|---|---|---|
+| GET/POST/PUT/DELETE | `/api/notes` | Not yönetimi (hatırlatma + tekrar) |
+| GET | `/api/appointments` | İşletmenin randevuları |
+| POST | `/api/appointments` | Müşteri rezervasyonu (**auth'suz**) |
+| PUT | `/api/appointments/:id/status` | Durum güncelle (pending/confirmed/cancelled/completed) |
+| DELETE | `/api/appointments/:id` | Sil |
+
+### Favoriler
+| Yöntem | Yol | Açıklama |
+|---|---|---|
+| GET | `/api/favorites` | Kullanıcının favori ürünleri |
+| POST/DELETE | `/api/favorites/:productId` | Favori ekle / kaldır |
+
+### Dashboard
+| Yöntem | Yol | Açıklama |
+|---|---|---|
+| GET | `/api/dashboard/summary` | Bugün/ay/geçen ay ciro & kâr, stok değeri, kritik stok, top ürünler/müşteriler |
+
+### Vitrin — **herkese açık (public)**
+| Yöntem | Yol | Açıklama |
+|---|---|---|
+| GET | `/api/public/products` | Tüm işletmelerin aktif ürün kataloğu |
+| GET | `/api/public/businesses` | İşletme dizini (ürün sayısı + kategoriler) |
+| GET | `/api/public/businesses/:id` | İşletme detayı |
+| GET | `/api/public/businesses/:id/products` | İşletmeye ait ürünler (`?q=`, `?category=` filtreleri) |
+
+### Dosya yükleme
+| Yöntem | Yol | Açıklama |
+|---|---|---|
+| POST | `/api/upload` | Tek görsel (multipart, 10 MB, yalnızca `image/*`) |
+| POST | `/api/upload/many` | Çoklu görsel (en fazla 20 dosya) |
+
+### Diğer
+| Yöntem | Yol | Açıklama |
+|---|---|---|
+| GET | `/api/health` | Sağlık kontrolü |
 
 ---
+
+## Veri İzolasyonu (Çok Kullanıcılı Tasarım)
+
+- Kayıt olan her kullanıcı bir **işletme**dir (`business_name`); `created_by` her tabloda kaydedilir.
+- Ürün, satış, veresiye, not ve dashboard sorguları **`created_by` ile filtrelenir** — başka bir işletmenin verisi giriş yapan kullanıcıya **görünmez ve değiştirilemez** (sahibine ait olmayan kayıtlara yapılan mutasyonlar 404 döner).
+- **Vitrin** ise bilinçli olarak public'tir: ürün kataloğu (`/api/public/products`), işletme sayfaları ve randevu rezervasyonu kimlik gerektirmez.
+- Randevular `business_id` ile, favoriler `user_id` ile izole edilir.
+
+---
+
+## Güvenlik Notları
+
+- `server/.env`, `server/uploads/`, `node_modules/` ve Flutter derleme çıktıları `.gitignore` ile repo dışındadır.
+- Şifreler bcryptjs ile hashlenir; JWT 30 gün geçerli.
+- Production'da `JWT_SECRET` ortam değişkeni zorunludur (eksikse sunucu başlamaz).
+- Yüklemeler yalnızca `image/*` mimetype kabul eder ve benzersiz dosya adıyla disk'e yazılır.
