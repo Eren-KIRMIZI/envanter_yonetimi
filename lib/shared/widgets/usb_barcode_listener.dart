@@ -111,7 +111,7 @@ class _UsbBarcodeListenerState extends State<UsbBarcodeListener> {
       widget.onBarcodeScanned(_scannedChars.trim());
 
       // Debug log
-      print('🔍 USB Barkod algılandı: $_scannedChars');
+      debugPrint('🔍 USB Barkod algılandı: $_scannedChars');
 
       // Reset
       _scannedChars = '';

@@ -773,7 +773,7 @@ class _EditProductScreenState extends State<EditProductScreen>
       final urls = await UploadService.uploadFiles('files', [imageFile]);
       return urls.isNotEmpty ? urls.first : null;
     } catch (e) {
-      print('Resim yükleme hatası: $e');
+      debugPrint('Resim yükleme hatası: $e');
       return null;
     }
   }

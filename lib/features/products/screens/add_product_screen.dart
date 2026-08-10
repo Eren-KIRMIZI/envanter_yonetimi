@@ -1077,7 +1077,7 @@ class _AddProductScreenState extends State<AddProductScreen>
       if (files.isEmpty) return [];
       return await UploadService.uploadFiles('files', files);
     } catch (e) {
-      print('Upload error: $e');
+      debugPrint('Upload error: $e');
       return [];
     }
   }

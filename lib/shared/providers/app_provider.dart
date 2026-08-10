@@ -1,18 +1,17 @@
 import 'package:flutter/material.dart';
 import 'package:connectivity_plus/connectivity_plus.dart';
+import '../../core/providers/base_provider.dart';
 import '../../core/services/offline_queue_service.dart';
 
-class AppProvider extends ChangeNotifier {
+class AppProvider extends BaseProvider {
   int _currentIndex = 0;
   bool _isOnline = true;
-  bool _isLoading = false;
   String? _statusMessage;
   int _pendingSyncCount = 0;
 
   // Getters
   int get currentIndex => _currentIndex;
   bool get isOnline => _isOnline;
-  bool get isLoading => _isLoading;
   String? get statusMessage => _statusMessage;
   int get pendingSyncCount => _pendingSyncCount;
 
@@ -70,47 +69,26 @@ class AppProvider extends ChangeNotifier {
 
   // Offline verileri gerçek kuyruktan senkronize et
   Future<void> _syncOfflineData() async {
-    try {
-      _isLoading = true;
-      notifyListeners();
+    final result = await guard(
+      () async {
+        await OfflineQueueService.flush();
+        _pendingSyncCount = await OfflineQueueService.pendingCount();
+        return _pendingSyncCount;
+      },
+      fallback: 'Senkronizasyon tamamlanamadı',
+    );
 
-      await OfflineQueueService.flush();
-      _pendingSyncCount = await OfflineQueueService.pendingCount();
-
-      _statusMessage = _pendingSyncCount > 0
-          ? 'Senkronizasyon tamamlanamadı. $_pendingSyncCount işlem bekliyor.'
-          : 'Veriler başarıyla senkronize edildi.';
-    } catch (e) {
-      _statusMessage = 'Senkronizasyon hatası: $e';
-    } finally {
-      _isLoading = false;
-      notifyListeners();
-
-      // Mesajı 3 saniye sonra temizle
-      Future.delayed(const Duration(seconds: 3), () {
-        _statusMessage = null;
-        notifyListeners();
-      });
-    }
-  }
-
-  // Loading durumunu değiştir
-  void setLoading(bool loading) {
-    _isLoading = loading;
-    notifyListeners();
-  }
-
-  // Status mesajı göster
-  void showStatusMessage(String message) {
-    _statusMessage = message;
+    _statusMessage = errorMessage != null
+        ? errorMessage
+        : (result == null || result == 0)
+            ? 'Veriler başarıyla senkronize edildi.'
+            : 'Senkronizasyon tamamlanamadı. $result işlem bekliyor.';
     notifyListeners();
 
-    // 3 saniye sonra mesajı temizle
+    // Mesajı 3 saniye sonra temizle
     Future.delayed(const Duration(seconds: 3), () {
-      if (_statusMessage == message) {
-        _statusMessage = null;
-        notifyListeners();
-      }
+      _statusMessage = null;
+      notifyListeners();
     });
   }
 

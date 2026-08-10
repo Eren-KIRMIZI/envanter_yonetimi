@@ -1061,7 +1061,7 @@ class _ProductsScreenState extends State<ProductsScreen>
         setState(() => _recentSearches = saved);
       }
     } catch (e) {
-      print('Error loading recent searches: $e');
+      debugPrint('Error loading recent searches: $e');
     }
   }
 
@@ -1077,7 +1077,7 @@ class _ProductsScreenState extends State<ProductsScreen>
         setState(() => _recentSearches = list);
       }
     } catch (e) {
-      print('Error saving recent search: $e');
+      debugPrint('Error saving recent search: $e');
     }
   }
 
@@ -1164,7 +1164,7 @@ class _ProductsScreenState extends State<ProductsScreen>
         setState(() => _recentSearches = []);
       }
     } catch (e) {
-      print('Error clearing recent searches: $e');
+      debugPrint('Error clearing recent searches: $e');
     }
   }
 
