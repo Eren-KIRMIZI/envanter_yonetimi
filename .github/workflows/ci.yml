@@ -1,0 +1,134 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  backend:
+    name: Backend - API testleri
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: stokya
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      PGHOST: localhost
+      PGPORT: 5432
+      PGUSER: postgres
+      PGPASSWORD: postgres
+      PGDATABASE: stokya
+      JWT_SECRET: stokya-ci-secret
+      PORT: 3000
+    defaults:
+      run:
+        working-directory: server
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: server/package-lock.json
+
+      - name: Bağımlılıkları kur
+        run: npm ci
+
+      - name: Backend'i başlat (bekleyen migration'lar otomatik uygulanır)
+        run: |
+          node src/index.js > server.log 2>&1 &
+          echo $! > server.pid
+
+      - name: Sunucu ayakta mı bekle
+        run: |
+          for i in $(seq 1 30); do
+            if curl -fsS --max-time 2 http://localhost:3000/api/health >/dev/null 2>&1; then
+              echo "API hazir"
+              exit 0
+            fi
+            sleep 1
+          done
+          echo "API acilamadi:"; cat server.log; exit 1
+
+      - name: Smoke testleri çalıştır
+        run: npm test
+
+      - name: Backend'i durdur
+        if: always()
+        run: |
+          if [ -f server.pid ]; then kill "$(cat server.pid)" 2>/dev/null || true; fi
+
+  flutter-web:
+    name: Flutter - analyze + test + web build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Bağımlılıkları kur
+        run: flutter pub get
+
+      - name: Statik analiz
+        run: flutter analyze
+
+      - name: Birim testleri
+        run: flutter test
+
+      - name: Web build (release)
+        run: flutter build web --release
+
+      - name: Web build'ini artefakt olarak yükle
+        uses: actions/upload-artifact@v4
+        with:
+          name: stokya-web
+          path: build/web
+
+  flutter-android:
+    name: Flutter - Android APK
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - uses: android-actions/setup-android@v3
+
+      - name: Bağımlılıkları kur
+        run: flutter pub get
+
+      # gradlew / gradle-wrapper.jar android/.gitignore'da olduğu için
+      # temiz checkout'ta yoktur; flutter create eksik wrapper dosyalarını üretir.
+      - name: Gradle wrapper dosyalarını üret
+        run: flutter create --platforms=android .
+
+      - name: APK build (release)
+        run: flutter build apk --release
+
+      - name: APK'yi artefakt olarak yükle
+        uses: actions/upload-artifact@v4
+        with:
+          name: stokya-apk
+          path: build/app/outputs/flutter-apk/app-release.apk
