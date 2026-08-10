@@ -93,7 +93,7 @@ jobs:
         run: flutter build web --release
 
       - name: Web build'ini artefakt olarak yükle
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: stokya-web
           path: build/web
@@ -128,7 +128,7 @@ jobs:
         run: flutter build apk --release
 
       - name: APK'yi artefakt olarak yükle
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: stokya-apk
           path: build/app/outputs/flutter-apk/app-release.apk
