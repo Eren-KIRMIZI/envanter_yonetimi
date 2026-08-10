@@ -3,27 +3,43 @@ const pool = require('../db');
 const { requireAuth } = require('../middleware/auth');
 const { mapCredit, iso } = require('../helpers');
 const { error } = require('../utils/errors');
+const cache = require('../cache');
+const { parsePagination, paginated } = require('../pagination');
 
 const router = express.Router();
 
 // Vadesi gecenleri isaretle (yalnizca bu kullanicinin kayitlari), sonra listeyi don
-async function markOverdueAndList(userId) {
+async function markOverdueAndList(userId, pg = {}) {
   await pool.query(
     `UPDATE credits SET status='overdue'
      WHERE status='active' AND remaining_amount > 0 AND due_date IS NOT NULL AND due_date < now()
        AND created_by=$1`,
     [userId]
   );
+
+  const where = 'WHERE created_by = $1';
+  const args = [userId];
+  if (pg.paging) {
+    const [rows, count] = await Promise.all([
+      pool.query(
+        `SELECT * FROM credits ${where} ORDER BY created_at DESC, id DESC LIMIT $2 OFFSET $3`,
+        [userId, pg.limit, pg.offset]
+      ),
+      pool.query(`SELECT COUNT(*)::int AS total FROM credits ${where}`, args),
+    ]);
+    return paginated(rows.rows.map(mapCredit), count.rows[0].total, pg.page, pg.limit);
+  }
+
   const result = await pool.query(
-    'SELECT * FROM credits WHERE created_by=$1 ORDER BY created_at DESC, id DESC',
-    [userId]
+    `SELECT * FROM credits ${where} ORDER BY created_at DESC, id DESC`,
+    args
   );
   return result.rows.map(mapCredit);
 }
 
 router.get('/', requireAuth, async (req, res) => {
   try {
-    res.json(await markOverdueAndList(req.user.id));
+    res.json(await markOverdueAndList(req.user.id, parsePagination(req.query)));
   } catch (e) {
     console.error('credits list error:', e);
     return error(res, 500, 'Veresiye kayıtları yüklenirken hata oluştu');
@@ -137,6 +153,7 @@ router.post('/', requireAuth, async (req, res) => {
     }
 
     await client.query('COMMIT');
+    await cache.invalidateBusiness(req.user.id);
     res.status(201).json(mapCredit(result.rows[0]));
   } catch (e) {
     await client.query('ROLLBACK');
@@ -191,6 +208,7 @@ router.put('/:id', requireAuth, async (req, res) => {
       ]
     );
     if (result.rowCount === 0) return error(res, 404, 'Veresiye kaydı bulunamadı');
+    await cache.invalidateBusiness(req.user.id);
     res.json(mapCredit(result.rows[0]));
   } catch (e) {
     console.error('credit update error:', e);
@@ -204,6 +222,7 @@ router.delete('/:id', requireAuth, async (req, res) => {
       Number(req.params.id),
       req.user.id,
     ]);
+    await cache.invalidateBusiness(req.user.id);
     res.json({ success: true });
   } catch (e) {
     console.error('credit delete error:', e);
@@ -242,6 +261,7 @@ router.post('/:id/payments', requireAuth, async (req, res) => {
        WHERE id=$5 AND created_by=$6 RETURNING *`,
       [JSON.stringify(payments), newPaidAmount, newRemainingAmount, newStatus, id, req.user.id]
     );
+    await cache.invalidateBusiness(req.user.id);
     res.json(mapCredit(result.rows[0]));
   } catch (e) {
     console.error('payment add error:', e);

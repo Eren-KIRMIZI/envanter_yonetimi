@@ -2,26 +2,42 @@ const express = require('express');
 const pool = require('../db');
 const { mapUser, mapProduct } = require('../helpers');
 const { error } = require('../utils/errors');
+const cache = require('../cache');
 
 const router = express.Router();
 
-// Vitrin kataloğu — tüm işletmelerin aktif ürünleri (public; kullanıcıya özel
-// envanter artık GET /api/products altında authenticate + created_by filtreli)
+// Vitrin (public) verisi on binlerce kullanici tarafindan tekrar tekrar okunur;
+// okuma yolu Redis/Memurai uzerinden 60 saniye cache'lenir. Yazma tarafi
+// PostgreSQL'dir; urun degisimlerinde cache temizlenir (bkz. invalidateBusiness).
+
+const PUBLIC_TTL = 60;
+
+// Urun katalogu — tum isletmelerin aktif urunleri (public)
 router.get('/products', async (req, res) => {
+  const key = 'public:products';
   try {
+    const cached = await cache.getJSON(key);
+    if (cached) return res.json(cached);
+
     const result = await pool.query(
       'SELECT * FROM products WHERE is_active = true ORDER BY name ASC'
     );
-    res.json(result.rows.map(mapProduct));
+    const payload = result.rows.map(mapProduct);
+    await cache.setJSON(key, payload, PUBLIC_TTL);
+    res.json(payload);
   } catch (e) {
     console.error('public products error:', e);
     return error(res, 500, 'Ürünler yüklenirken hata oluştu');
   }
 });
 
-// Isletme listesi (vitrin dizini; ürün sayısı ve kategorileriyle birlikte)
+// Isletme listesi (vitrin dizini; urun sayisi ve kategorileriyle birlikte)
 router.get('/businesses', async (req, res) => {
+  const key = 'public:businesses';
   try {
+    const cached = await cache.getJSON(key);
+    if (cached) return res.json(cached);
+
     const result = await pool.query(
       `SELECT u.*,
               COALESCE(p.product_count, 0)::int AS product_count,
@@ -40,13 +56,13 @@ router.get('/businesses', async (req, res) => {
        WHERE u.is_active = true AND u.business_name IS NOT NULL AND u.business_name != ''
        ORDER BY product_count DESC, u.business_name ASC`
     );
-    res.json(
-      result.rows.map((row) => ({
-        ...mapUser(row),
-        productCount: row.product_count,
-        categories: row.categories || [],
-      }))
-    );
+    const payload = result.rows.map((row) => ({
+      ...mapUser(row),
+      productCount: row.product_count,
+      categories: row.categories || [],
+    }));
+    await cache.setJSON(key, payload, PUBLIC_TTL);
+    res.json(payload);
   } catch (e) {
     console.error('businesses list error:', e);
     return error(res, 500, 'İşletmeler yüklenirken hata oluştu');
@@ -55,12 +71,17 @@ router.get('/businesses', async (req, res) => {
 
 // Isletme detayi
 router.get('/businesses/:id', async (req, res) => {
+  const id = Number(req.params.id);
+  const key = `public:business:${id}`;
   try {
-    const result = await pool.query('SELECT * FROM users WHERE id=$1', [
-      Number(req.params.id),
-    ]);
+    const cached = await cache.getJSON(key);
+    if (cached) return res.json(cached);
+
+    const result = await pool.query('SELECT * FROM users WHERE id=$1', [id]);
     if (result.rowCount === 0) return error(res, 404, 'İşletme bulunamadı');
-    res.json(mapUser(result.rows[0]));
+    const payload = mapUser(result.rows[0]);
+    await cache.setJSON(key, payload, PUBLIC_TTL);
+    res.json(payload);
   } catch (e) {
     console.error('business detail error:', e);
     return error(res, 500, 'İşletme bilgisi yüklenirken hata oluştu');
@@ -73,6 +94,10 @@ router.get('/businesses/:id/products', async (req, res) => {
     const id = Number(req.params.id);
     const q = String(req.query.q || '').trim();
     const category = String(req.query.category || '').trim();
+    const key = `public:business:${id}:products:q:${q}:cat:${category}`;
+
+    const cached = await cache.getJSON(key);
+    if (cached) return res.json(cached);
 
     const params = [id];
     let cond = 'created_by=$1 AND is_active=true';
@@ -90,7 +115,9 @@ router.get('/businesses/:id/products', async (req, res) => {
       `SELECT * FROM products WHERE ${cond} ORDER BY name ASC LIMIT 300`,
       params
     );
-    res.json(result.rows.map(mapProduct));
+    const payload = result.rows.map(mapProduct);
+    await cache.setJSON(key, payload, PUBLIC_TTL);
+    res.json(payload);
   } catch (e) {
     console.error('business products error:', e);
     return error(res, 500, 'İşletme ürünleri yüklenirken hata oluştu');

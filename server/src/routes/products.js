@@ -3,15 +3,32 @@ const pool = require('../db');
 const { requireAuth } = require('../middleware/auth');
 const { mapProduct } = require('../helpers');
 const { error } = require('../utils/errors');
+const cache = require('../cache');
+const { parsePagination, paginated } = require('../pagination');
 
 const router = express.Router();
 
 // Kendi işletmesinin ürünleri (kullanıcıya özel; vitrin /api/public altındadır)
 router.get('/', requireAuth, async (req, res) => {
   try {
+    const { paging, limit, page, offset } = parsePagination(req.query);
+    const where = 'WHERE is_active = true AND created_by = $1';
+    const args = [req.user.id];
+
+    if (paging) {
+      const [rows, count] = await Promise.all([
+        pool.query(
+          `SELECT * FROM products ${where} ORDER BY name ASC LIMIT $2 OFFSET $3`,
+          [req.user.id, limit, offset]
+        ),
+        pool.query(`SELECT COUNT(*)::int AS total FROM products ${where}`, args),
+      ]);
+      return res.json(paginated(rows.rows.map(mapProduct), count.rows[0].total, page, limit));
+    }
+
     const result = await pool.query(
-      'SELECT * FROM products WHERE is_active = true AND created_by = $1 ORDER BY name ASC',
-      [req.user.id]
+      `SELECT * FROM products ${where} ORDER BY name ASC`,
+      args
     );
     res.json(result.rows.map(mapProduct));
   } catch (e) {
@@ -108,6 +125,7 @@ router.post('/', requireAuth, async (req, res) => {
     );
 
     await client.query('COMMIT');
+    await cache.invalidateBusiness(req.user.id);
     res.status(201).json(mapProduct(p));
   } catch (e) {
     await client.query('ROLLBACK');
@@ -219,6 +237,7 @@ router.put('/:id', requireAuth, async (req, res) => {
     }
 
     await client.query('COMMIT');
+    await cache.invalidateBusiness(req.user.id);
     res.json(mapProduct(result.rows[0]));
   } catch (e) {
     await client.query('ROLLBACK');
@@ -235,6 +254,7 @@ router.delete('/:id', requireAuth, async (req, res) => {
       'UPDATE products SET is_active=false, updated_at=now() WHERE id=$1 AND created_by=$2',
       [Number(req.params.id), req.user.id]
     );
+    await cache.invalidateBusiness(req.user.id);
     res.json({ success: true });
   } catch (e) {
     console.error('product delete error:', e);
@@ -294,6 +314,7 @@ router.post('/:id/stock', requireAuth, async (req, res) => {
     }
 
     await client.query('COMMIT');
+    await cache.invalidateBusiness(req.user.id);
     const updated = await pool.query('SELECT * FROM products WHERE id=$1', [id]);
     res.json(mapProduct(updated.rows[0]));
   } catch (e) {
@@ -332,7 +353,12 @@ router.get('/:id/movements', requireAuth, async (req, res) => {
       return res.json([]);
     }
     const movements = result.rows[0].movements || [];
-    res.json([...movements].reverse());
+    const ordered = [...movements].reverse();
+    const { paging, limit, page, offset } = parsePagination(req.query);
+    if (paging) {
+      return res.json(paginated(ordered.slice(offset, offset + limit), ordered.length, page, limit));
+    }
+    res.json(ordered);
   } catch (e) {
     console.error('movements error:', e);
         return error(res, 500, 'Stok hareketleri yüklenirken hata oluştu');

@@ -3,14 +3,30 @@ const pool = require('../db');
 const { requireAuth } = require('../middleware/auth');
 const { mapNote } = require('../helpers');
 const { error } = require('../utils/errors');
+const { parsePagination, paginated } = require('../pagination');
 
 const router = express.Router();
 
 router.get('/', requireAuth, async (req, res) => {
   try {
+    const { paging, limit, page, offset } = parsePagination(req.query);
+    const where = 'WHERE is_active = true AND created_by = $1';
+    const args = [req.user.id];
+
+    if (paging) {
+      const [rows, count] = await Promise.all([
+        pool.query(
+          `SELECT * FROM notes ${where} ORDER BY created_at DESC, id DESC LIMIT $2 OFFSET $3`,
+          [req.user.id, limit, offset]
+        ),
+        pool.query(`SELECT COUNT(*)::int AS total FROM notes ${where}`, args),
+      ]);
+      return res.json(paginated(rows.rows.map(mapNote), count.rows[0].total, page, limit));
+    }
+
     const result = await pool.query(
-      `SELECT * FROM notes WHERE is_active = true AND created_by = $1 ORDER BY created_at DESC, id DESC`,
-      [req.user.id]
+      `SELECT * FROM notes ${where} ORDER BY created_at DESC, id DESC`,
+      args
     );
     res.json(result.rows.map(mapNote));
   } catch (e) {

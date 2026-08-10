@@ -3,15 +3,32 @@ const pool = require('../db');
 const { requireAuth } = require('../middleware/auth');
 const { mapSale } = require('../helpers');
 const { error } = require('../utils/errors');
+const cache = require('../cache');
+const { parsePagination, paginated } = require('../pagination');
 
 const router = express.Router();
 
 // Tüm satışlar (en yeni önce) — kullanıcıya özel
 router.get('/', requireAuth, async (req, res) => {
   try {
+    const { paging, limit, page, offset } = parsePagination(req.query);
+    const where = 'WHERE created_by = $1';
+    const args = [req.user.id];
+
+    if (paging) {
+      const [rows, count] = await Promise.all([
+        pool.query(
+          `SELECT * FROM sales ${where} ORDER BY sale_date DESC, id DESC LIMIT $2 OFFSET $3`,
+          [req.user.id, limit, offset]
+        ),
+        pool.query(`SELECT COUNT(*)::int AS total FROM sales ${where}`, args),
+      ]);
+      return res.json(paginated(rows.rows.map(mapSale), count.rows[0].total, page, limit));
+    }
+
     const result = await pool.query(
-      'SELECT * FROM sales WHERE created_by=$1 ORDER BY sale_date DESC, id DESC',
-      [req.user.id]
+      `SELECT * FROM sales ${where} ORDER BY sale_date DESC, id DESC`,
+      args
     );
     res.json(result.rows.map(mapSale));
   } catch (e) {
@@ -261,6 +278,7 @@ router.post('/', requireAuth, async (req, res) => {
     );
 
     await client.query('COMMIT');
+    await cache.invalidateBusiness(req.user.id);
     res.status(201).json(mapSale(result.rows[0]));
   } catch (e) {
     await client.query('ROLLBACK');
@@ -340,6 +358,7 @@ router.post('/:id/refund', requireAuth, async (req, res) => {
     );
 
     await client.query('COMMIT');
+    await cache.invalidateBusiness(req.user.id);
     const updated = await pool.query('SELECT * FROM sales WHERE id=$1', [id]);
     res.json(mapSale(updated.rows[0]));
   } catch (e) {

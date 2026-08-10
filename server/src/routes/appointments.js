@@ -3,15 +3,31 @@ const pool = require('../db');
 const { requireAuth } = require('../middleware/auth');
 const { mapAppointment } = require('../helpers');
 const { error } = require('../utils/errors');
+const { parsePagination, paginated } = require('../pagination');
 
 const router = express.Router();
 
 // Bu kullanicinin isletmesinin randevulari
 router.get('/', requireAuth, async (req, res) => {
   try {
+    const { paging, limit, page, offset } = parsePagination(req.query);
+    const where = 'WHERE business_id = $1';
+    const args = [req.user.id];
+
+    if (paging) {
+      const [rows, count] = await Promise.all([
+        pool.query(
+          `SELECT * FROM appointments ${where} ORDER BY appointment_date ASC LIMIT $2 OFFSET $3`,
+          [req.user.id, limit, offset]
+        ),
+        pool.query(`SELECT COUNT(*)::int AS total FROM appointments ${where}`, args),
+      ]);
+      return res.json(paginated(rows.rows.map(mapAppointment), count.rows[0].total, page, limit));
+    }
+
     const result = await pool.query(
-      'SELECT * FROM appointments WHERE business_id=$1 ORDER BY appointment_date ASC',
-      [req.user.id]
+      `SELECT * FROM appointments ${where} ORDER BY appointment_date ASC`,
+      args
     );
     res.json(result.rows.map(mapAppointment));
   } catch (e) {

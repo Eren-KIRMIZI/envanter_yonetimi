@@ -2,12 +2,21 @@ const express = require('express');
 const pool = require('../db');
 const { requireAuth } = require('../middleware/auth');
 const { error } = require('../utils/errors');
+const cache = require('../cache');
 
 const router = express.Router();
 
 // Dashboard özet verileri (ciro, kâr, stok değeri, kritik stok, top listeler)
+// Okuma yolu isletme bazinda 30 sn cache'lenir; yazma islemleri (satis/veresiye)
+// bu cache'i temizler (bkz. cache.invalidateBusiness). Kaynak veri PostgreSQL'dir.
+const SUMMARY_TTL = 30;
+
 router.get('/summary', requireAuth, async (req, res) => {
+  const cacheKey = `dash:summary:${req.user.id}`;
   try {
+    const cached = await cache.getJSON(cacheKey);
+    if (cached) return res.json(cached);
+
     const [today, month, lastMonth, stockValue, lowStock, topProducts, topProfit, slowProducts, topCustomers] =
       await Promise.all([
         pool.query(
@@ -117,7 +126,7 @@ router.get('/summary', requireAuth, async (req, res) => {
         ),
       ]);
 
-    res.json({
+    const payload = {
       today: today.rows[0],
       month: month.rows[0],
       lastMonth: lastMonth.rows[0],
@@ -127,7 +136,9 @@ router.get('/summary', requireAuth, async (req, res) => {
       topProfitProducts: topProfit.rows,
       slowProducts: slowProducts.rows,
       topCustomers: topCustomers.rows,
-    });
+    };
+    await cache.setJSON(cacheKey, payload, SUMMARY_TTL);
+    res.json(payload);
   } catch (e) {
     console.error('dashboard summary error:', e);
     return error(res, 500, 'Dashboard verileri yüklenirken hata oluştu');
