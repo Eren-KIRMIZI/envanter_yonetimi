@@ -146,9 +146,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
           decoration: BoxDecoration(
-            color: AppTheme.navyColor.withOpacity(0.1),
+            color: AppTheme.navyColor.withValues(alpha: 0.1),
             borderRadius: BorderRadius.circular(8),
-            border: Border.all(color: AppTheme.navyColor.withOpacity(0.3)),
+            border: Border.all(color: AppTheme.navyColor.withValues(alpha: 0.3)),
           ),
           child: Row(
             children: [

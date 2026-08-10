@@ -8,6 +8,7 @@ import '../../../shared/providers/auth_provider.dart';
 import '../../../shared/widgets/barcode_scanner_page.dart';
 import '../../../shared/widgets/usb_barcode_listener.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/constants/app_constants.dart';
 import '../../../core/errors/app_exception.dart';
 import '../../../shared/models/product_model.dart';
 import '../providers/product_provider.dart';
@@ -34,19 +35,10 @@ class _ProductsScreenState extends State<ProductsScreen>
   bool _lowStockOnly = false;
   List<String> _recentSearches = [];
 
-  // Kategori seçenekleri
+  // Kategori seçenekleri ('Tümü' ekran özelidir; gerisi AppConstants tek kaynağı)
   final List<Map<String, dynamic>> _categories = [
     {'name': 'Tümü', 'icon': Icons.apps, 'color': const Color(0xFF6366F1)},
-    {'name': 'Nalburiye', 'icon': Icons.hardware, 'color': const Color(0xFF8B5CF6)},
-    {'name': 'Boya', 'icon': Icons.format_paint, 'color': const Color(0xFFEC4899)},
-    {'name': 'Elektrik', 'icon': Icons.electrical_services, 'color': const Color(0xFFF59E0B)},
-    {'name': 'Tesisat', 'icon': Icons.plumbing, 'color': const Color(0xFF3B82F6)},
-    {'name': 'Hırdavat', 'icon': Icons.build, 'color': const Color(0xFF10B981)},
-    {'name': 'Bahçe', 'icon': Icons.yard, 'color': const Color(0xFF22C55E)},
-    {'name': 'İnşaat', 'icon': Icons.construction, 'color': const Color(0xFFEF4444)},
-    {'name': 'Otomotiv', 'icon': Icons.directions_car, 'color': const Color(0xFF0EA5E9)},
-    {'name': 'Temizlik', 'icon': Icons.cleaning_services, 'color': const Color(0xFF14B8A6)},
-    {'name': 'Diğer', 'icon': Icons.more_horiz, 'color': const Color(0xFF6B7280)},
+    ...AppConstants.categoryStyles,
   ];
 
   @override
@@ -165,7 +157,7 @@ class _ProductsScreenState extends State<ProductsScreen>
               end: Alignment.bottomRight,
               colors: [
                 selectedCat['color'] as Color,
-                (selectedCat['color'] as Color).withOpacity(0.7),
+                (selectedCat['color'] as Color).withValues(alpha: 0.7),
               ],
             ),
           ),
@@ -193,7 +185,7 @@ class _ProductsScreenState extends State<ProductsScreen>
                           Text(
                             '${productProvider.products.length} ürün',
                             style: TextStyle(
-                              color: Colors.white.withOpacity(0.8),
+                              color: Colors.white.withValues(alpha: 0.8),
                               fontSize: 14,
                             ),
                           ),
@@ -206,7 +198,7 @@ class _ProductsScreenState extends State<ProductsScreen>
                             decoration: BoxDecoration(
                               color: _lowStockOnly
                                   ? AppTheme.primaryColor
-                                  : Colors.white.withOpacity(0.2),
+                                  : Colors.white.withValues(alpha: 0.2),
                               borderRadius: BorderRadius.circular(8),
                             ),
                             child: IconButton(
@@ -227,7 +219,7 @@ class _ProductsScreenState extends State<ProductsScreen>
                           // Grid/List Toggle
                           Container(
                             decoration: BoxDecoration(
-                              color: Colors.white.withOpacity(0.2),
+                              color: Colors.white.withValues(alpha: 0.2),
                               borderRadius: BorderRadius.circular(8),
                             ),
                             child: IconButton(
@@ -244,7 +236,7 @@ class _ProductsScreenState extends State<ProductsScreen>
                           // Refresh
                           Container(
                             decoration: BoxDecoration(
-                              color: Colors.white.withOpacity(0.2),
+                              color: Colors.white.withValues(alpha: 0.2),
                               borderRadius: BorderRadius.circular(8),
                             ),
                             child: IconButton(
@@ -273,7 +265,7 @@ class _ProductsScreenState extends State<ProductsScreen>
         borderRadius: BorderRadius.circular(16),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.05),
+            color: Colors.black.withValues(alpha: 0.05),
             blurRadius: 10,
             offset: const Offset(0, 4),
           ),
@@ -292,7 +284,7 @@ class _ProductsScreenState extends State<ProductsScreen>
                 message: 'USB Barkod Destekli',
                 child: Icon(
                   Icons.usb,
-                  color: AppTheme.primaryColor.withOpacity(0.5),
+                  color: AppTheme.primaryColor.withValues(alpha: 0.5),
                   size: 20,
                 ),
               ),
@@ -354,7 +346,7 @@ class _ProductsScreenState extends State<ProductsScreen>
                           ? LinearGradient(
                               colors: [
                                 category['color'] as Color,
-                                (category['color'] as Color).withOpacity(0.7),
+                                (category['color'] as Color).withValues(alpha: 0.7),
                               ],
                             )
                           : null,
@@ -363,13 +355,13 @@ class _ProductsScreenState extends State<ProductsScreen>
                       boxShadow: [
                         if (isSelected)
                           BoxShadow(
-                            color: (category['color'] as Color).withOpacity(0.3),
+                            color: (category['color'] as Color).withValues(alpha: 0.3),
                             blurRadius: 8,
                             offset: const Offset(0, 4),
                           )
                         else
                           BoxShadow(
-                            color: Colors.black.withOpacity(0.05),
+                            color: Colors.black.withValues(alpha: 0.05),
                             blurRadius: 4,
                             offset: const Offset(0, 2),
                           ),
@@ -412,7 +404,7 @@ class _ProductsScreenState extends State<ProductsScreen>
           Container(
             padding: const EdgeInsets.all(20),
             decoration: BoxDecoration(
-              color: Colors.red.withOpacity(0.1),
+              color: Colors.red.withValues(alpha: 0.1),
               shape: BoxShape.circle,
             ),
             child: const Icon(Icons.error_outline, size: 48, color: Colors.red),
@@ -503,7 +495,7 @@ class _ProductsScreenState extends State<ProductsScreen>
             Container(
               padding: const EdgeInsets.all(20),
               decoration: BoxDecoration(
-                color: Colors.grey.withOpacity(0.1),
+                color: Colors.grey.withValues(alpha: 0.1),
                 shape: BoxShape.circle,
               ),
               child: const Icon(Icons.search_off, size: 48, color: Colors.grey),
@@ -530,7 +522,7 @@ class _ProductsScreenState extends State<ProductsScreen>
           Container(
             padding: const EdgeInsets.all(20),
             decoration: BoxDecoration(
-              color: AppTheme.primaryColor.withOpacity(0.1),
+              color: AppTheme.primaryColor.withValues(alpha: 0.1),
               shape: BoxShape.circle,
             ),
             child: const Icon(Icons.inventory_2, size: 48, color: AppTheme.primaryColor),
@@ -582,7 +574,7 @@ class _ProductsScreenState extends State<ProductsScreen>
               borderRadius: BorderRadius.circular(borderRadius),
               boxShadow: [
                 BoxShadow(
-                  color: Colors.black.withOpacity(0.05),
+                  color: Colors.black.withValues(alpha: 0.05),
                   blurRadius: 10,
                   offset: const Offset(0, 4),
                 ),
@@ -619,7 +611,7 @@ class _ProductsScreenState extends State<ProductsScreen>
                                       );
                                     },
                                     errorBuilder: (context, error, stackTrace) => Container(
-                                      color: (categoryData['color'] as Color).withOpacity(0.1),
+                                      color: (categoryData['color'] as Color).withValues(alpha: 0.1),
                                       child: Icon(
                                         categoryData['icon'] as IconData,
                                         size: iconSize,
@@ -643,7 +635,7 @@ class _ProductsScreenState extends State<ProductsScreen>
                                       ),
                                     ),
                                     errorWidget: (context, url, error) => Container(
-                                      color: (categoryData['color'] as Color).withOpacity(0.1),
+                                      color: (categoryData['color'] as Color).withValues(alpha: 0.1),
                                       child: Icon(
                                         categoryData['icon'] as IconData,
                                         size: iconSize,
@@ -657,8 +649,8 @@ class _ProductsScreenState extends State<ProductsScreen>
                                     begin: Alignment.topLeft,
                                     end: Alignment.bottomRight,
                                     colors: [
-                                      (categoryData['color'] as Color).withOpacity(0.15),
-                                      (categoryData['color'] as Color).withOpacity(0.05),
+                                      (categoryData['color'] as Color).withValues(alpha: 0.15),
+                                      (categoryData['color'] as Color).withValues(alpha: 0.05),
                                     ],
                                   ),
                                 ),
@@ -724,7 +716,7 @@ class _ProductsScreenState extends State<ProductsScreen>
                               child: Container(
                                 padding: EdgeInsets.all(isVeryCompact ? 3 : 5),
                                 decoration: BoxDecoration(
-                                  color: Colors.black.withOpacity(0.35),
+                                  color: Colors.black.withValues(alpha: 0.35),
                                   shape: BoxShape.circle,
                                 ),
                                 child: Icon(
@@ -796,8 +788,8 @@ class _ProductsScreenState extends State<ProductsScreen>
                                   padding: EdgeInsets.symmetric(horizontal: isVeryCompact ? 3 : 6, vertical: 2),
                                   decoration: BoxDecoration(
                                     color: isLowStock
-                                        ? Colors.red.withOpacity(0.1)
-                                        : Colors.green.withOpacity(0.1),
+                                        ? Colors.red.withValues(alpha: 0.1)
+                                        : Colors.green.withValues(alpha: 0.1),
                                     borderRadius: BorderRadius.circular(4),
                                   ),
                                   child: Text(
@@ -862,7 +854,7 @@ class _ProductsScreenState extends State<ProductsScreen>
         borderRadius: BorderRadius.circular(16),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.05),
+            color: Colors.black.withValues(alpha: 0.05),
             blurRadius: 10,
             offset: const Offset(0, 4),
           ),
@@ -931,7 +923,7 @@ class _ProductsScreenState extends State<ProductsScreen>
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                 decoration: BoxDecoration(
-                  color: Colors.red.withOpacity(0.1),
+                  color: Colors.red.withValues(alpha: 0.1),
                   borderRadius: BorderRadius.circular(4),
                 ),
                 child: const Row(
@@ -1001,8 +993,8 @@ class _ProductsScreenState extends State<ProductsScreen>
                   padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                   decoration: BoxDecoration(
                     color: isLowStock
-                        ? Colors.red.withOpacity(0.1)
-                        : Colors.green.withOpacity(0.1),
+                        ? Colors.red.withValues(alpha: 0.1)
+                        : Colors.green.withValues(alpha: 0.1),
                     borderRadius: BorderRadius.circular(4),
                   ),
                   child: Text(
@@ -1248,7 +1240,7 @@ class _ProductsScreenState extends State<ProductsScreen>
             Container(
               padding: const EdgeInsets.all(8),
               decoration: BoxDecoration(
-                color: AppTheme.successColor.withOpacity(0.1),
+                color: AppTheme.successColor.withValues(alpha: 0.1),
                 borderRadius: BorderRadius.circular(8),
               ),
               child: const Icon(Icons.shopping_cart, color: AppTheme.successColor),

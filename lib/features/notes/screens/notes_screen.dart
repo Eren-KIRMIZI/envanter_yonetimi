@@ -126,7 +126,7 @@ class _NotesScreenState extends State<NotesScreen> {
           width: 40,
           height: 40,
           decoration: BoxDecoration(
-            color: noteColor.withOpacity(0.2),
+            color: noteColor.withValues(alpha: 0.2),
             shape: BoxShape.circle,
           ),
           child: Icon(Icons.note, color: noteColor),
@@ -144,7 +144,7 @@ class _NotesScreenState extends State<NotesScreen> {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                 decoration: BoxDecoration(
-                  color: AppTheme.primaryColor.withOpacity(0.1),
+                  color: AppTheme.primaryColor.withValues(alpha: 0.1),
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: Row(
@@ -423,7 +423,7 @@ class _NotesScreenState extends State<NotesScreen> {
                   padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
                     color: hasReminder
-                        ? AppTheme.primaryColor.withOpacity(0.1)
+                        ? AppTheme.primaryColor.withValues(alpha: 0.1)
                         : Colors.grey[100],
                     borderRadius: BorderRadius.circular(12),
                     border: Border.all(
@@ -792,7 +792,7 @@ class _NotesScreenState extends State<NotesScreen> {
                   padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
                     color: hasReminder
-                        ? AppTheme.primaryColor.withOpacity(0.1)
+                        ? AppTheme.primaryColor.withValues(alpha: 0.1)
                         : Colors.grey[100],
                     borderRadius: BorderRadius.circular(12),
                     border: Border.all(

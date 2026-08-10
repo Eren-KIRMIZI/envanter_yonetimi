@@ -6,6 +6,7 @@ import '../../../shared/models/product_model.dart';
 import '../../../shared/models/user_model.dart';
 import '../../../features/products/providers/product_provider.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/constants/app_constants.dart';
 import '../services/public_service.dart';
 import 'public_product_detail_screen.dart';
 
@@ -26,16 +27,7 @@ class _PublicProductSearchScreenState extends State<PublicProductSearchScreen> {
 
   final List<Map<String, dynamic>> _categories = [
     {'name': 'Tümü', 'icon': Icons.apps, 'color': const Color(0xFF6366F1)},
-    {'name': 'Nalburiye', 'icon': Icons.hardware, 'color': const Color(0xFF8B5CF6)},
-    {'name': 'Boya', 'icon': Icons.format_paint, 'color': const Color(0xFFEC4899)},
-    {'name': 'Elektrik', 'icon': Icons.electrical_services, 'color': const Color(0xFFF59E0B)},
-    {'name': 'Tesisat', 'icon': Icons.plumbing, 'color': const Color(0xFF3B82F6)},
-    {'name': 'Hırdavat', 'icon': Icons.build, 'color': const Color(0xFF10B981)},
-    {'name': 'Bahçe', 'icon': Icons.yard, 'color': const Color(0xFF22C55E)},
-    {'name': 'İnşaat', 'icon': Icons.construction, 'color': const Color(0xFFEF4444)},
-    {'name': 'Otomotiv', 'icon': Icons.directions_car, 'color': const Color(0xFF0EA5E9)},
-    {'name': 'Temizlik', 'icon': Icons.cleaning_services, 'color': const Color(0xFF14B8A6)},
-    {'name': 'Diğer', 'icon': Icons.more_horiz, 'color': const Color(0xFF6B7280)},
+    ...AppConstants.categoryStyles,
   ];
 
   @override
@@ -447,7 +439,7 @@ class _PublicProductSearchScreenState extends State<PublicProductSearchScreen> {
                                 Icon(
                                   Icons.store,
                                   size: 10,
-                                  color: AppTheme.primaryColor.withOpacity(0.7),
+                                  color: AppTheme.primaryColor.withValues(alpha: 0.7),
                                 ),
                                 const SizedBox(width: 3),
                                 Flexible(
@@ -455,7 +447,7 @@ class _PublicProductSearchScreenState extends State<PublicProductSearchScreen> {
                                     _businessNames[product.createdBy]!,
                                     style: TextStyle(
                                       fontSize: isWeb ? 10 : 10,
-                                      color: AppTheme.primaryColor.withOpacity(0.8),
+                                      color: AppTheme.primaryColor.withValues(alpha: 0.8),
                                     ),
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
@@ -501,7 +493,7 @@ class _PublicProductSearchScreenState extends State<PublicProductSearchScreen> {
                             vertical: 2,
                           ),
                           decoration: BoxDecoration(
-                            color: AppTheme.primaryColor.withOpacity(0.1),
+                            color: AppTheme.primaryColor.withValues(alpha: 0.1),
                             borderRadius: BorderRadius.circular(8),
                           ),
                           child: Text(

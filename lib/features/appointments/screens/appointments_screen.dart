@@ -65,7 +65,7 @@ class _AppointmentsScreenState extends State<AppointmentsScreen> {
         color: Colors.white,
         boxShadow: [
           BoxShadow(
-            color: Colors.grey.withOpacity(0.1),
+            color: Colors.grey.withValues(alpha: 0.1),
             blurRadius: 10,
             offset: const Offset(0, 5),
           ),
@@ -106,12 +106,12 @@ class _AppointmentsScreenState extends State<AppointmentsScreen> {
                       color: isSelected ? Theme.of(context).primaryColor : (isToday ? Colors.blue[50] : Colors.white),
                       borderRadius: BorderRadius.circular(16),
                       border: Border.all(
-                        color: isSelected ? Theme.of(context).primaryColor : (isToday ? Colors.blue.withOpacity(0.3) : Colors.grey[300]!),
+                        color: isSelected ? Theme.of(context).primaryColor : (isToday ? Colors.blue.withValues(alpha: 0.3) : Colors.grey[300]!),
                         width: isSelected || isToday ? 2 : 1,
                       ),
                       boxShadow: isSelected ? [
                         BoxShadow(
-                          color: Theme.of(context).primaryColor.withOpacity(0.3),
+                          color: Theme.of(context).primaryColor.withValues(alpha: 0.3),
                           blurRadius: 8,
                           offset: const Offset(0, 4),
                         )
@@ -255,7 +255,7 @@ class _AppointmentsScreenState extends State<AppointmentsScreen> {
                           shape: BoxShape.circle,
                           boxShadow: [
                             BoxShadow(
-                              color: Colors.black.withOpacity(0.05),
+                              color: Colors.black.withValues(alpha: 0.05),
                               blurRadius: 4,
                             )
                           ]
@@ -308,7 +308,7 @@ class _AppointmentsScreenState extends State<AppointmentsScreen> {
                           Container(
                             padding: const EdgeInsets.all(8),
                             decoration: BoxDecoration(
-                              color: Colors.white.withOpacity(0.6),
+                              color: Colors.white.withValues(alpha: 0.6),
                               borderRadius: BorderRadius.circular(8),
                             ),
                             child: Text(
@@ -634,7 +634,7 @@ class _AppointmentsScreenState extends State<AppointmentsScreen> {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: color.withOpacity(0.5)),
+        border: Border.all(color: color.withValues(alpha: 0.5)),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,

@@ -85,7 +85,7 @@ router.post('/change-password', requireAuth, async (req, res) => {
     }
     const result = await pool.query('SELECT password_hash FROM users WHERE id = $1', [req.user.id]);
     const ok = await bcrypt.compare(String(currentPassword || ''), result.rows[0].password_hash);
-      return error(res, 401, 'Mevcut şifre hatalı.', 'invalid_current_password');
+    if (!ok) return error(res, 401, 'Mevcut şifre hatalı.', 'invalid_current_password');
     const hash = await bcrypt.hash(String(newPassword), 10);
     await pool.query('UPDATE users SET password_hash = $1 WHERE id = $2', [hash, req.user.id]);
     res.json({ success: true });

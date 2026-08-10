@@ -1,4 +1,3 @@
-import 'package:flutter/material.dart';
 import 'package:connectivity_plus/connectivity_plus.dart';
 import '../../core/providers/base_provider.dart';
 import '../../core/services/offline_queue_service.dart';

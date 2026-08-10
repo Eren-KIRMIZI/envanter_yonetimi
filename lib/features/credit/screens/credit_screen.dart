@@ -120,7 +120,7 @@ class _CreditScreenState extends State<CreditScreen>
                                     if (authProvider.isAdmin) {
                                       return Container(
                                         decoration: BoxDecoration(
-                                          color: Colors.white.withOpacity(0.2),
+                                          color: Colors.white.withValues(alpha: 0.2),
                                           borderRadius: BorderRadius.circular(12),
                                         ),
                                         child: IconButton(
@@ -193,7 +193,7 @@ class _CreditScreenState extends State<CreditScreen>
                                   boxShadow: isSelected
                                       ? [
                                           BoxShadow(
-                                            color: tab.color.withOpacity(0.3),
+                                            color: tab.color.withValues(alpha: 0.3),
                                             blurRadius: 8,
                                             offset: const Offset(0, 4),
                                           ),
@@ -230,7 +230,7 @@ class _CreditScreenState extends State<CreditScreen>
                                       Container(
                                         padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
                                         decoration: BoxDecoration(
-                                          color: isSelected ? Colors.white.withOpacity(0.3) : tab.color.withOpacity(0.1),
+                                          color: isSelected ? Colors.white.withValues(alpha: 0.3) : tab.color.withValues(alpha: 0.1),
                                           borderRadius: BorderRadius.circular(10),
                                         ),
                                         child: Text(
@@ -303,7 +303,7 @@ class _CreditScreenState extends State<CreditScreen>
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
       decoration: BoxDecoration(
-        color: Colors.white.withOpacity(0.2),
+        color: Colors.white.withValues(alpha: 0.2),
         borderRadius: BorderRadius.circular(12),
       ),
       child: Row(
@@ -340,7 +340,7 @@ class _CreditScreenState extends State<CreditScreen>
           Container(
             padding: const EdgeInsets.all(20),
             decoration: BoxDecoration(
-              color: AppTheme.errorColor.withOpacity(0.1),
+              color: AppTheme.errorColor.withValues(alpha: 0.1),
               shape: BoxShape.circle,
             ),
             child: Icon(Icons.error_outline, size: 48, color: AppTheme.errorColor),
@@ -397,7 +397,7 @@ class _CreditScreenState extends State<CreditScreen>
           Container(
             padding: const EdgeInsets.all(24),
             decoration: BoxDecoration(
-              color: tab.color.withOpacity(0.1),
+              color: tab.color.withValues(alpha: 0.1),
               shape: BoxShape.circle,
             ),
             child: Icon(tab.icon, size: 48, color: tab.color),
@@ -450,7 +450,7 @@ class _CreditScreenState extends State<CreditScreen>
         borderRadius: BorderRadius.circular(16),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.05),
+            color: Colors.black.withValues(alpha: 0.05),
             blurRadius: 10,
             offset: const Offset(0, 4),
           ),
@@ -511,7 +511,7 @@ class _CreditScreenState extends State<CreditScreen>
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                     decoration: BoxDecoration(
-                      color: tab.color.withOpacity(0.1),
+                      color: tab.color.withValues(alpha: 0.1),
                       borderRadius: BorderRadius.circular(8),
                     ),
                     child: Text(
@@ -566,7 +566,7 @@ class _CreditScreenState extends State<CreditScreen>
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                   decoration: BoxDecoration(
-                    color: tabIndex == 2 ? AppTheme.errorColor.withOpacity(0.1) : Colors.grey[100],
+                    color: tabIndex == 2 ? AppTheme.errorColor.withValues(alpha: 0.1) : Colors.grey[100],
                     borderRadius: BorderRadius.circular(4),
                   ),
                   child: Text(
@@ -798,7 +798,7 @@ class _CreditScreenState extends State<CreditScreen>
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
       decoration: BoxDecoration(
-        color: color.withOpacity(0.1),
+        color: color.withValues(alpha: 0.1),
         borderRadius: BorderRadius.circular(10),
       ),
       child: Column(
@@ -806,7 +806,7 @@ class _CreditScreenState extends State<CreditScreen>
           Text(
             label,
             style: TextStyle(
-              color: color.withOpacity(0.8),
+              color: color.withValues(alpha: 0.8),
               fontSize: 11,
               fontWeight: FontWeight.w600,
             ),
@@ -961,7 +961,7 @@ class _CreditScreenState extends State<CreditScreen>
             Container(
               padding: const EdgeInsets.all(8),
               decoration: BoxDecoration(
-                color: AppTheme.errorColor.withOpacity(0.1),
+                color: AppTheme.errorColor.withValues(alpha: 0.1),
                 borderRadius: BorderRadius.circular(8),
               ),
               child: const Icon(Icons.delete, color: AppTheme.errorColor),

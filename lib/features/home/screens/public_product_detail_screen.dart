@@ -183,8 +183,8 @@ class _PublicProductDetailScreenState extends State<PublicProductDetailScreen> {
                 ),
                 decoration: BoxDecoration(
                   color: product.stock > product.minStock
-                      ? Colors.green.withOpacity(0.1)
-                      : Colors.orange.withOpacity(0.1),
+                      ? Colors.green.withValues(alpha: 0.1)
+                      : Colors.orange.withValues(alpha: 0.1),
                   borderRadius: BorderRadius.circular(12),
                   border: Border.all(
                     color: product.stock > product.minStock
@@ -363,7 +363,7 @@ class _PublicProductDetailScreenState extends State<PublicProductDetailScreen> {
                       shape: BoxShape.circle,
                       color: _currentImageIndex == index
                           ? Colors.white
-                          : Colors.white.withOpacity(0.5),
+                          : Colors.white.withValues(alpha: 0.5),
                     ),
                   ),
                 ),
@@ -440,13 +440,13 @@ class _PublicProductDetailScreenState extends State<PublicProductDetailScreen> {
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
           colors: [
-            AppTheme.primaryColor.withOpacity(0.1),
-            AppTheme.primaryColor.withOpacity(0.05),
+            AppTheme.primaryColor.withValues(alpha: 0.1),
+            AppTheme.primaryColor.withValues(alpha: 0.05),
           ],
         ),
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
-          color: AppTheme.primaryColor.withOpacity(0.2),
+          color: AppTheme.primaryColor.withValues(alpha: 0.2),
         ),
       ),
       child: Column(
@@ -562,7 +562,7 @@ class _PublicProductDetailScreenState extends State<PublicProductDetailScreen> {
               label: const Text('İşletmeyi Gör'),
               style: OutlinedButton.styleFrom(
                 foregroundColor: AppTheme.primaryColor,
-                side: BorderSide(color: AppTheme.primaryColor.withOpacity(0.5)),
+                side: BorderSide(color: AppTheme.primaryColor.withValues(alpha: 0.5)),
                 padding: const EdgeInsets.symmetric(vertical: 12),
               ),
             ),

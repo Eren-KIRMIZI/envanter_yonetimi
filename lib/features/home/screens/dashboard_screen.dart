@@ -271,7 +271,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
           borderRadius: BorderRadius.circular(14),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withOpacity(0.05),
+              color: Colors.black.withValues(alpha: 0.05),
               blurRadius: 8,
               offset: const Offset(0, 2),
             ),
@@ -283,7 +283,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
             Container(
               padding: const EdgeInsets.all(8),
               decoration: BoxDecoration(
-                color: color.withOpacity(0.1),
+                color: color.withValues(alpha: 0.1),
                 borderRadius: BorderRadius.circular(10),
               ),
               child: Icon(icon, color: color, size: 20),
@@ -473,7 +473,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
             borderRadius: BorderRadius.circular(14),
             boxShadow: [
               BoxShadow(
-                color: Colors.black.withOpacity(0.05),
+                color: Colors.black.withValues(alpha: 0.05),
                 blurRadius: 8,
                 offset: const Offset(0, 2),
               ),
@@ -571,7 +571,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                                   color: date != null &&
                                           date.day == DateTime.now().day
                                       ? AppTheme.primaryColor
-                                      : AppTheme.navyColor.withOpacity(0.25),
+                                      : AppTheme.navyColor.withValues(alpha: 0.25),
                                   borderRadius: const BorderRadius.vertical(
                                     top: Radius.circular(4),
                                   ),
@@ -656,7 +656,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
               width: 40,
               height: 40,
               decoration: BoxDecoration(
-                color: AppTheme.errorColor.withOpacity(0.1),
+                color: AppTheme.errorColor.withValues(alpha: 0.1),
                 borderRadius: BorderRadius.circular(8),
               ),
               child: Icon(
@@ -720,8 +720,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
             leading: CircleAvatar(
               radius: 18,
               backgroundColor: index < 3
-                  ? accent.withOpacity(0.15)
-                  : Colors.grey.withOpacity(0.1),
+                  ? accent.withValues(alpha: 0.15)
+                  : Colors.grey.withValues(alpha: 0.1),
               child: index < 3
                   ? Icon(icon, size: 18, color: accent)
                   : Text(
@@ -770,7 +770,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
             contentPadding: EdgeInsets.zero,
             leading: CircleAvatar(
               radius: 18,
-              backgroundColor: AppTheme.primaryColor.withOpacity(0.1),
+              backgroundColor: AppTheme.primaryColor.withValues(alpha: 0.1),
               child: Text(
                 p.name.isNotEmpty ? p.name[0].toUpperCase() : '?',
                 style: const TextStyle(
@@ -814,7 +814,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
         borderRadius: BorderRadius.circular(14),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.05),
+            color: Colors.black.withValues(alpha: 0.05),
             blurRadius: 8,
             offset: const Offset(0, 2),
           ),

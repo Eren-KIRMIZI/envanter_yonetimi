@@ -108,7 +108,7 @@ class _BarcodeScannorPageState extends State<BarcodeScannorPage> {
             Container(
               padding: const EdgeInsets.all(8),
               decoration: BoxDecoration(
-                color: AppTheme.primaryColor.withOpacity(0.1),
+                color: AppTheme.primaryColor.withValues(alpha: 0.1),
                 borderRadius: BorderRadius.circular(8),
               ),
               child: Icon(
@@ -379,7 +379,7 @@ class _BarcodeScannorPageState extends State<BarcodeScannorPage> {
             Container(
               padding: const EdgeInsets.all(8),
               decoration: BoxDecoration(
-                color: Colors.white.withOpacity(0.2),
+                color: Colors.white.withValues(alpha: 0.2),
                 borderRadius: BorderRadius.circular(8),
               ),
               child: const Icon(Icons.qr_code_scanner, size: 20),
@@ -395,7 +395,7 @@ class _BarcodeScannorPageState extends State<BarcodeScannorPage> {
               end: Alignment.bottomRight,
               colors: [
                 AppTheme.primaryColor,
-                AppTheme.primaryColor.withOpacity(0.8),
+                AppTheme.primaryColor.withValues(alpha: 0.8),
               ],
             ),
           ),
@@ -437,7 +437,7 @@ class _BarcodeScannorPageState extends State<BarcodeScannorPage> {
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
             colors: [
-              AppTheme.primaryColor.withOpacity(0.05),
+              AppTheme.primaryColor.withValues(alpha: 0.05),
               AppTheme.surfaceColor,
             ],
           ),
@@ -465,7 +465,7 @@ class _BarcodeScannorPageState extends State<BarcodeScannorPage> {
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 4),
       decoration: BoxDecoration(
-        color: Colors.white.withOpacity(0.15),
+        color: Colors.white.withValues(alpha: 0.15),
         borderRadius: BorderRadius.circular(8),
       ),
       child: IconButton(
@@ -809,7 +809,7 @@ class _BarcodeScannorPageState extends State<BarcodeScannorPage> {
         ),
         boxShadow: [
           BoxShadow(
-            color: AppTheme.primaryColor.withOpacity(0.25),
+            color: AppTheme.primaryColor.withValues(alpha: 0.25),
             blurRadius: isMobile ? 15 : 25,
             spreadRadius: isMobile ? 2 : 4,
             offset: const Offset(0, 4),
@@ -850,7 +850,7 @@ class _BarcodeScannorPageState extends State<BarcodeScannorPage> {
                                 shape: BoxShape.circle,
                                 boxShadow: [
                                   BoxShadow(
-                                    color: Colors.black.withOpacity(0.1),
+                                    color: Colors.black.withValues(alpha: 0.1),
                                     blurRadius: 10,
                                     spreadRadius: 2,
                                   ),
@@ -914,8 +914,8 @@ class _BarcodeScannorPageState extends State<BarcodeScannorPage> {
                     begin: Alignment.topCenter,
                     end: Alignment.bottomCenter,
                     colors: [
-                      AppTheme.primaryColor.withOpacity(0.1),
-                      AppTheme.primaryColor.withOpacity(0.05),
+                      AppTheme.primaryColor.withValues(alpha: 0.1),
+                      AppTheme.primaryColor.withValues(alpha: 0.05),
                     ],
                   ),
                 ),
@@ -939,7 +939,7 @@ class _BarcodeScannorPageState extends State<BarcodeScannorPage> {
                       height: 100 * value,
                       decoration: BoxDecoration(
                         border: Border.all(
-                          color: AppTheme.primaryColor.withOpacity(1 - value),
+                          color: AppTheme.primaryColor.withValues(alpha: 1 - value),
                           width: 3,
                         ),
                         borderRadius: BorderRadius.circular(50),
@@ -962,14 +962,14 @@ class _BarcodeScannorPageState extends State<BarcodeScannorPage> {
                   decoration: BoxDecoration(
                     gradient: LinearGradient(
                       colors: [
-                        Colors.black.withOpacity(0.8),
-                        Colors.black.withOpacity(0.6),
+                        Colors.black.withValues(alpha: 0.8),
+                        Colors.black.withValues(alpha: 0.6),
                       ],
                     ),
                     borderRadius: BorderRadius.circular(20),
                     boxShadow: [
                       BoxShadow(
-                        color: Colors.black.withOpacity(0.3),
+                        color: Colors.black.withValues(alpha: 0.3),
                         blurRadius: 8,
                         spreadRadius: 1,
                       ),
@@ -1015,7 +1015,7 @@ class _BarcodeScannorPageState extends State<BarcodeScannorPage> {
     
     return Container(
       decoration: BoxDecoration(
-        color: Colors.black.withOpacity(0.3),
+        color: Colors.black.withValues(alpha: 0.3),
       ),
       child: Stack(
         children: [
@@ -1049,7 +1049,7 @@ class _BarcodeScannorPageState extends State<BarcodeScannorPage> {
                             width: 30,
                             height: 30,
                             decoration: BoxDecoration(
-                              color: AppTheme.primaryColor.withOpacity(0.3 + (value * 0.7)),
+                              color: AppTheme.primaryColor.withValues(alpha: 0.3 + (value * 0.7)),
                               borderRadius: BorderRadius.only(
                                 topLeft: index == 0
                                     ? const Radius.circular(12)
@@ -1086,14 +1086,14 @@ class _BarcodeScannorPageState extends State<BarcodeScannorPage> {
               decoration: BoxDecoration(
                 gradient: LinearGradient(
                   colors: [
-                    Colors.black.withOpacity(0.8),
-                    Colors.black.withOpacity(0.7),
+                    Colors.black.withValues(alpha: 0.8),
+                    Colors.black.withValues(alpha: 0.7),
                   ],
                 ),
                 borderRadius: BorderRadius.circular(12),
                 boxShadow: [
                   BoxShadow(
-                    color: Colors.black.withOpacity(0.3),
+                    color: Colors.black.withValues(alpha: 0.3),
                     blurRadius: 10,
                     spreadRadius: 2,
                   ),
@@ -1143,7 +1143,7 @@ class _BarcodeScannorPageState extends State<BarcodeScannorPage> {
         ),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.05),
+            color: Colors.black.withValues(alpha: 0.05),
             blurRadius: 10,
             spreadRadius: 2,
             offset: const Offset(0, -2),
@@ -1163,7 +1163,7 @@ class _BarcodeScannorPageState extends State<BarcodeScannorPage> {
                 margin: const EdgeInsets.all(8),
                 padding: const EdgeInsets.all(8),
                 decoration: BoxDecoration(
-                  color: AppTheme.primaryColor.withOpacity(0.1),
+                  color: AppTheme.primaryColor.withValues(alpha: 0.1),
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: Icon(
@@ -1178,7 +1178,7 @@ class _BarcodeScannorPageState extends State<BarcodeScannorPage> {
                   gradient: LinearGradient(
                     colors: [
                       AppTheme.primaryColor,
-                      AppTheme.primaryColor.withOpacity(0.8),
+                      AppTheme.primaryColor.withValues(alpha: 0.8),
                     ],
                   ),
                   borderRadius: BorderRadius.circular(8),
@@ -1191,14 +1191,14 @@ class _BarcodeScannorPageState extends State<BarcodeScannorPage> {
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(12),
                 borderSide: BorderSide(
-                  color: AppTheme.primaryColor.withOpacity(0.3),
+                  color: AppTheme.primaryColor.withValues(alpha: 0.3),
                   width: 2,
                 ),
               ),
               enabledBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(12),
                 borderSide: BorderSide(
-                  color: AppTheme.primaryColor.withOpacity(0.3),
+                  color: AppTheme.primaryColor.withValues(alpha: 0.3),
                   width: 2,
                 ),
               ),

@@ -127,7 +127,7 @@ class _ImagePickerWidgetState extends State<ImagePickerWidget> {
                 child: Container(
                   padding: const EdgeInsets.all(4),
                   decoration: BoxDecoration(
-                    color: Colors.red.withOpacity(0.8),
+                    color: Colors.red.withValues(alpha: 0.8),
                     borderRadius: BorderRadius.circular(16),
                   ),
                   child: const Icon(Icons.close, size: 16, color: Colors.white),
@@ -163,7 +163,7 @@ class _ImagePickerWidgetState extends State<ImagePickerWidget> {
                 child: Container(
                   padding: const EdgeInsets.all(4),
                   decoration: BoxDecoration(
-                    color: Colors.red.withOpacity(0.8),
+                    color: Colors.red.withValues(alpha: 0.8),
                     borderRadius: BorderRadius.circular(16),
                   ),
                   child: const Icon(Icons.close, size: 16, color: Colors.white),
@@ -177,7 +177,7 @@ class _ImagePickerWidgetState extends State<ImagePickerWidget> {
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
               decoration: BoxDecoration(
-                color: Colors.orange.withOpacity(0.8),
+                color: Colors.orange.withValues(alpha: 0.8),
                 borderRadius: BorderRadius.circular(8),
               ),
               child: const Text(

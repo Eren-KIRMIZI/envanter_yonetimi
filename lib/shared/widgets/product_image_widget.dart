@@ -58,7 +58,7 @@ class ProductImageWidget extends StatelessWidget {
       width: size,
       height: size,
       decoration: BoxDecoration(
-        color: AppTheme.primaryColor.withOpacity(0.1),
+        color: AppTheme.primaryColor.withValues(alpha: 0.1),
         borderRadius: borderRadius ?? BorderRadius.circular(8),
       ),
       child: Icon(
@@ -102,7 +102,7 @@ class _ProductImageCarouselState extends State<ProductImageCarousel> {
       return Container(
         height: widget.height,
         decoration: BoxDecoration(
-          color: AppTheme.primaryColor.withOpacity(0.1),
+          color: AppTheme.primaryColor.withValues(alpha: 0.1),
           borderRadius: BorderRadius.circular(12),
         ),
         child: Column(
@@ -188,7 +188,7 @@ class _ProductImageCarouselState extends State<ProductImageCarousel> {
                       shape: BoxShape.circle,
                       color: _currentIndex == entry.key
                           ? Colors.white
-                          : Colors.white.withOpacity(0.5),
+                          : Colors.white.withValues(alpha: 0.5),
                     ),
                   );
                 }).toList(),
@@ -214,7 +214,7 @@ class _ProductImageCarouselState extends State<ProductImageCarousel> {
                       : null,
                   icon: const Icon(Icons.chevron_left),
                   style: IconButton.styleFrom(
-                    backgroundColor: Colors.black.withOpacity(0.5),
+                    backgroundColor: Colors.black.withValues(alpha: 0.5),
                     foregroundColor: Colors.white,
                   ),
                 ),
@@ -236,7 +236,7 @@ class _ProductImageCarouselState extends State<ProductImageCarousel> {
                       : null,
                   icon: const Icon(Icons.chevron_right),
                   style: IconButton.styleFrom(
-                    backgroundColor: Colors.black.withOpacity(0.5),
+                    backgroundColor: Colors.black.withValues(alpha: 0.5),
                     foregroundColor: Colors.white,
                   ),
                 ),

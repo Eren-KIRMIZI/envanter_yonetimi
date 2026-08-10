@@ -46,19 +46,8 @@ class _AddProductScreenState extends State<AddProductScreen>
   final List<Uint8List> _webImages = [];
   final ImagePicker _picker = ImagePicker();
 
-  // Kategori verileri
-  final List<Map<String, dynamic>> _categories = [
-    {'name': 'Nalburiye', 'icon': Icons.hardware, 'color': const Color(0xFF8B5CF6)},
-    {'name': 'Boya', 'icon': Icons.format_paint, 'color': const Color(0xFFEC4899)},
-    {'name': 'Elektrik', 'icon': Icons.electrical_services, 'color': const Color(0xFFF59E0B)},
-    {'name': 'Tesisat', 'icon': Icons.plumbing, 'color': const Color(0xFF3B82F6)},
-    {'name': 'Hırdavat', 'icon': Icons.build, 'color': const Color(0xFF10B981)},
-    {'name': 'Bahçe', 'icon': Icons.yard, 'color': const Color(0xFF22C55E)},
-    {'name': 'İnşaat', 'icon': Icons.construction, 'color': const Color(0xFFEF4444)},
-    {'name': 'Otomotiv', 'icon': Icons.directions_car, 'color': const Color(0xFF0EA5E9)},
-    {'name': 'Temizlik', 'icon': Icons.cleaning_services, 'color': const Color(0xFF14B8A6)},
-    {'name': 'Diğer', 'icon': Icons.more_horiz, 'color': const Color(0xFF6B7280)},
-  ];
+  // Kategori verileri (tek kaynak: AppConstants.categoryStyles)
+  final List<Map<String, dynamic>> _categories = AppConstants.categoryStyles;
 
   final List<String> _units = [
     'Adet', 'Metre', 'CM', 'MM', 'KG', 'Gram',
@@ -178,7 +167,7 @@ class _AddProductScreenState extends State<AddProductScreen>
       flexibleSpace: Container(
         decoration: BoxDecoration(
           gradient: LinearGradient(
-            colors: [_currentColor, _currentColor.withOpacity(0.7)],
+            colors: [_currentColor, _currentColor.withValues(alpha: 0.7)],
           ),
         ),
       ),
@@ -251,13 +240,13 @@ class _AddProductScreenState extends State<AddProductScreen>
               color: Colors.white,
               borderRadius: BorderRadius.circular(20),
               border: Border.all(
-                color: const Color(0xFF8B5CF6).withOpacity(0.2),
+                color: const Color(0xFF8B5CF6).withValues(alpha: 0.2),
                 width: 2,
                 strokeAlign: BorderSide.strokeAlignInside,
               ),
               boxShadow: [
                 BoxShadow(
-                  color: Colors.black.withOpacity(0.05),
+                  color: Colors.black.withValues(alpha: 0.05),
                   blurRadius: 20,
                   offset: const Offset(0, 10),
                 ),
@@ -308,7 +297,7 @@ class _AddProductScreenState extends State<AddProductScreen>
                   Container(
                     padding: const EdgeInsets.all(16),
                     decoration: BoxDecoration(
-                      color: Colors.orange.withOpacity(0.1),
+                      color: Colors.orange.withValues(alpha: 0.1),
                       borderRadius: BorderRadius.circular(12),
                     ),
                     child: const Row(
@@ -333,7 +322,7 @@ class _AddProductScreenState extends State<AddProductScreen>
           Container(
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
-              color: const Color(0xFF8B5CF6).withOpacity(0.1),
+              color: const Color(0xFF8B5CF6).withValues(alpha: 0.1),
               borderRadius: BorderRadius.circular(12),
             ),
             child: Row(
@@ -378,7 +367,7 @@ class _AddProductScreenState extends State<AddProductScreen>
               borderRadius: BorderRadius.circular(20),
               boxShadow: [
                 BoxShadow(
-                  color: Colors.black.withOpacity(0.05),
+                  color: Colors.black.withValues(alpha: 0.05),
                   blurRadius: 20,
                   offset: const Offset(0, 10),
                 ),
@@ -413,7 +402,7 @@ class _AddProductScreenState extends State<AddProductScreen>
               borderRadius: BorderRadius.circular(20),
               boxShadow: [
                 BoxShadow(
-                  color: Colors.black.withOpacity(0.05),
+                  color: Colors.black.withValues(alpha: 0.05),
                   blurRadius: 20,
                   offset: const Offset(0, 10),
                 ),
@@ -480,7 +469,7 @@ class _AddProductScreenState extends State<AddProductScreen>
               borderRadius: BorderRadius.circular(20),
               boxShadow: [
                 BoxShadow(
-                  color: Colors.black.withOpacity(0.05),
+                  color: Colors.black.withValues(alpha: 0.05),
                   blurRadius: 20,
                   offset: const Offset(0, 10),
                 ),
@@ -494,8 +483,8 @@ class _AddProductScreenState extends State<AddProductScreen>
                   decoration: BoxDecoration(
                     gradient: LinearGradient(
                       colors: [
-                        const Color(0xFFF59E0B).withOpacity(0.1),
-                        const Color(0xFFF59E0B).withOpacity(0.05),
+                        const Color(0xFFF59E0B).withValues(alpha: 0.1),
+                        const Color(0xFFF59E0B).withValues(alpha: 0.05),
                       ],
                     ),
                     borderRadius: BorderRadius.circular(16),
@@ -609,7 +598,7 @@ class _AddProductScreenState extends State<AddProductScreen>
               borderRadius: BorderRadius.circular(20),
               boxShadow: [
                 BoxShadow(
-                  color: Colors.black.withOpacity(0.05),
+                  color: Colors.black.withValues(alpha: 0.05),
                   blurRadius: 20,
                   offset: const Offset(0, 10),
                 ),
@@ -669,7 +658,7 @@ class _AddProductScreenState extends State<AddProductScreen>
               borderRadius: BorderRadius.circular(20),
               boxShadow: [
                 BoxShadow(
-                  color: Colors.black.withOpacity(0.05),
+                  color: Colors.black.withValues(alpha: 0.05),
                   blurRadius: 20,
                   offset: const Offset(0, 10),
                 ),
@@ -733,7 +722,7 @@ class _AddProductScreenState extends State<AddProductScreen>
               borderRadius: BorderRadius.circular(20),
               boxShadow: [
                 BoxShadow(
-                  color: Colors.black.withOpacity(0.05),
+                  color: Colors.black.withValues(alpha: 0.05),
                   blurRadius: 20,
                   offset: const Offset(0, 10),
                 ),
@@ -770,7 +759,7 @@ class _AddProductScreenState extends State<AddProductScreen>
         Container(
           padding: const EdgeInsets.all(12),
           decoration: BoxDecoration(
-            color: color.withOpacity(0.1),
+            color: color.withValues(alpha: 0.1),
             borderRadius: BorderRadius.circular(12),
           ),
           child: Icon(icon, color: color, size: 28),
@@ -860,12 +849,12 @@ class _AddProductScreenState extends State<AddProductScreen>
         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
         decoration: BoxDecoration(
           gradient: isSelected
-              ? LinearGradient(colors: [category['color'] as Color, (category['color'] as Color).withOpacity(0.7)])
+              ? LinearGradient(colors: [category['color'] as Color, (category['color'] as Color).withValues(alpha: 0.7)])
               : null,
           color: isSelected ? null : Colors.grey[100],
           borderRadius: BorderRadius.circular(30),
           boxShadow: isSelected
-              ? [BoxShadow(color: (category['color'] as Color).withOpacity(0.3), blurRadius: 8, offset: const Offset(0, 4))]
+              ? [BoxShadow(color: (category['color'] as Color).withValues(alpha: 0.3), blurRadius: 8, offset: const Offset(0, 4))]
               : null,
         ),
         child: Row(
@@ -925,7 +914,7 @@ class _AddProductScreenState extends State<AddProductScreen>
         Container(
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
-            color: color.withOpacity(0.1),
+            color: color.withValues(alpha: 0.1),
             borderRadius: BorderRadius.circular(16),
           ),
           child: Column(
@@ -973,7 +962,7 @@ class _AddProductScreenState extends State<AddProductScreen>
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
         color: Colors.white,
-        boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.05), blurRadius: 10, offset: const Offset(0, -4))],
+        boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.05), blurRadius: 10, offset: const Offset(0, -4))],
       ),
       child: SafeArea(
         child: Row(

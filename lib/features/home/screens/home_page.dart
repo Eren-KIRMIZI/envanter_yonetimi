@@ -6,6 +6,7 @@ import '../../../shared/providers/auth_provider.dart';
 import '../../../shared/models/user_model.dart';
 import '../../../shared/models/product_model.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/constants/app_constants.dart';
 import '../../../features/auth/screens/login_screen.dart';
 import '../services/public_service.dart';
 import '../../../features/products/providers/product_provider.dart';
@@ -29,16 +30,7 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
   int _totalBusinesses = 0;
   bool _isLoading = true;
 
-  final List<Map<String, dynamic>> _categories = [
-    {'name': 'Nalburiye', 'icon': Icons.hardware, 'color': const Color(0xFF8B5CF6), 'gradient': [Color(0xFF8B5CF6), Color(0xFF7C3AED)]},
-    {'name': 'Boya', 'icon': Icons.format_paint, 'color': const Color(0xFFEC4899), 'gradient': [Color(0xFFEC4899), Color(0xFFDB2777)]},
-    {'name': 'Elektrik', 'icon': Icons.electrical_services, 'color': const Color(0xFFF59E0B), 'gradient': [Color(0xFFF59E0B), Color(0xFFD97706)]},
-    {'name': 'Tesisat', 'icon': Icons.plumbing, 'color': const Color(0xFF3B82F6), 'gradient': [Color(0xFF3B82F6), Color(0xFF2563EB)]},
-    {'name': 'Hırdavat', 'icon': Icons.build, 'color': const Color(0xFF10B981), 'gradient': [Color(0xFF10B981), Color(0xFF059669)]},
-    {'name': 'Bahçe', 'icon': Icons.yard, 'color': const Color(0xFF22C55E), 'gradient': [Color(0xFF22C55E), Color(0xFF16A34A)]},
-    {'name': 'İnşaat', 'icon': Icons.construction, 'color': const Color(0xFFEF4444), 'gradient': [Color(0xFFEF4444), Color(0xFFDC2626)]},
-    {'name': 'Otomotiv', 'icon': Icons.directions_car, 'color': const Color(0xFF0EA5E9), 'gradient': [Color(0xFF0EA5E9), Color(0xFF0284C7)]},
-  ];
+  final List<Map<String, dynamic>> _categories = AppConstants.categoryStyles;
 
   @override
   void initState() {
@@ -156,7 +148,7 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
           color: AppTheme.primaryColor,
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withOpacity(0.1),
+              color: Colors.black.withValues(alpha: 0.1),
               blurRadius: 4,
               offset: const Offset(0, -2),
             ),
@@ -229,13 +221,13 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
           end: Alignment.bottomRight,
           colors: [
             AppTheme.primaryColor,
-            AppTheme.primaryColor.withOpacity(0.8),
+            AppTheme.primaryColor.withValues(alpha: 0.8),
           ],
         ),
         borderRadius: BorderRadius.circular(20),
         boxShadow: [
           BoxShadow(
-            color: AppTheme.primaryColor.withOpacity(0.3),
+            color: AppTheme.primaryColor.withValues(alpha: 0.3),
             blurRadius: 15,
             offset: const Offset(0, 5),
           ),
@@ -253,7 +245,7 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
           Container(
             width: 1,
             height: 50,
-            color: Colors.white.withOpacity(0.3),
+            color: Colors.white.withValues(alpha: 0.3),
           ),
           _buildStatCard(
             icon: Icons.business,
@@ -288,7 +280,7 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
         Text(
           label,
           style: TextStyle(
-            color: color.withOpacity(0.9),
+            color: color.withValues(alpha: 0.9),
             fontSize: 12,
             fontWeight: FontWeight.w500,
           ),
@@ -360,7 +352,7 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
           borderRadius: BorderRadius.circular(16),
           boxShadow: [
             BoxShadow(
-              color: (category['color'] as Color).withOpacity(0.3),
+              color: (category['color'] as Color).withValues(alpha: 0.3),
               blurRadius: 8,
               offset: const Offset(0, 4),
             ),
@@ -372,7 +364,7 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
             Container(
               padding: EdgeInsets.all(isWeb ? 10 : 12),
               decoration: BoxDecoration(
-                color: Colors.white.withOpacity(0.2),
+                color: Colors.white.withValues(alpha: 0.2),
                 shape: BoxShape.circle,
               ),
               child: Icon(
@@ -677,7 +669,7 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
                             vertical: 2,
                           ),
                           decoration: BoxDecoration(
-                            color: AppTheme.primaryColor.withOpacity(0.1),
+                            color: AppTheme.primaryColor.withValues(alpha: 0.1),
                             borderRadius: BorderRadius.circular(8),
                           ),
                           child: Text(
@@ -777,7 +769,7 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
                 end: Alignment.bottomRight,
                 colors: [
                   Colors.white,
-                  AppTheme.primaryColor.withOpacity(0.05),
+                  AppTheme.primaryColor.withValues(alpha: 0.05),
                 ],
               ),
             ),
@@ -792,13 +784,13 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
                       end: Alignment.bottomRight,
                       colors: [
                         AppTheme.primaryColor,
-                        AppTheme.primaryColor.withOpacity(0.7),
+                        AppTheme.primaryColor.withValues(alpha: 0.7),
                       ],
                     ),
                     borderRadius: BorderRadius.circular(16),
                     boxShadow: [
                       BoxShadow(
-                        color: AppTheme.primaryColor.withOpacity(0.3),
+                        color: AppTheme.primaryColor.withValues(alpha: 0.3),
                         blurRadius: 8,
                         offset: const Offset(0, 4),
                       ),
