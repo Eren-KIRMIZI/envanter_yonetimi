@@ -13,6 +13,7 @@ const publicRoutes = require('./routes/public');
 const uploadRoutes = require('./routes/upload');
 const favoriteRoutes = require('./routes/favorites');
 const dashboardRoutes = require('./routes/dashboard');
+const { runMigrations } = require('../migrate');
 
 const app = express();
 const PORT = Number(process.env.PORT) || 3000;
@@ -49,7 +50,20 @@ app.use((err, req, res, next) => {
   res.status(500).json({ error: err.message || 'Beklenmeyen bir hata oluştu' });
 });
 
-app.listen(PORT, () => {
-  console.log(`Stokya API ${PORT} portunda çalışıyor`);
-  console.log(`PostgreSQL bağlantısı: ${process.env.PGHOST || 'localhost'}:${process.env.PGPORT || 5432}/${process.env.PGDATABASE || 'stokya'}`);
-});
+// Migration'lari sunucu baslamadan once uygula (SKIP_MIGRATIONS=true ile atlanabilir).
+async function start() {
+  if (process.env.SKIP_MIGRATIONS !== 'true') {
+    try {
+      await runMigrations();
+    } catch (e) {
+      console.error('Migration hatasi, sunucu baslatilamadi:', e.message);
+      process.exit(1);
+    }
+  }
+  app.listen(PORT, () => {
+    console.log(`Stokya API ${PORT} portunda çalışıyor`);
+    console.log(`PostgreSQL bağlantısı: ${process.env.PGHOST || 'localhost'}:${process.env.PGPORT || 5432}/${process.env.PGDATABASE || 'stokya'}`);
+  });
+}
+
+start();

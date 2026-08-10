@@ -6,6 +6,8 @@
   "scripts": {
     "start": "node src/index.js",
     "dev": "node --watch src/index.js",
+    "migrate": "node migrate.js",
+    "migrate:dry": "node migrate.js --dry-run",
     "initdb": "psql -U postgres -h localhost -d stokya -f schema.sql"
   },
   "dependencies": {
