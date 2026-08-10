@@ -881,18 +881,21 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                   'Haftalık',
                   _salesStats!['weekly']!['quantity']?.toStringAsFixed(0) ?? '0',
                   _salesStats!['weekly']!['amount']?.toStringAsFixed(0) ?? '0',
+                  _salesStats!['weekly']!['profit']?.toStringAsFixed(0) ?? '0',
                   const Color(0xFF10B981),
                 ),
                 _buildStatItem(
                   'Aylık',
                   _salesStats!['monthly']!['quantity']?.toStringAsFixed(0) ?? '0',
                   _salesStats!['monthly']!['amount']?.toStringAsFixed(0) ?? '0',
+                  _salesStats!['monthly']!['profit']?.toStringAsFixed(0) ?? '0',
                   const Color(0xFF3B82F6),
                 ),
                 _buildStatItem(
                   'Yıllık',
                   _salesStats!['yearly']!['quantity']?.toStringAsFixed(0) ?? '0',
                   _salesStats!['yearly']!['amount']?.toStringAsFixed(0) ?? '0',
+                  _salesStats!['yearly']!['profit']?.toStringAsFixed(0) ?? '0',
                   const Color(0xFF8B5CF6),
                 ),
               ],
@@ -902,7 +905,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
     );
   }
 
-  Widget _buildStatItem(String label, String quantity, String amount, Color color) {
+  Widget _buildStatItem(String label, String quantity, String amount, String profit, Color color) {
     return Expanded(
       child: Container(
         margin: const EdgeInsets.symmetric(horizontal: 4),
@@ -940,6 +943,14 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
             const SizedBox(height: 4),
             Text(
               '₺$amount',
+              style: TextStyle(
+                color: color,
+                fontWeight: FontWeight.w500,
+                fontSize: 12,
+              ),
+            ),
+            Text(
+              'Kâr: ₺$profit',
               style: TextStyle(
                 color: color,
                 fontWeight: FontWeight.w500,

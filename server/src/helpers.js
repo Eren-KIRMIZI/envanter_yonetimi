@@ -69,6 +69,7 @@ function mapSale(row) {
     createdBy: row.created_by != null ? String(row.created_by) : '',
     creditId: row.credit_id != null ? String(row.credit_id) : null,
     saleType: row.sale_type,
+    purchasePrice: row.purchase_price || 0,
     status: row.status || 'completed',
     refundedAt: iso(row.refunded_at),
     refundReason: row.refund_reason || null,

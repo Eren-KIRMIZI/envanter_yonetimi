@@ -9,6 +9,7 @@ class SalesModel {
   final String createdBy;
   final String? creditId; // Veresiyeden gelen satış için
   final String saleType; // 'cash', 'credit', 'card'
+  final double purchasePrice; // Satış anındaki alış fiyatı (kâr hesabı)
   final String status; // 'completed', 'refunded'
   final DateTime? refundedAt;
   final String? refundReason;
@@ -24,6 +25,7 @@ class SalesModel {
     required this.createdBy,
     this.creditId,
     this.saleType = 'cash',
+    this.purchasePrice = 0,
     this.status = 'completed',
     this.refundedAt,
     this.refundReason,
@@ -43,6 +45,7 @@ class SalesModel {
       createdBy: (json['createdBy'] ?? '').toString(),
       creditId: json['creditId']?.toString(),
       saleType: json['saleType'] ?? 'cash',
+      purchasePrice: (json['purchasePrice'] ?? 0.0).toDouble(),
       status: json['status'] ?? 'completed',
       refundedAt: json['refundedAt'] != null
           ? DateTime.tryParse(json['refundedAt'].toString())
@@ -62,6 +65,7 @@ class SalesModel {
       'createdBy': createdBy,
       'creditId': creditId,
       'saleType': saleType,
+      'purchasePrice': purchasePrice,
       'status': status,
       'refundedAt': refundedAt?.toIso8601String(),
       'refundReason': refundReason,

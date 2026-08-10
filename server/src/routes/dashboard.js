@@ -12,27 +12,30 @@ router.get('/summary', requireAuth, async (req, res) => {
         pool.query(
           `SELECT COALESCE(SUM(s.total_price),0)::float AS amount,
                   COUNT(*)::int AS count,
-                  COALESCE(SUM(s.total_price - COALESCE(s.quantity * p.purchase_price, 0)),0)::float AS profit
+                  COALESCE(SUM(s.total_price - COALESCE(s.purchase_price, p.purchase_price, 0) * s.quantity),0)::float AS profit
            FROM sales s
            LEFT JOIN products p ON s.product_id = p.id
-           WHERE s.sale_date >= date_trunc('day', now())`
+           WHERE s.sale_date >= date_trunc('day', now())
+             AND s.status != 'refunded'`
         ),
         pool.query(
           `SELECT COALESCE(SUM(s.total_price),0)::float AS amount,
                   COUNT(*)::int AS count,
-                  COALESCE(SUM(s.total_price - COALESCE(s.quantity * p.purchase_price, 0)),0)::float AS profit
+                  COALESCE(SUM(s.total_price - COALESCE(s.purchase_price, p.purchase_price, 0) * s.quantity),0)::float AS profit
            FROM sales s
            LEFT JOIN products p ON s.product_id = p.id
-           WHERE s.sale_date >= date_trunc('month', now())`
+           WHERE s.sale_date >= date_trunc('month', now())
+             AND s.status != 'refunded'`
         ),
         pool.query(
           `SELECT COALESCE(SUM(s.total_price),0)::float AS amount,
                   COUNT(*)::int AS count,
-                  COALESCE(SUM(s.total_price - COALESCE(s.quantity * p.purchase_price, 0)),0)::float AS profit
+                  COALESCE(SUM(s.total_price - COALESCE(s.purchase_price, p.purchase_price, 0) * s.quantity),0)::float AS profit
            FROM sales s
            LEFT JOIN products p ON s.product_id = p.id
            WHERE s.sale_date >= date_trunc('month', now()) - interval '1 month'
-             AND s.sale_date < date_trunc('month', now())`
+             AND s.sale_date < date_trunc('month', now())
+             AND s.status != 'refunded'`
         ),
         pool.query(
           `SELECT COALESCE(SUM(stock * purchase_price),0)::float AS value
@@ -55,18 +58,20 @@ router.get('/summary', requireAuth, async (req, res) => {
            FROM sales
            WHERE product_id IS NOT NULL
              AND sale_date >= date_trunc('day', now()) - interval '30 days'
+             AND status != 'refunded'
            GROUP BY product_id, product_name
            ORDER BY quantity DESC
            LIMIT 5`
         ),
         pool.query(
           `SELECT s.product_id::text, s.product_name,
-                  SUM(s.total_price - COALESCE(s.quantity * p.purchase_price, 0))::float AS profit,
+                  SUM(s.total_price - COALESCE(s.purchase_price, p.purchase_price, 0) * s.quantity)::float AS profit,
                   SUM(s.quantity)::float AS quantity
            FROM sales s
            LEFT JOIN products p ON s.product_id = p.id
            WHERE s.product_id IS NOT NULL
              AND s.sale_date >= date_trunc('day', now()) - interval '30 days'
+             AND s.status != 'refunded'
            GROUP BY s.product_id, s.product_name
            ORDER BY profit DESC
            LIMIT 5`

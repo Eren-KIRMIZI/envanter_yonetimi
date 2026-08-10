@@ -33,12 +33,13 @@ router.get('/recent', requireAuth, async (req, res) => {
   }
 });
 
-// Bugünkü satışlar
+// Bugünkü satışlar (iade edilenler hariç)
 router.get('/today', requireAuth, async (req, res) => {
   try {
     const result = await pool.query(
       `SELECT * FROM sales
        WHERE sale_date >= date_trunc('day', now())
+         AND status != 'refunded'
        ORDER BY sale_date DESC, id DESC`
     );
     res.json(result.rows.map(mapSale));
@@ -55,9 +56,11 @@ router.get('/daily', requireAuth, async (req, res) => {
     const result = await pool.query(
       `SELECT to_char(sale_date AT TIME ZONE 'UTC', 'YYYY-MM-DD') AS day,
               COALESCE(SUM(total_price), 0) AS total,
+              COALESCE(SUM((unit_price - COALESCE(purchase_price, 0)) * quantity), 0) AS profit,
               COUNT(*) AS count
        FROM sales
        WHERE sale_date >= date_trunc('day', now()) - ($1 || ' days')::interval
+         AND status != 'refunded'
        GROUP BY day
        ORDER BY day ASC`,
       [days - 1]
@@ -79,10 +82,12 @@ router.get('/top', requireAuth, async (req, res) => {
               product_name,
               SUM(quantity)::float AS quantity,
               SUM(total_price)::float AS total,
+              SUM((unit_price - COALESCE(purchase_price, 0)) * quantity)::float AS profit,
               COUNT(*)::int AS count
        FROM sales
        WHERE product_id IS NOT NULL
          AND sale_date >= date_trunc('day', now()) - ($1 || ' days')::interval
+         AND status != 'refunded'
        GROUP BY product_id, product_name
        ORDER BY quantity DESC
        LIMIT $2`,
@@ -121,25 +126,27 @@ router.get('/product/:productId/stats', requireAuth, async (req, res) => {
     const summarize = (rows) => {
       let quantity = 0;
       let amount = 0;
+      let profit = 0;
       for (const r of rows) {
         quantity += r.quantity;
         amount += r.total_price;
+        profit += (r.unit_price - (r.purchase_price || 0)) * r.quantity;
       }
-      return { count: rows.length, quantity, amount };
+      return { count: rows.length, quantity, amount, profit };
     };
 
     const [weekly, monthly, yearly] = await Promise.all([
       pool.query(
-        'SELECT quantity, total_price FROM sales WHERE product_id=$1 AND sale_date >= $2',
-        [pid, weekAgo]
+        'SELECT quantity, total_price, unit_price, purchase_price FROM sales WHERE product_id=$1 AND sale_date >= $2 AND status != $3',
+        [pid, weekAgo, 'refunded']
       ),
       pool.query(
-        'SELECT quantity, total_price FROM sales WHERE product_id=$1 AND sale_date >= $2',
-        [pid, monthAgo]
+        'SELECT quantity, total_price, unit_price, purchase_price FROM sales WHERE product_id=$1 AND sale_date >= $2 AND status != $3',
+        [pid, monthAgo, 'refunded']
       ),
       pool.query(
-        'SELECT quantity, total_price FROM sales WHERE product_id=$1 AND sale_date >= $2',
-        [pid, yearAgo]
+        'SELECT quantity, total_price, unit_price, purchase_price FROM sales WHERE product_id=$1 AND sale_date >= $2 AND status != $3',
+        [pid, yearAgo, 'refunded']
       ),
     ]);
 
@@ -170,10 +177,11 @@ router.post('/', requireAuth, async (req, res) => {
 
     const totalPrice = (quantity || 0) * (unitPrice || 0);
     let finalProductId = null;
+    let purchasePrice = 0;
 
     if (productId) {
       const prod = await client.query(
-        'SELECT id, stock FROM products WHERE id=$1 AND is_active=true',
+        'SELECT id, stock, purchase_price FROM products WHERE id=$1 AND is_active=true FOR UPDATE',
         [Number(productId)]
       );
       if (prod.rowCount === 0) {
@@ -181,6 +189,7 @@ router.post('/', requireAuth, async (req, res) => {
         return res.status(404).json({ error: 'Ürün bulunamadı' });
       }
       finalProductId = prod.rows[0].id;
+      purchasePrice = Number(prod.rows[0].purchase_price || 0);
       const currentStock = Number(prod.rows[0].stock || 0);
       if (quantity > currentStock) {
         await client.query('ROLLBACK');
@@ -192,11 +201,17 @@ router.post('/', requireAuth, async (req, res) => {
         [newStock, finalProductId]
       );
       await client.query(
-        `UPDATE inventory SET current_stock=$1, last_updated=now(), last_updated_by=$2,
-         movements = movements || $3::jsonb
-         WHERE product_id=$4`,
+        `INSERT INTO inventory (product_id, current_stock, minimum_stock, maximum_stock, location, last_updated, last_updated_by, movements)
+         VALUES ($1,$2,(SELECT min_stock FROM products WHERE id=$1),$3,'Ana Depo',now(),$4,$5::jsonb)
+         ON CONFLICT (product_id) DO UPDATE SET
+           current_stock = EXCLUDED.current_stock,
+           last_updated = now(),
+           last_updated_by = EXCLUDED.last_updated_by,
+           movements = inventory.movements || EXCLUDED.movements`,
         [
+          finalProductId,
           newStock,
+          newStock * 10,
           req.user.id,
           JSON.stringify([
             {
@@ -206,14 +221,13 @@ router.post('/', requireAuth, async (req, res) => {
               reason: productName || '',
             },
           ]),
-          finalProductId,
         ]
       );
     }
 
     const result = await client.query(
-      `INSERT INTO sales (product_id, product_name, quantity, unit_price, total_price, sale_date, created_by, credit_id, sale_type)
-       VALUES ($1,$2,$3,$4,$5,now(),$6,$7,$8)
+      `INSERT INTO sales (product_id, product_name, quantity, unit_price, total_price, purchase_price, sale_date, created_by, credit_id, sale_type)
+       VALUES ($1,$2,$3,$4,$5,$9,now(),$6,$7,$8)
        RETURNING *`,
       [
         finalProductId,
@@ -224,6 +238,7 @@ router.post('/', requireAuth, async (req, res) => {
         req.user.id,
         creditId ? Number(creditId) : null,
         saleType,
+        purchasePrice,
       ]
     );
 

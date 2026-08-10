@@ -75,6 +75,7 @@ class SalesProvider with ChangeNotifier {
           'count': m['count'] ?? 0,
           'quantity': (m['quantity'] ?? 0.0).toDouble(),
           'amount': (m['amount'] ?? 0.0).toDouble(),
+          'profit': (m['profit'] ?? 0.0).toDouble(),
         };
     return {
       'weekly': summarize(data['weekly']),
@@ -163,6 +164,7 @@ class SalesProvider with ChangeNotifier {
           createdBy: _sales[index].createdBy,
           creditId: _sales[index].creditId,
           saleType: _sales[index].saleType,
+          purchasePrice: _sales[index].purchasePrice,
           status: 'refunded',
           refundedAt: DateTime.now(),
           refundReason: reason,

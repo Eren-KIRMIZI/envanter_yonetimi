@@ -65,6 +65,7 @@ CREATE TABLE sales (
   created_by   INTEGER REFERENCES users(id),
   credit_id    INTEGER,
   sale_type    TEXT NOT NULL DEFAULT 'cash', -- 'cash' | 'credit' | 'card'
+  purchase_price DOUBLE PRECISION NOT NULL DEFAULT 0, -- satış anındaki alış fiyatı (kâr hesabı)
   status       TEXT NOT NULL DEFAULT 'completed', -- 'completed' | 'refunded'
   refunded_at  TIMESTAMPTZ,
   refund_reason TEXT
