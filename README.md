@@ -2,7 +2,7 @@
 
 İşletmeler için stok, satış, veresiye, not ve randevu yönetimi sağlayan tam yığın bir uygulama. Her işletme kendi verisiyle izole çalışır; vitrin (ürün kataloğu ve işletme sayfaları) herkese açıktır.
 
-**Mimari:** Flutter (istemci) + Node.js / Express (REST API) + PostgreSQL (veri tabanı)
+**Mimari:** Flutter (istemci) + Node.js / Express (REST API) + PostgreSQL (kaynak veri tabanı) + Redis / Memurai (okuma yolu cache)
 
 **Platformlar:** Android · Web · Windows
 
@@ -49,6 +49,7 @@ Stokya markası uygulama ikonuna, splash ekranına ve tema geneline işlenmişti
 | Bildirimler | flutter_local_notifications, timezone |
 | API | Node.js, Express 4 |
 | Veri tabanı | PostgreSQL (pg) + migration sistemi |
+| Cache | Redis / Memurai (okuma yolu cache-aside, fail-open) |
 | Kimlik doğrulama | JWT (jsonwebtoken), bcryptjs |
 | Dosya yükleme | Multer (yerel disk) |
 
@@ -84,6 +85,8 @@ stokya/
 │   ├── src/
 │   │   ├── index.js          # uygulama girişi (port 3000); migration'ları otomatik uygular
 │   │   ├── db.js             # PostgreSQL bağlantı havuzu
+│   │   ├── cache.js          # Redis/Memurai cache katmanı (fail-open; yalnızca okuma yolu)
+│   │   ├── pagination.js     # ?page=&limit= yardımcısı (geriye uyumlu dizi/zarf)
 │   │   ├── helpers.js        # satır → JSON dönüşümleri
 │   │   ├── middleware/auth.js# JWT doğrulama + token imzalama
 │   │   ├── routes/           # auth, products, sales, credits, notes, appointments,
@@ -108,6 +111,7 @@ stokya/
 - [Flutter SDK](https://flutter.dev) (3.x)
 - [Node.js](https://nodejs.org) (18+)
 - [PostgreSQL](https://www.postgresql.org) (14+)
+- [Redis](https://redis.io) veya Windows'ta [Memurai](https://www.memurai.com) — cache için; kurulu değilse uygulama cache'siz, yine de çalışır
 
 ### 1. Veri tabanı
 
@@ -147,6 +151,8 @@ npm run initdb           # YIKICI: şemayı sıfırdan kurar (schema.sql — ver
 | `PORT` | `3000` | API portu |
 | `NODE_ENV` | *(boş)* | `production` olursa `JWT_SECRET` zorunlu |
 | `SKIP_MIGRATIONS` | *(boş)* | `true` ise açılışta migration çalışmaz |
+| `REDIS_URL` | `redis://localhost:6379` | Redis / Memurai adresi (cache) |
+| `CACHE_ENABLED` | `true` | `false` ise cache katmanı tamamen kapanır (fail-open) |
 
 > `JWT_SECRET` tanımlı değilse geliştirme varsayılanı (`stokya-dev-secret`) kullanılır; `NODE_ENV=production` iken tanımsızsa sunucu başlamaz.
 
@@ -185,6 +191,8 @@ flutter run --dart-define=API_URL=http://localhost:3000/api
 
 Tüm korumalı uçlar `Authorization: Bearer <token>` başlığı ister.
 Hata biçimi: `{"error": {"code": "...", "message": "..."}}`.
+
+**Sayfalama:** Liste uçları (`/api/products`, `/api/sales`, `/api/credits`, `/api/notes`, `/api/appointments` ve `/api/products/:id/movements`) isteğe bağlı `?page=1&limit=50` parametrelerini destekler. Parametre verilirse `{ items, total, page, limit, hasMore }` zarfı döner; verilmezse eski davranışla düz dizi döner (geriye uyumlu).
 
 ### Kimlik (`/api/auth`)
 | Yöntem | Yol | Açıklama |
@@ -265,6 +273,18 @@ Hata biçimi: `{"error": {"code": "...", "message": "..."}}`.
 | Yöntem | Yol | Açıklama |
 |---|---|---|
 | GET | `/api/health` | Sağlık kontrolü |
+
+---
+
+## ⚡ Performans
+
+- **Vitrin cache (Redis / Memurai):** herkese açık uçlar (`/api/public/products`, `/api/public/businesses`, `/api/public/businesses/:id`, `/api/public/businesses/:id/products`) **60 sn** cache-aside ile sunulur. Aynı veri yüzlerce kullanıcıya tek DB sorgusuyla ulaşır; ilk istek PostgreSQL'den gelir, sonrakiler **HIT**.
+- **Dashboard cache:** `/api/dashboard/summary` işletme başına **30 sn** cache'lenir (`dash:summary:{businessId}`) — 9 sorgunun her açılışta tekrar hesaplanması önlenir.
+- **Fail-open:** Redis/Memurai kapalıysa cache katmanı sessizce no-op olur; uygulama cache'siz, kaynak veriden çalışmaya devam eder (`CACHE_ENABLED=false` ile de kapatılabilir).
+- **Yazma yolu PostgreSQL'de kalır:** satış, stok, veresiye, iade ve tahsilatlar **yalnızca** PostgreSQL transaction'larında çalışır (`FOR UPDATE` stok kilidi, atomik stok düşürme + hareket kaydı). Redis yalnızca cache'dir ve bu yazmaların ardından vitrin + dashboard cache'i temizlenir (stale veri engellenir).
+- **Veri tabanı index'leri:** `003_perf_indexes.sql` ile liste/sıralama desenlerine uygun bileşik index'ler (`created_by` + tarih/stok/name) ve `pg_trgm` GIN index'leri (ürün ad/marka/barkod/SKU `ILIKE '%...%'` aramaları) eklendi.
+- **N+1 düzeltmeleri:** kritik stok (ürün başına alt sorgu) ve işletme dizini (ürün sayısı + kategoriler) artık tek `GROUP BY` aggregate ile hesaplanır.
+- **Sayfalama:** koleksiyon listelerinde `?page=&limit=` (bkz. API Uçları) — 10.000+ ürün/satış senaryoları için istemciye kademeli yükleme imkânı.
 
 ---
 
