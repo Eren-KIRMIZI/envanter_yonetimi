@@ -54,7 +54,7 @@ class _ProductsScreenState extends State<ProductsScreen>
   Future<void> _loadDefaultView() async {
     try {
       final prefs = await SharedPreferences.getInstance();
-      final view = prefs.getString('products_default_view');
+      final view = prefs.getString(AppConstants.productsDefaultViewKey);
       if (mounted && view != null) {
         setState(() => _isGridView = view != 'list');
       }

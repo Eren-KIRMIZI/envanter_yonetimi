@@ -1,4 +1,6 @@
 import 'package:connectivity_plus/connectivity_plus.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import '../../core/constants/app_constants.dart';
 import '../../core/providers/base_provider.dart';
 import '../../core/services/offline_queue_service.dart';
 
@@ -48,6 +50,16 @@ class AppProvider extends BaseProvider {
     });
   }
 
+  // Ayarlardaki "Offline Senkronizasyon" tercihi; kapalıysa kuyruk oynatılmaz.
+  Future<bool> _isOfflineSyncEnabled() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      return prefs.getBool(AppConstants.offlineSyncKey) ?? true;
+    } catch (_) {
+      return true;
+    }
+  }
+
   // Uygulama açılışında çevrimiçiyse bekleyen offline işlemleri senkronize et
   Future<void> _initialSync() async {
     try {
@@ -55,6 +67,7 @@ class AppProvider extends BaseProvider {
       final online =
           results.isNotEmpty && results.first != ConnectivityResult.none;
       if (!online) return;
+      if (!await _isOfflineSyncEnabled()) return;
       _pendingSyncCount = await OfflineQueueService.pendingCount();
       if (_pendingSyncCount == 0) return;
       _statusMessage =
@@ -68,6 +81,11 @@ class AppProvider extends BaseProvider {
 
   // Offline verileri gerçek kuyruktan senkronize et
   Future<void> _syncOfflineData() async {
+    if (!await _isOfflineSyncEnabled()) {
+      _statusMessage = null;
+      notifyListeners();
+      return;
+    }
     final result = await guard(
       () async {
         await OfflineQueueService.flush();
@@ -96,4 +114,7 @@ class AppProvider extends BaseProvider {
     _statusMessage = null;
     notifyListeners();
   }
+
+  // Manuel senkronizasyon (ör. ayarlardan "Offline Senkronizasyon" açılınca)
+  Future<void> syncNow() => _syncOfflineData();
 }

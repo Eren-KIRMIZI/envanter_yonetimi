@@ -50,6 +50,8 @@ class AppConstants {
   static const String languageKey = 'language_code';
   static const String userRoleKey = 'user_role';
   static const String offlineModeKey = 'offline_mode';
+  static const String offlineSyncKey = 'offline_sync';
+  static const String productsDefaultViewKey = 'products_default_view';
 
   // Performance
   static const int maxProductsPerPage = 50;

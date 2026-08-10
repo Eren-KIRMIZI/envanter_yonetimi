@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../../shared/providers/auth_provider.dart';
+import '../../../shared/providers/app_provider.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../../features/notes/providers/notes_provider.dart';
@@ -14,8 +15,6 @@ class SettingsScreen extends StatefulWidget {
 }
 
 class _SettingsScreenState extends State<SettingsScreen> {
-  bool _lowStockNotifications = true;
-  bool _paymentReminders = true;
   bool _offlineSync = true;
   bool _isGridViewDefault = true;
 
@@ -29,11 +28,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
     try {
       final prefs = await SharedPreferences.getInstance();
       setState(() {
-        _lowStockNotifications =
-            prefs.getBool('low_stock_notifications') ?? true;
-        _paymentReminders = prefs.getBool('payment_reminders') ?? true;
-        _offlineSync = prefs.getBool('offline_sync') ?? true;
-        _isGridViewDefault = prefs.getString('products_default_view') != 'list';
+        _offlineSync = prefs.getBool(AppConstants.offlineSyncKey) ?? true;
+        _isGridViewDefault =
+            prefs.getString(AppConstants.productsDefaultViewKey) != 'list';
       });
     } catch (e) {
       // Silent fail
@@ -82,7 +79,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     if (selected != null && mounted) {
       setState(() => _isGridViewDefault = selected == 'grid');
       final prefs = await SharedPreferences.getInstance();
-      await prefs.setString('products_default_view', selected);
+      await prefs.setString(AppConstants.productsDefaultViewKey, selected);
     }
   }
 
@@ -108,11 +105,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   _buildSwitchTile(
                     icon: Icons.cloud_sync,
                     title: 'Offline Senkronizasyon',
-                    subtitle: 'Verileri otomatik senkronize et',
+                    subtitle:
+                        'Kapalıyken çevrimdışı işlemler otomatik gönderilmez',
                     value: _offlineSync,
                     onChanged: (value) {
                       setState(() => _offlineSync = value);
-                      _saveSetting('offline_sync', value);
+                      _saveSetting(AppConstants.offlineSyncKey, value);
+                      if (value) {
+                        // Tekrar açılınca bekleyen kuyruğu hemen oynat
+                        context.read<AppProvider>().syncNow();
+                      }
                     },
                   ),
                   _buildSettingsTile(
@@ -120,26 +122,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     title: 'Barkod Ayarları',
                     subtitle: 'Tarayıcı konfigürasyonu',
                     onTap: () => _showBarcodeSettings(context),
-                  ),
-                ],
-              ),
-
-              const SizedBox(height: 24),
-
-              // Ürün Ayarları
-              _buildSettingsSection(
-                context,
-                title: 'Ürünler',
-                children: [
-                  _buildSwitchTile(
-                    icon: Icons.inventory_2,
-                    title: 'Düşük Stok Uyarıları',
-                    subtitle: 'Stok azaldığında bildirim al',
-                    value: _lowStockNotifications,
-                    onChanged: (value) {
-                      setState(() => _lowStockNotifications = value);
-                      _saveSetting('low_stock_notifications', value);
-                    },
                   ),
                 ],
               ),
@@ -180,25 +162,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           _buildSettingsTile(
                             icon: Icons.music_note,
                             title: 'Bildirim Sesi',
-                            subtitle: notesProvider.selectedSound == 'default'
-                                ? 'Varsayılan ses'
-                                : notesProvider.selectedSound,
+                            subtitle:
+                                notesProvider.selectedSound == 'default'
+                                    ? 'Varsayılan ses'
+                                    : notesProvider.selectedSound,
                             onTap: () =>
                                 _showSoundPicker(context, notesProvider),
                           ),
                         ],
                       );
-                    },
-                  ),
-                  const Divider(height: 1),
-                  _buildSwitchTile(
-                    icon: Icons.payment,
-                    title: 'Ödeme Hatırlatmaları',
-                    subtitle: 'Veresiye vade tarihleri için hatırlatma',
-                    value: _paymentReminders,
-                    onChanged: (value) {
-                      setState(() => _paymentReminders = value);
-                      _saveSetting('payment_reminders', value);
                     },
                   ),
                 ],
