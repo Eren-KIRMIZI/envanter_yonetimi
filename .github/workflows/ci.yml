@@ -114,7 +114,7 @@ jobs:
           channel: stable
           cache: true
 
-      - uses: android-actions/setup-android@v3
+      - uses: android-actions/setup-android@v4
 
       - name: Bağımlılıkları kur
         run: flutter pub get
