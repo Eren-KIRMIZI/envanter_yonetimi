@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../shared/widgets/app_widgets.dart';
 
 class AddPaymentDialog extends StatefulWidget {
   final double maxAmount;
@@ -44,12 +45,10 @@ class _AddPaymentDialogState extends State<AddPaymentDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      title: Row(
-        children: [
-          const Icon(Icons.payment, color: AppTheme.primaryColor),
-          const SizedBox(width: 8),
-          const Expanded(child: Text('Ödeme Al')),
-        ],
+      backgroundColor: AppTheme.surfaceContainerLowest,
+      surfaceTintColor: Colors.transparent,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(AppTheme.radiusXl),
       ),
       content: Form(
         key: _formKey,
@@ -58,43 +57,112 @@ class _AddPaymentDialogState extends State<AddPaymentDialog> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Müşteri Adı
+              // Header
+              const Row(
+                children: [
+                  _HeaderIcon(),
+                  SizedBox(width: AppTheme.sm),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Ödeme Al',
+                          style: TextStyle(
+                            fontSize: 18,
+                            fontWeight: FontWeight.w700,
+                            color: AppTheme.textPrimary,
+                          ),
+                        ),
+                        Text(
+                          'Tahsil edilecek tutarı girin',
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: AppTheme.textSecondary,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 20),
+
+              // Müşteri glass kartı
               Container(
-                padding: const EdgeInsets.all(12),
+                padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
-                  color: AppTheme.primaryColor.withValues(alpha: 0.1),
-                  borderRadius: BorderRadius.circular(8),
+                  gradient: AppTheme.gradientCta,
+                  borderRadius: BorderRadius.circular(AppTheme.radiusXl),
+                  boxShadow: const [
+                    BoxShadow(
+                      color: Color(0x66FD8B00),
+                      blurRadius: 16,
+                      offset: Offset(0, 6),
+                    ),
+                  ],
                 ),
                 child: Row(
                   children: [
-                    const Icon(Icons.person, color: AppTheme.primaryColor),
-                    const SizedBox(width: 8),
+                    Container(
+                      padding: const EdgeInsets.all(AppTheme.base),
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: 0.2),
+                        borderRadius: BorderRadius.circular(AppTheme.base),
+                      ),
+                      child: const Icon(Icons.person, color: Colors.white),
+                    ),
+                    const SizedBox(width: AppTheme.sm),
                     Expanded(
-                      child: Text(
-                        widget.customerName,
-                        style: const TextStyle(fontWeight: FontWeight.bold),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            widget.customerName,
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontWeight: FontWeight.w600,
+                              fontSize: 15,
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          const SizedBox(height: 2),
+                          const Text(
+                            'Kalan Borç',
+                            style: TextStyle(color: Colors.white70, fontSize: 12),
+                          ),
+                        ],
+                      ),
+                    ),
+                    Text(
+                      '₺${widget.maxAmount.toStringAsFixed(2)}',
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 20,
+                        fontWeight: FontWeight.w700,
                       ),
                     ),
                   ],
                 ),
               ),
-              const SizedBox(height: 16),
-
-              // Kalan Tutar
-              Text(
-                'Kalan Borç: ₺${widget.maxAmount.toStringAsFixed(2)}',
-                style: TextStyle(
-                  color: Colors.grey[600],
-                  fontSize: 14,
-                ),
-              ),
-              const SizedBox(height: 16),
+              const SizedBox(height: 20),
 
               // Ödeme Tutarı
+              const Text(
+                'Ödeme Tutarı',
+                style: TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w600,
+                  color: AppTheme.textPrimary,
+                ),
+              ),
+              const SizedBox(height: AppTheme.sm),
               TextFormField(
                 controller: _amountController,
+                style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700),
                 decoration: const InputDecoration(
-                  labelText: 'Ödeme Tutarı *',
+                  labelText: 'Tutar *',
                   prefixText: '₺ ',
                   prefixIcon: Icon(Icons.attach_money),
                 ),
@@ -120,7 +188,8 @@ class _AddPaymentDialogState extends State<AddPaymentDialog> {
 
               // Hızlı Tutar Butonları
               Wrap(
-                spacing: 8,
+                spacing: AppTheme.sm,
+                runSpacing: AppTheme.sm,
                 children: [
                   _buildQuickAmountButton(widget.maxAmount),
                   if (widget.maxAmount > 100)
@@ -129,27 +198,33 @@ class _AddPaymentDialogState extends State<AddPaymentDialog> {
                     _buildQuickAmountButton(500),
                 ],
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: 20),
 
               // Ödeme Yöntemi
               const Text(
                 'Ödeme Yöntemi',
-                style: TextStyle(fontWeight: FontWeight.w500),
+                style: TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w600,
+                  color: AppTheme.textPrimary,
+                ),
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: AppTheme.sm),
               Wrap(
-                spacing: 8,
+                spacing: AppTheme.sm,
+                runSpacing: AppTheme.sm,
                 children: _paymentMethods.map((method) {
                   final isSelected = _selectedMethod == method['value'];
                   return ChoiceChip(
                     avatar: Icon(
                       method['icon'] as IconData,
                       size: 18,
-                      color: isSelected ? Colors.white : AppTheme.primaryColor,
+                      color: isSelected
+                          ? AppTheme.onSecondaryContainer
+                          : AppTheme.secondaryContainer,
                     ),
                     label: Text(method['label'] as String),
                     selected: isSelected,
-                    selectedColor: AppTheme.primaryColor,
                     onSelected: (selected) {
                       if (selected) {
                         setState(() => _selectedMethod = method['value'] as String);
@@ -158,7 +233,7 @@ class _AddPaymentDialogState extends State<AddPaymentDialog> {
                   );
                 }).toList(),
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: 20),
 
               // Notlar
               TextFormField(
@@ -175,25 +250,59 @@ class _AddPaymentDialogState extends State<AddPaymentDialog> {
         ),
       ),
       actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(context),
-          child: const Text('İptal'),
-        ),
-        ElevatedButton.icon(
-          onPressed: _submitPayment,
-          icon: const Icon(Icons.check),
-          label: const Text('Ödemeyi Kaydet'),
+        Row(
+          children: [
+            Expanded(
+              child: TextButton(
+                onPressed: () => Navigator.pop(context),
+                child: const Text('İptal'),
+              ),
+            ),
+            const SizedBox(width: AppTheme.sm),
+            Expanded(
+              flex: 2,
+              child: GradientButton(
+                label: 'Ödemeyi Kaydet',
+                onPressed: _submitPayment,
+                icon: Icons.check_circle,
+                pill: true,
+              ),
+            ),
+          ],
         ),
       ],
     );
   }
 
   Widget _buildQuickAmountButton(double amount) {
-    return ActionChip(
-      label: Text('₺${amount.toStringAsFixed(0)}'),
-      onPressed: () {
-        _amountController.text = amount.toStringAsFixed(2);
-      },
+    final isActive = _amountController.text == amount.toStringAsFixed(2);
+    return GestureDetector(
+      onTap: () => setState(() => _amountController.text = amount.toStringAsFixed(2)),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 200),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+        decoration: BoxDecoration(
+          color: isActive
+              ? AppTheme.secondaryContainer
+              : AppTheme.surfaceContainerLow,
+          borderRadius: BorderRadius.circular(AppTheme.radiusFull),
+          border: Border.all(
+            color: isActive
+                ? AppTheme.secondaryContainer
+                : const Color(0xFFC4C6CF),
+          ),
+        ),
+        child: Text(
+          '₺${amount.toStringAsFixed(0)}',
+          style: TextStyle(
+            fontSize: 13,
+            fontWeight: FontWeight.w600,
+            color: isActive
+                ? AppTheme.onSecondaryContainer
+                : AppTheme.textPrimary,
+          ),
+        ),
+      ),
     );
   }
 
@@ -206,5 +315,25 @@ class _AddPaymentDialogState extends State<AddPaymentDialog> {
         'notes': _notesController.text.trim(),
       });
     }
+  }
+}
+
+class _HeaderIcon extends StatelessWidget {
+  const _HeaderIcon();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(AppTheme.base),
+      decoration: BoxDecoration(
+        color: AppTheme.secondaryContainer.withValues(alpha: 0.15),
+        borderRadius: BorderRadius.circular(AppTheme.base),
+      ),
+      child: const Icon(
+        Icons.payment,
+        color: AppTheme.secondaryContainer,
+        size: 22,
+      ),
+    );
   }
 }

@@ -11,6 +11,7 @@ import '../../../shared/widgets/usb_barcode_listener.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/errors/app_exception.dart';
 import '../../../core/constants/app_constants.dart';
+import '../../../shared/widgets/app_widgets.dart';
 import '../services/upload_service.dart';
 import '../providers/product_provider.dart';
 
@@ -123,7 +124,7 @@ class _AddProductScreenState extends State<AddProductScreen>
     return UsbBarcodeListener(
       onBarcodeScanned: handleUsbBarcode,
       child: Scaffold(
-        backgroundColor: const Color(0xFFF8FAFC),
+        backgroundColor: AppTheme.backgroundColor,
         appBar: _buildAppBar(),
         body: Form(
           key: _formKey,
@@ -160,58 +161,55 @@ class _AddProductScreenState extends State<AddProductScreen>
 
   PreferredSizeWidget _buildAppBar() {
     return AppBar(
-      backgroundColor: _currentColor,
-      foregroundColor: Colors.white,
-      title: Text(_pageNames[_currentPage]),
+      backgroundColor: AppTheme.backgroundColor,
+      foregroundColor: AppTheme.textPrimary,
+      surfaceTintColor: Colors.transparent,
       elevation: 0,
-      flexibleSpace: Container(
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            colors: [_currentColor, _currentColor.withValues(alpha: 0.7)],
+      title: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text(
+            'Yeni Ürün Ekle',
+            style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
           ),
-        ),
-      ),
-      actions: [
-        Center(
-          child: Padding(
-            padding: const EdgeInsets.only(right: 16),
-            child: Text(
-              'Adım ${_currentPage + 1}/$_totalPages',
-              style: const TextStyle(fontSize: 14),
+          Text(
+            '${_pageNames[_currentPage]} (Adım ${_currentPage + 1}/$_totalPages)',
+            style: const TextStyle(
+              fontSize: 12,
+              color: AppTheme.onSurfaceVariant,
+              fontWeight: FontWeight.w500,
             ),
           ),
+        ],
+      ),
+      actions: [
+        IconButton(
+          tooltip: 'Kapat',
+          icon: const Icon(Icons.close),
+          onPressed: () => Navigator.of(context).pop(),
         ),
+        const SizedBox(width: AppTheme.base),
       ],
     );
   }
 
   Widget _buildProgressIndicator() {
-    return Container(
-      padding: const EdgeInsets.all(16),
-      child: Row(
-        children: List.generate(_totalPages, (index) {
-          final isCompleted = index < _currentPage;
-          final isCurrent = index == _currentPage;
-          
-          return Expanded(
-            child: Row(
-              children: [
-                Expanded(
-                  child: Container(
-                    height: 6,
-                    decoration: BoxDecoration(
-                      color: isCompleted || isCurrent
-                          ? _currentColor
-                          : Colors.grey[300],
-                      borderRadius: BorderRadius.circular(3),
-                    ),
-                  ),
-                ),
-                if (index < _totalPages - 1) const SizedBox(width: 4),
-              ],
-            ),
-          );
-        }),
+    final progress = (_currentPage + 1) / _totalPages;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+        AppTheme.gutter,
+        AppTheme.sm,
+        AppTheme.gutter,
+        AppTheme.sm,
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(AppTheme.radiusFull),
+        child: LinearProgressIndicator(
+          value: progress,
+          minHeight: 4,
+          backgroundColor: AppTheme.surfaceVariant,
+          valueColor: const AlwaysStoppedAnimation(AppTheme.secondaryContainer),
+        ),
       ),
     );
   }
@@ -237,18 +235,18 @@ class _AddProductScreenState extends State<AddProductScreen>
             width: double.infinity,
             padding: const EdgeInsets.all(24),
             decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(20),
+              color: AppTheme.surfaceContainerLowest,
+              borderRadius: BorderRadius.circular(AppTheme.radiusXl),
               border: Border.all(
                 color: const Color(0xFF8B5CF6).withValues(alpha: 0.2),
                 width: 2,
                 strokeAlign: BorderSide.strokeAlignInside,
               ),
-              boxShadow: [
+              boxShadow: const [
                 BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.05),
-                  blurRadius: 20,
-                  offset: const Offset(0, 10),
+                  color: Color(0x14000613),
+                  blurRadius: 24,
+                  offset: Offset(0, 8),
                 ),
               ],
             ),
@@ -363,13 +361,13 @@ class _AddProductScreenState extends State<AddProductScreen>
             width: double.infinity,
             padding: const EdgeInsets.all(20),
             decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(20),
-              boxShadow: [
+              color: AppTheme.surfaceContainerLowest,
+              borderRadius: BorderRadius.circular(AppTheme.radiusXl),
+              boxShadow: const [
                 BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.05),
-                  blurRadius: 20,
-                  offset: const Offset(0, 10),
+                  color: Color(0x14000613),
+                  blurRadius: 24,
+                  offset: Offset(0, 8),
                 ),
               ],
             ),
@@ -398,13 +396,13 @@ class _AddProductScreenState extends State<AddProductScreen>
             width: double.infinity,
             padding: const EdgeInsets.all(24),
             decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(20),
-              boxShadow: [
+              color: AppTheme.surfaceContainerLowest,
+              borderRadius: BorderRadius.circular(AppTheme.radiusXl),
+              boxShadow: const [
                 BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.05),
-                  blurRadius: 20,
-                  offset: const Offset(0, 10),
+                  color: Color(0x14000613),
+                  blurRadius: 24,
+                  offset: Offset(0, 8),
                 ),
               ],
             ),
@@ -465,13 +463,13 @@ class _AddProductScreenState extends State<AddProductScreen>
             width: double.infinity,
             padding: const EdgeInsets.all(24),
             decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(20),
-              boxShadow: [
+              color: AppTheme.surfaceContainerLowest,
+              borderRadius: BorderRadius.circular(AppTheme.radiusXl),
+              boxShadow: const [
                 BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.05),
-                  blurRadius: 20,
-                  offset: const Offset(0, 10),
+                  color: Color(0x14000613),
+                  blurRadius: 24,
+                  offset: Offset(0, 8),
                 ),
               ],
             ),
@@ -594,13 +592,13 @@ class _AddProductScreenState extends State<AddProductScreen>
             width: double.infinity,
             padding: const EdgeInsets.all(24),
             decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(20),
-              boxShadow: [
+              color: AppTheme.surfaceContainerLowest,
+              borderRadius: BorderRadius.circular(AppTheme.radiusXl),
+              boxShadow: const [
                 BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.05),
-                  blurRadius: 20,
-                  offset: const Offset(0, 10),
+                  color: Color(0x14000613),
+                  blurRadius: 24,
+                  offset: Offset(0, 8),
                 ),
               ],
             ),
@@ -654,13 +652,13 @@ class _AddProductScreenState extends State<AddProductScreen>
             width: double.infinity,
             padding: const EdgeInsets.all(24),
             decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(20),
-              boxShadow: [
+              color: AppTheme.surfaceContainerLowest,
+              borderRadius: BorderRadius.circular(AppTheme.radiusXl),
+              boxShadow: const [
                 BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.05),
-                  blurRadius: 20,
-                  offset: const Offset(0, 10),
+                  color: Color(0x14000613),
+                  blurRadius: 24,
+                  offset: Offset(0, 8),
                 ),
               ],
             ),
@@ -718,13 +716,13 @@ class _AddProductScreenState extends State<AddProductScreen>
             width: double.infinity,
             padding: const EdgeInsets.all(24),
             decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(20),
-              boxShadow: [
+              color: AppTheme.surfaceContainerLowest,
+              borderRadius: BorderRadius.circular(AppTheme.radiusXl),
+              boxShadow: const [
                 BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.05),
-                  blurRadius: 20,
-                  offset: const Offset(0, 10),
+                  color: Color(0x14000613),
+                  blurRadius: 24,
+                  offset: Offset(0, 8),
                 ),
               ],
             ),
@@ -757,25 +755,32 @@ class _AddProductScreenState extends State<AddProductScreen>
     return Row(
       children: [
         Container(
-          padding: const EdgeInsets.all(12),
+          padding: const EdgeInsets.all(AppTheme.base),
           decoration: BoxDecoration(
             color: color.withValues(alpha: 0.1),
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(AppTheme.base),
           ),
-          child: Icon(icon, color: color, size: 28),
+          child: Icon(icon, color: color, size: 22),
         ),
-        const SizedBox(width: 16),
+        const SizedBox(width: AppTheme.sm),
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
                 title,
-                style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+                style: const TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.bold,
+                  color: AppTheme.textPrimary,
+                ),
               ),
               Text(
                 subtitle,
-                style: TextStyle(color: Colors.grey[600]),
+                style: const TextStyle(
+                  fontSize: 12,
+                  color: AppTheme.textSecondary,
+                ),
               ),
             ],
           ),
@@ -958,51 +963,42 @@ class _AddProductScreenState extends State<AddProductScreen>
   }
 
   Widget _buildNavigationButtons() {
+    final isLast = _currentPage >= _totalPages - 1;
     return Container(
-      padding: const EdgeInsets.all(20),
+      padding: const EdgeInsets.all(AppTheme.gutter),
       decoration: BoxDecoration(
-        color: Colors.white,
-        boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.05), blurRadius: 10, offset: const Offset(0, -4))],
+        color: AppTheme.surfaceContainerLowest,
+        border: const Border(top: BorderSide(color: Color(0x1AC4C6CF))),
+        boxShadow: const [
+          BoxShadow(color: Color(0x0A000613), blurRadius: 16, offset: Offset(0, -4)),
+        ],
       ),
       child: SafeArea(
         child: Row(
           children: [
-            // Back Button
             if (_currentPage > 0)
               Expanded(
-                child: OutlinedButton.icon(
+                child: OutlinedButton(
                   onPressed: _previousPage,
-                  icon: const Icon(Icons.arrow_back),
-                  label: const Text('Geri'),
                   style: OutlinedButton.styleFrom(
                     padding: const EdgeInsets.symmetric(vertical: 16),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                    shape: const StadiumBorder(),
+                    side: const BorderSide(color: Color(0xFFC4C6CF)),
                   ),
+                  child: const Text('Geri'),
                 ),
               ),
-            if (_currentPage > 0) const SizedBox(width: 12),
-            
-            // Next/Save Button
+            if (_currentPage > 0) const SizedBox(width: AppTheme.sm),
             Expanded(
               flex: 2,
-              child: ElevatedButton.icon(
-                onPressed: _isLoading
-                    ? null
-                    : (_currentPage < _totalPages - 1 ? _nextPage : _saveProduct),
-                icon: _isLoading
-                    ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-                    : Icon(_currentPage < _totalPages - 1 ? Icons.arrow_forward : Icons.check),
-                label: Text(
-                  _isLoading
-                      ? 'Kaydediliyor...'
-                      : (_currentPage < _totalPages - 1 ? 'İleri' : 'Ürünü Kaydet'),
-                ),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: _currentPage < _totalPages - 1 ? _currentColor : AppTheme.successColor,
-                  foregroundColor: Colors.white,
-                  padding: const EdgeInsets.symmetric(vertical: 16),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                ),
+              child: GradientButton(
+                label: _isLoading
+                    ? 'Kaydediliyor...'
+                    : (isLast ? 'Ürünü Kaydet' : 'Devam Et'),
+                onPressed: _isLoading ? null : (isLast ? _saveProduct : _nextPage),
+                icon: isLast ? Icons.check_circle : Icons.arrow_forward,
+                isLoading: _isLoading,
+                pill: true,
               ),
             ),
           ],

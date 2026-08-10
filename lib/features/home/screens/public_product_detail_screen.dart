@@ -11,10 +11,12 @@ import 'public_business_screen.dart';
 class PublicProductDetailScreen extends StatefulWidget {
   final ProductModel product;
 
-  const PublicProductDetailScreen({Key? key, required this.product}) : super(key: key);
+  const PublicProductDetailScreen({Key? key, required this.product})
+    : super(key: key);
 
   @override
-  State<PublicProductDetailScreen> createState() => _PublicProductDetailScreenState();
+  State<PublicProductDetailScreen> createState() =>
+      _PublicProductDetailScreenState();
 }
 
 class _PublicProductDetailScreenState extends State<PublicProductDetailScreen> {
@@ -30,8 +32,9 @@ class _PublicProductDetailScreenState extends State<PublicProductDetailScreen> {
 
   Future<void> _loadBusinessInfo() async {
     try {
-      final business =
-          await PublicService.fetchBusiness(widget.product.createdBy);
+      final business = await PublicService.fetchBusiness(
+        widget.product.createdBy,
+      );
       if (mounted) {
         setState(() {
           _business = business;
@@ -48,14 +51,24 @@ class _PublicProductDetailScreenState extends State<PublicProductDetailScreen> {
   Future<void> _launchEmail(String email) async {
     final uri = Uri.parse('mailto:$email');
     if (await canLaunchUrl(uri)) {
-      await launchUrl(uri, mode: kIsWeb ? LaunchMode.externalApplication : LaunchMode.platformDefault);
+      await launchUrl(
+        uri,
+        mode: kIsWeb
+            ? LaunchMode.externalApplication
+            : LaunchMode.platformDefault,
+      );
     }
   }
 
   Future<void> _launchPhone(String phone) async {
     final uri = Uri.parse('tel:$phone');
     if (await canLaunchUrl(uri)) {
-      await launchUrl(uri, mode: kIsWeb ? LaunchMode.externalApplication : LaunchMode.platformDefault);
+      await launchUrl(
+        uri,
+        mode: kIsWeb
+            ? LaunchMode.externalApplication
+            : LaunchMode.platformDefault,
+      );
     }
   }
 
@@ -78,13 +91,17 @@ class _PublicProductDetailScreenState extends State<PublicProductDetailScreen> {
                 Expanded(
                   flex: 2,
                   child: Container(
-                    color: Colors.grey[100],
+                    color: AppTheme.surfaceContainerLow,
                     child: product.imageUrls.isNotEmpty
                         ? _buildImageCarousel(product.imageUrls, isWeb, true)
                         : Container(
-                            color: Colors.grey[200],
+                            color: AppTheme.surfaceVariant,
                             child: const Center(
-                              child: Icon(Icons.image, size: 80, color: Colors.grey),
+                              child: Icon(
+                                Icons.image,
+                                size: 80,
+                                color: AppTheme.outline,
+                              ),
                             ),
                           ),
                   ),
@@ -108,9 +125,13 @@ class _PublicProductDetailScreenState extends State<PublicProductDetailScreen> {
                   else
                     Container(
                       height: isWeb ? 400 : 300,
-                      color: Colors.grey[200],
+                      color: AppTheme.surfaceVariant,
                       child: const Center(
-                        child: Icon(Icons.image, size: 80, color: Colors.grey),
+                        child: Icon(
+                          Icons.image,
+                          size: 80,
+                          color: AppTheme.outline,
+                        ),
                       ),
                     ),
 
@@ -134,7 +155,7 @@ class _PublicProductDetailScreenState extends State<PublicProductDetailScreen> {
             style: TextStyle(
               fontSize: isWeb ? 28 : 24,
               fontWeight: FontWeight.bold,
-              color: Colors.grey[900],
+              color: AppTheme.textPrimary,
             ),
           ),
           const SizedBox(height: 8),
@@ -145,7 +166,7 @@ class _PublicProductDetailScreenState extends State<PublicProductDetailScreen> {
               product.brand,
               style: TextStyle(
                 fontSize: isWeb ? 18 : 16,
-                color: Colors.grey[600],
+                color: AppTheme.onSurfaceVariant,
               ),
             ),
 
@@ -162,7 +183,7 @@ class _PublicProductDetailScreenState extends State<PublicProductDetailScreen> {
                     'Fiyat',
                     style: TextStyle(
                       fontSize: 14,
-                      color: Colors.grey[600],
+                      color: AppTheme.onSurfaceVariant,
                     ),
                   ),
                   const SizedBox(height: 4),
@@ -199,7 +220,7 @@ class _PublicProductDetailScreenState extends State<PublicProductDetailScreen> {
                       'Stok',
                       style: TextStyle(
                         fontSize: 12,
-                        color: Colors.grey[600],
+                        color: AppTheme.onSurfaceVariant,
                       ),
                     ),
                     const SizedBox(height: 4),
@@ -236,11 +257,7 @@ class _PublicProductDetailScreenState extends State<PublicProductDetailScreen> {
               value: product.barcode,
             ),
           if (product.sku.isNotEmpty)
-            _buildDetailCard(
-              icon: Icons.tag,
-              label: 'SKU',
-              value: product.sku,
-            ),
+            _buildDetailCard(icon: Icons.tag, label: 'SKU', value: product.sku),
           if (product.description.isNotEmpty) ...[
             const SizedBox(height: 8),
             _buildDetailCard(
@@ -269,12 +286,12 @@ class _PublicProductDetailScreenState extends State<PublicProductDetailScreen> {
             Container(
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
-                color: Colors.grey[100],
+                color: AppTheme.surfaceContainerLow,
                 borderRadius: BorderRadius.circular(12),
               ),
               child: const Text(
                 'İşletme bilgileri yüklenemedi',
-                style: TextStyle(color: Colors.grey),
+                style: TextStyle(color: AppTheme.textSecondary),
               ),
             ),
         ],
@@ -282,7 +299,11 @@ class _PublicProductDetailScreenState extends State<PublicProductDetailScreen> {
     );
   }
 
-  Widget _buildImageCarousel(List<String> imageUrls, bool isWeb, bool isFullScreen) {
+  Widget _buildImageCarousel(
+    List<String> imageUrls,
+    bool isWeb,
+    bool isFullScreen,
+  ) {
     return Container(
       height: isFullScreen ? null : (isWeb ? 500 : 350),
       width: isFullScreen ? double.infinity : null,
@@ -304,12 +325,12 @@ class _PublicProductDetailScreenState extends State<PublicProductDetailScreen> {
                       loadingBuilder: (context, child, loadingProgress) {
                         if (loadingProgress == null) return child;
                         return Container(
-                          color: Colors.grey[200],
+                          color: AppTheme.surfaceVariant,
                           child: Center(
                             child: CircularProgressIndicator(
                               value: loadingProgress.expectedTotalBytes != null
                                   ? loadingProgress.cumulativeBytesLoaded /
-                                      loadingProgress.expectedTotalBytes!
+                                        loadingProgress.expectedTotalBytes!
                                   : null,
                             ),
                           ),
@@ -318,9 +339,12 @@ class _PublicProductDetailScreenState extends State<PublicProductDetailScreen> {
                       errorBuilder: (context, error, stackTrace) {
                         debugPrint('Image error in detail screen: $error');
                         return Container(
-                          color: Colors.grey[200],
-                          child: const Icon(Icons.image_not_supported,
-                              size: 64, color: Colors.grey),
+                          color: AppTheme.surfaceVariant,
+                          child: const Icon(
+                            Icons.image_not_supported,
+                            size: 64,
+                            color: AppTheme.outline,
+                          ),
                         );
                       },
                     )
@@ -330,17 +354,18 @@ class _PublicProductDetailScreenState extends State<PublicProductDetailScreen> {
                       width: double.infinity,
                       height: double.infinity,
                       placeholder: (context, url) => Container(
-                        color: Colors.grey[200],
-                        child: const Center(
-                          child: CircularProgressIndicator(),
-                        ),
+                        color: AppTheme.surfaceVariant,
+                        child: const Center(child: CircularProgressIndicator()),
                       ),
                       errorWidget: (context, url, error) {
                         debugPrint('Image error in detail screen: $error');
                         return Container(
-                          color: Colors.grey[200],
-                          child: const Icon(Icons.image_not_supported,
-                              size: 64, color: Colors.grey),
+                          color: AppTheme.surfaceVariant,
+                          child: const Icon(
+                            Icons.image_not_supported,
+                            size: 64,
+                            color: AppTheme.outline,
+                          ),
                         );
                       },
                     );
@@ -395,9 +420,11 @@ class _PublicProductDetailScreenState extends State<PublicProductDetailScreen> {
       margin: const EdgeInsets.only(bottom: 8),
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: Colors.grey[50],
+        color: AppTheme.surfaceContainerLowest,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: Colors.grey[200]!),
+        border: Border.all(
+          color: AppTheme.outlineVariant.withValues(alpha: 0.1),
+        ),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -412,7 +439,7 @@ class _PublicProductDetailScreenState extends State<PublicProductDetailScreen> {
                   label,
                   style: TextStyle(
                     fontSize: 12,
-                    color: Colors.grey[600],
+                    color: AppTheme.onSurfaceVariant,
                     fontWeight: FontWeight.w500,
                   ),
                 ),
@@ -421,7 +448,9 @@ class _PublicProductDetailScreenState extends State<PublicProductDetailScreen> {
                   value,
                   style: TextStyle(
                     fontSize: isDescription ? 14 : 16,
-                    fontWeight: isDescription ? FontWeight.normal : FontWeight.w600,
+                    fontWeight: isDescription
+                        ? FontWeight.normal
+                        : FontWeight.w600,
                   ),
                 ),
               ],
@@ -445,9 +474,7 @@ class _PublicProductDetailScreenState extends State<PublicProductDetailScreen> {
           ],
         ),
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(
-          color: AppTheme.primaryColor.withValues(alpha: 0.2),
-        ),
+        border: Border.all(color: AppTheme.primaryColor.withValues(alpha: 0.2)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -460,7 +487,11 @@ class _PublicProductDetailScreenState extends State<PublicProductDetailScreen> {
                   color: AppTheme.primaryColor,
                   borderRadius: BorderRadius.circular(12),
                 ),
-                child: const Icon(Icons.business, color: Colors.white, size: 24),
+                child: const Icon(
+                  Icons.business,
+                  color: Colors.white,
+                  size: 24,
+                ),
               ),
               const SizedBox(width: 12),
               Expanded(
@@ -474,12 +505,13 @@ class _PublicProductDetailScreenState extends State<PublicProductDetailScreen> {
                         fontWeight: FontWeight.bold,
                       ),
                     ),
-                    if (business.businessName != null && business.businessName != business.name)
+                    if (business.businessName != null &&
+                        business.businessName != business.name)
                       Text(
                         business.name,
                         style: TextStyle(
                           fontSize: 14,
-                          color: Colors.grey[600],
+                          color: AppTheme.onSurfaceVariant,
                         ),
                       ),
                   ],
@@ -554,7 +586,8 @@ class _PublicProductDetailScreenState extends State<PublicProductDetailScreen> {
                 Navigator.push(
                   context,
                   MaterialPageRoute(
-                    builder: (context) => PublicBusinessScreen(business: business),
+                    builder: (context) =>
+                        PublicBusinessScreen(business: business),
                   ),
                 );
               },
@@ -562,7 +595,9 @@ class _PublicProductDetailScreenState extends State<PublicProductDetailScreen> {
               label: const Text('İşletmeyi Gör'),
               style: OutlinedButton.styleFrom(
                 foregroundColor: AppTheme.primaryColor,
-                side: BorderSide(color: AppTheme.primaryColor.withValues(alpha: 0.5)),
+                side: BorderSide(
+                  color: AppTheme.primaryColor.withValues(alpha: 0.5),
+                ),
                 padding: const EdgeInsets.symmetric(vertical: 12),
               ),
             ),
@@ -590,7 +625,7 @@ class _PublicProductDetailScreenState extends State<PublicProductDetailScreen> {
                 label,
                 style: TextStyle(
                   fontSize: 12,
-                  color: Colors.grey[600],
+                  color: AppTheme.onSurfaceVariant,
                 ),
               ),
               const SizedBox(height: 4),
@@ -609,4 +644,3 @@ class _PublicProductDetailScreenState extends State<PublicProductDetailScreen> {
     );
   }
 }
-

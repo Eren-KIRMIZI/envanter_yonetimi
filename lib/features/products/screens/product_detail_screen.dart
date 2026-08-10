@@ -38,8 +38,9 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
 
   Future<void> _loadMovements() async {
     try {
-      final movements =
-          await context.read<ProductProvider>().getMovements(widget.product.id);
+      final movements = await context.read<ProductProvider>().getMovements(
+        widget.product.id,
+      );
       if (mounted) {
         setState(() {
           _movements = movements;
@@ -76,7 +77,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
     final isLowStock = product.stock <= product.minStock;
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
+      backgroundColor: AppTheme.backgroundColor,
       body: CustomScrollView(
         slivers: [
           // Image AppBar
@@ -112,7 +113,9 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                       ),
                       onPressed: () async {
                         try {
-                          await favoritesProvider.toggleFavorite(widget.product.id);
+                          await favoritesProvider.toggleFavorite(
+                            widget.product.id,
+                          );
                         } catch (e) {
                           if (mounted) {
                             ScaffoldMessenger.of(context).showSnackBar(
@@ -213,11 +216,11 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
           return Container(
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: AppTheme.surfaceContainerLowest,
               boxShadow: [
                 BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.05),
-                  blurRadius: 10,
+                  color: Colors.black.withValues(alpha: 0.06),
+                  blurRadius: 16,
                   offset: const Offset(0, -4),
                 ),
               ],
@@ -245,7 +248,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                       icon: const Icon(Icons.shopping_cart),
                       label: const Text('Satış Ekle'),
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: AppTheme.successColor,
+                        backgroundColor: AppTheme.primaryColor,
                         foregroundColor: Colors.white,
                         padding: const EdgeInsets.symmetric(vertical: 14),
                         shape: RoundedRectangleBorder(
@@ -317,7 +320,9 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                         if (loadingProgress == null) return child;
                         return Container(
                           color: Colors.grey[200],
-                          child: const Center(child: CircularProgressIndicator()),
+                          child: const Center(
+                            child: CircularProgressIndicator(),
+                          ),
                         );
                       },
                       errorBuilder: (context, error, stackTrace) => Container(
@@ -383,21 +388,31 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
     );
   }
 
+  BoxDecoration _cardDecoration() {
+    return BoxDecoration(
+      color: AppTheme.surfaceContainerLowest,
+      borderRadius: BorderRadius.circular(12),
+      border: Border.all(color: AppTheme.outlineVariant.withValues(alpha: 0.1)),
+      boxShadow: const [
+        BoxShadow(
+          color: Color(0x0A000613),
+          blurRadius: 16,
+          offset: Offset(0, 4),
+        ),
+        BoxShadow(
+          color: Color(0x14000613),
+          blurRadius: 24,
+          offset: Offset(0, 8),
+        ),
+      ],
+    );
+  }
+
   Widget _buildProductInfoCard(ProductModel product, bool isLowStock) {
     return Container(
       margin: const EdgeInsets.all(16),
       padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.05),
-            blurRadius: 10,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
+      decoration: _cardDecoration(),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -422,20 +437,14 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
           // Product Name
           Text(
             product.name,
-            style: const TextStyle(
-              fontSize: 24,
-              fontWeight: FontWeight.bold,
-            ),
+            style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
           ),
-          
+
           if (product.brand.isNotEmpty) ...[
             const SizedBox(height: 4),
             Text(
               product.brand,
-              style: TextStyle(
-                fontSize: 16,
-                color: Colors.grey[600],
-              ),
+              style: TextStyle(fontSize: 16, color: Colors.grey[600]),
             ),
           ],
 
@@ -458,7 +467,10 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
               Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text('Satış Fiyatı', style: TextStyle(color: Colors.grey)),
+                  const Text(
+                    'Satış Fiyatı',
+                    style: TextStyle(color: Colors.grey),
+                  ),
                   Text(
                     '₺${product.price.toStringAsFixed(2)}',
                     style: const TextStyle(
@@ -470,8 +482,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                 ],
               ),
               const Spacer(),
-              if (product.purchasePrice > 0)
-                _buildProfitBadge(product),
+              if (product.purchasePrice > 0) _buildProfitBadge(product),
             ],
           ),
 
@@ -503,7 +514,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
           // Barcode
           if (product.barcode.isNotEmpty)
             _buildInfoRow(Icons.qr_code, 'Barkod', product.barcode),
-          
+
           // SKU
           if (product.sku.isNotEmpty)
             _buildInfoRow(Icons.tag, 'SKU', product.sku),
@@ -599,9 +610,9 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
             icon: const Icon(Icons.copy, size: 18),
             onPressed: () {
               Clipboard.setData(ClipboardData(text: value));
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(content: Text('$label kopyalandı')),
-              );
+              ScaffoldMessenger.of(
+                context,
+              ).showSnackBar(SnackBar(content: Text('$label kopyalandı')));
             },
           ),
         ],
@@ -610,22 +621,24 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
   }
 
   Widget _buildStockCard(ProductModel product, bool isLowStock) {
+    final gradientColors = isLowStock
+        ? [AppTheme.errorColor, const Color(0xFF93000A)]
+        : [AppTheme.navyColor, const Color(0xFF001D47)];
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 16),
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
         gradient: LinearGradient(
-          colors: isLowStock
-              ? [const Color(0xFFEF4444), const Color(0xFFDC2626)]
-              : [const Color(0xFF3B82F6), const Color(0xFF1D4ED8)],
+          colors: gradientColors,
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
         ),
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(12),
         boxShadow: [
           BoxShadow(
-            color: (isLowStock ? const Color(0xFFEF4444) : const Color(0xFF3B82F6))
-                .withValues(alpha: 0.3),
-            blurRadius: 12,
-            offset: const Offset(0, 6),
+            color: gradientColors.first.withValues(alpha: 0.3),
+            blurRadius: 16,
+            offset: const Offset(0, 4),
           ),
         ],
       ),
@@ -696,17 +709,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 16),
       padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.05),
-            blurRadius: 10,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
+      decoration: _cardDecoration(),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -723,10 +726,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
               const SizedBox(width: 12),
               const Text(
                 'Stok Hareketleri',
-                style: TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.bold,
-                ),
+                style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
               ),
             ],
           ),
@@ -832,17 +832,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 16),
       padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.05),
-            blurRadius: 10,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
+      decoration: _cardDecoration(),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -854,18 +844,12 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                   color: const Color(0xFF8B5CF6).withValues(alpha: 0.1),
                   borderRadius: BorderRadius.circular(10),
                 ),
-                child: const Icon(
-                  Icons.analytics,
-                  color: Color(0xFF8B5CF6),
-                ),
+                child: const Icon(Icons.analytics, color: Color(0xFF8B5CF6)),
               ),
               const SizedBox(width: 12),
               const Text(
                 'Satış İstatistikleri',
-                style: TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.bold,
-                ),
+                style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
               ),
             ],
           ),
@@ -880,21 +864,24 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
               children: [
                 _buildStatItem(
                   'Haftalık',
-                  _salesStats!['weekly']!['quantity']?.toStringAsFixed(0) ?? '0',
+                  _salesStats!['weekly']!['quantity']?.toStringAsFixed(0) ??
+                      '0',
                   _salesStats!['weekly']!['amount']?.toStringAsFixed(0) ?? '0',
                   _salesStats!['weekly']!['profit']?.toStringAsFixed(0) ?? '0',
                   const Color(0xFF10B981),
                 ),
                 _buildStatItem(
                   'Aylık',
-                  _salesStats!['monthly']!['quantity']?.toStringAsFixed(0) ?? '0',
+                  _salesStats!['monthly']!['quantity']?.toStringAsFixed(0) ??
+                      '0',
                   _salesStats!['monthly']!['amount']?.toStringAsFixed(0) ?? '0',
                   _salesStats!['monthly']!['profit']?.toStringAsFixed(0) ?? '0',
                   const Color(0xFF3B82F6),
                 ),
                 _buildStatItem(
                   'Yıllık',
-                  _salesStats!['yearly']!['quantity']?.toStringAsFixed(0) ?? '0',
+                  _salesStats!['yearly']!['quantity']?.toStringAsFixed(0) ??
+                      '0',
                   _salesStats!['yearly']!['amount']?.toStringAsFixed(0) ?? '0',
                   _salesStats!['yearly']!['profit']?.toStringAsFixed(0) ?? '0',
                   const Color(0xFF8B5CF6),
@@ -906,7 +893,13 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
     );
   }
 
-  Widget _buildStatItem(String label, String quantity, String amount, String profit, Color color) {
+  Widget _buildStatItem(
+    String label,
+    String quantity,
+    String amount,
+    String profit,
+    Color color,
+  ) {
     return Expanded(
       child: Container(
         margin: const EdgeInsets.symmetric(horizontal: 4),
@@ -968,17 +961,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 16),
       padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.05),
-            blurRadius: 10,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
+      decoration: _cardDecoration(),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -988,20 +971,14 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
               const SizedBox(width: 8),
               const Text(
                 'Açıklama',
-                style: TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.bold,
-                ),
+                style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
               ),
             ],
           ),
           const SizedBox(height: 12),
           Text(
             product.description,
-            style: TextStyle(
-              color: Colors.grey[700],
-              height: 1.5,
-            ),
+            style: TextStyle(color: Colors.grey[700], height: 1.5),
           ),
         ],
       ),
@@ -1126,7 +1103,9 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
       context: context,
       builder: (dialogContext) => StatefulBuilder(
         builder: (context, setDialogState) => AlertDialog(
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+          ),
           title: const Text('Stok Güncelle'),
           content: Column(
             mainAxisSize: MainAxisSize.min,
@@ -1170,13 +1149,17 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                           children: [
                             Icon(
                               Icons.add,
-                              color: operation == 'add' ? Colors.white : Colors.grey,
+                              color: operation == 'add'
+                                  ? Colors.white
+                                  : Colors.grey,
                             ),
                             const SizedBox(width: 4),
                             Text(
                               'Ekle',
                               style: TextStyle(
-                                color: operation == 'add' ? Colors.white : Colors.grey,
+                                color: operation == 'add'
+                                    ? Colors.white
+                                    : Colors.grey,
                                 fontWeight: FontWeight.bold,
                               ),
                             ),
@@ -1202,13 +1185,17 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                           children: [
                             Icon(
                               Icons.remove,
-                              color: operation == 'remove' ? Colors.white : Colors.grey,
+                              color: operation == 'remove'
+                                  ? Colors.white
+                                  : Colors.grey,
                             ),
                             const SizedBox(width: 4),
                             Text(
                               'Çıkar',
                               style: TextStyle(
-                                color: operation == 'remove' ? Colors.white : Colors.grey,
+                                color: operation == 'remove'
+                                    ? Colors.white
+                                    : Colors.grey,
                                 fontWeight: FontWeight.bold,
                               ),
                             ),
@@ -1241,7 +1228,8 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
               child: const Text('İptal'),
             ),
             ElevatedButton(
-              onPressed: () => _updateStock(dialogContext, controller.text, operation),
+              onPressed: () =>
+                  _updateStock(dialogContext, controller.text, operation),
               child: const Text('Güncelle'),
             ),
           ],
@@ -1250,12 +1238,16 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
     );
   }
 
-  Future<void> _updateStock(BuildContext dialogContext, String amountStr, String operation) async {
+  Future<void> _updateStock(
+    BuildContext dialogContext,
+    String amountStr,
+    String operation,
+  ) async {
     final amount = double.tryParse(amountStr);
     if (amount == null || amount <= 0) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Geçerli bir miktar girin')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Geçerli bir miktar girin')));
       return;
     }
 
@@ -1276,7 +1268,11 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
         return;
       }
 
-      await context.read<ProductProvider>().updateStock(widget.product.id, newStock, 'Stok Güncelleme');
+      await context.read<ProductProvider>().updateStock(
+        widget.product.id,
+        newStock,
+        'Stok Güncelleme',
+      );
 
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -1301,7 +1297,9 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
 
   void _showAddSaleDialog(BuildContext context) {
     final quantityController = TextEditingController(text: '1');
-    final priceController = TextEditingController(text: widget.product.price.toStringAsFixed(2));
+    final priceController = TextEditingController(
+      text: widget.product.price.toStringAsFixed(2),
+    );
 
     showDialog(
       context: context,
@@ -1315,7 +1313,10 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                 color: AppTheme.successColor.withValues(alpha: 0.1),
                 borderRadius: BorderRadius.circular(8),
               ),
-              child: const Icon(Icons.shopping_cart, color: AppTheme.successColor),
+              child: const Icon(
+                Icons.shopping_cart,
+                color: AppTheme.successColor,
+              ),
             ),
             const SizedBox(width: 12),
             Expanded(
@@ -1375,7 +1376,9 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
             // Fiyat
             TextField(
               controller: priceController,
-              keyboardType: const TextInputType.numberWithOptions(decimal: true),
+              keyboardType: const TextInputType.numberWithOptions(
+                decimal: true,
+              ),
               decoration: InputDecoration(
                 labelText: 'Satış Fiyatı (Opsiyonel)',
                 prefixText: '₺ ',
@@ -1394,7 +1397,11 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
             child: const Text('İptal'),
           ),
           ElevatedButton.icon(
-            onPressed: () => _addSale(dialogContext, quantityController.text, priceController.text),
+            onPressed: () => _addSale(
+              dialogContext,
+              quantityController.text,
+              priceController.text,
+            ),
             icon: const Icon(Icons.check),
             label: const Text('Satışı Onayla'),
             style: ElevatedButton.styleFrom(
@@ -1407,7 +1414,11 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
     );
   }
 
-  Future<void> _addSale(BuildContext dialogContext, String quantityStr, String priceStr) async {
+  Future<void> _addSale(
+    BuildContext dialogContext,
+    String quantityStr,
+    String priceStr,
+  ) async {
     final quantity = double.tryParse(quantityStr);
     if (quantity == null || quantity <= 0) {
       ScaffoldMessenger.of(context).showSnackBar(

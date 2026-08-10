@@ -84,7 +84,7 @@ class _ProductsScreenState extends State<ProductsScreen>
     return UsbBarcodeListener(
       onBarcodeScanned: handleUsbBarcode,
       child: Scaffold(
-        backgroundColor: const Color(0xFFF8FAFC),
+        backgroundColor: AppTheme.backgroundColor,
         body: Consumer<ProductProvider>(
           builder: (context, productProvider, child) {
             return CustomScrollView(
@@ -126,11 +126,10 @@ class _ProductsScreenState extends State<ProductsScreen>
           builder: (context, authProvider, child) {
             if (!authProvider.isAdmin) return const SizedBox.shrink();
 
-            return FloatingActionButton.extended(
+            return FloatingActionButton(
               onPressed: () => _navigateToAddProduct(),
-              icon: const Icon(Icons.add),
-              label: const Text('Ürün Ekle'),
-              backgroundColor: AppTheme.primaryColor,
+              tooltip: 'Ürün Ekle',
+              child: const Icon(Icons.add, size: 28),
             );
           },
         ),
@@ -139,135 +138,91 @@ class _ProductsScreenState extends State<ProductsScreen>
   }
 
   Widget _buildSliverAppBar(ProductProvider productProvider) {
-    final selectedCat = _categories.firstWhere(
-      (c) => c['name'] == _selectedCategory,
-      orElse: () => _categories[0],
-    );
-
     return SliverAppBar(
-      expandedHeight: 120,
       floating: true,
       pinned: true,
-      backgroundColor: selectedCat['color'] as Color,
-      flexibleSpace: FlexibleSpaceBar(
-        background: Container(
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [
-                selectedCat['color'] as Color,
-                (selectedCat['color'] as Color).withValues(alpha: 0.7),
-              ],
-            ),
+      backgroundColor: AppTheme.backgroundColor,
+      surfaceTintColor: Colors.transparent,
+      title: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Ürünler',
+            style: Theme.of(context).textTheme.headlineMedium?.copyWith(
+                  fontWeight: FontWeight.w700,
+                ),
           ),
-          child: SafeArea(
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisAlignment: MainAxisAlignment.end,
-                children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const Text(
-                            'Ürünler',
-                            style: TextStyle(
-                              color: Colors.white,
-                              fontSize: 24,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                          Text(
-                            '${productProvider.products.length} ürün',
-                            style: TextStyle(
-                              color: Colors.white.withValues(alpha: 0.8),
-                              fontSize: 14,
-                            ),
-                          ),
-                        ],
-                      ),
-                      Row(
-                        children: [
-                          // Kritik Stok Filtresi
-                          Container(
-                            decoration: BoxDecoration(
-                              color: _lowStockOnly
-                                  ? AppTheme.primaryColor
-                                  : Colors.white.withValues(alpha: 0.2),
-                              borderRadius: BorderRadius.circular(8),
-                            ),
-                            child: IconButton(
-                              tooltip: 'Sadece kritik stok',
-                              icon: Icon(
-                                Icons.warning_amber,
-                                color: _lowStockOnly
-                                    ? Colors.white
-                                    : AppTheme.warningColor,
-                              ),
-                              onPressed: () {
-                                setState(() => _lowStockOnly = !_lowStockOnly);
-                                _updateFilteredProducts();
-                              },
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          // Grid/List Toggle
-                          Container(
-                            decoration: BoxDecoration(
-                              color: Colors.white.withValues(alpha: 0.2),
-                              borderRadius: BorderRadius.circular(8),
-                            ),
-                            child: IconButton(
-                              icon: Icon(
-                                _isGridView ? Icons.grid_view : Icons.list,
-                                color: Colors.white,
-                              ),
-                              onPressed: () {
-                                setState(() => _isGridView = !_isGridView);
-                              },
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          // Refresh
-                          Container(
-                            decoration: BoxDecoration(
-                              color: Colors.white.withValues(alpha: 0.2),
-                              borderRadius: BorderRadius.circular(8),
-                            ),
-                            child: IconButton(
-                              icon: const Icon(Icons.refresh, color: Colors.white),
-                              onPressed: () => productProvider.loadProducts(),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-            ),
+          Text(
+            '${productProvider.products.length} ürün',
+            style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                  color: AppTheme.onSurfaceVariant,
+                  fontSize: 13,
+                ),
           ),
-        ),
+        ],
       ),
+      actions: [
+        // Kritik Stok Filtresi
+        IconButton(
+          tooltip: 'Sadece kritik stok',
+          style: IconButton.styleFrom(
+            backgroundColor: _lowStockOnly
+                ? AppTheme.warningColor.withValues(alpha: 0.15)
+                : AppTheme.surfaceContainer,
+          ),
+          icon: Icon(
+            Icons.warning_amber,
+            color: _lowStockOnly
+                ? AppTheme.warningColor
+                : AppTheme.onSurfaceVariant,
+          ),
+          onPressed: () {
+            setState(() => _lowStockOnly = !_lowStockOnly);
+            _updateFilteredProducts();
+          },
+        ),
+        const SizedBox(width: 4),
+        // Grid/List Toggle
+        IconButton(
+          tooltip: _isGridView ? 'Liste görünümü' : 'Grid görünümü',
+          style: IconButton.styleFrom(
+            backgroundColor: AppTheme.surfaceContainer,
+          ),
+          icon: Icon(
+            _isGridView ? Icons.view_list : Icons.grid_view,
+            color: AppTheme.onSurfaceVariant,
+          ),
+          onPressed: () {
+            setState(() => _isGridView = !_isGridView);
+          },
+        ),
+        const SizedBox(width: 4),
+        // Refresh
+        IconButton(
+          tooltip: 'Yenile',
+          style: IconButton.styleFrom(
+            backgroundColor: AppTheme.surfaceContainer,
+          ),
+          icon: const Icon(Icons.refresh, color: AppTheme.onSurfaceVariant),
+          onPressed: () => productProvider.loadProducts(),
+        ),
+        const SizedBox(width: AppTheme.base),
+      ],
     );
   }
 
   Widget _buildSearchBar() {
     return Container(
-      margin: const EdgeInsets.all(16),
+      margin: const EdgeInsets.fromLTRB(AppTheme.gutter, AppTheme.sm, AppTheme.gutter, AppTheme.sm),
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        boxShadow: [
+        color: AppTheme.surfaceContainerLowest,
+        borderRadius: BorderRadius.circular(AppTheme.radiusXl),
+        border: Border.all(color: const Color(0x1AC4C6CF)),
+        boxShadow: const [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.05),
-            blurRadius: 10,
-            offset: const Offset(0, 4),
+            color: Color(0x0A000613),
+            blurRadius: 16,
+            offset: Offset(0, 4),
           ),
         ],
       ),
@@ -275,7 +230,8 @@ class _ProductsScreenState extends State<ProductsScreen>
         controller: _searchController,
         decoration: InputDecoration(
           hintText: 'Ürün adı, marka veya barkod ara...',
-          prefixIcon: const Icon(Icons.search, color: AppTheme.primaryColor),
+          hintStyle: const TextStyle(color: AppTheme.outline, fontSize: 14),
+          prefixIcon: const Icon(Icons.search, color: AppTheme.onSurfaceVariant),
           suffixIcon: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -315,79 +271,60 @@ class _ProductsScreenState extends State<ProductsScreen>
 
   Widget _buildCategoryFilter() {
     return SizedBox(
-      height: 100,
+      height: 44,
       child: ListView.builder(
         scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.symmetric(horizontal: 12),
+        padding: const EdgeInsets.symmetric(horizontal: AppTheme.gutter),
         itemCount: _categories.length,
         itemBuilder: (context, index) {
           final category = _categories[index];
           final isSelected = _selectedCategory == category['name'];
+          final color = category['color'] as Color;
 
-          return GestureDetector(
-            onTap: () {
-              setState(() {
-                _selectedCategory = category['name'] as String;
-              });
-              _updateFilteredProducts();
-            },
-            child: Container(
-              width: 75,
-              margin: const EdgeInsets.symmetric(horizontal: 4),
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  AnimatedContainer(
-                    duration: const Duration(milliseconds: 200),
-                    width: 56,
-                    height: 56,
-                    decoration: BoxDecoration(
-                      gradient: isSelected
-                          ? LinearGradient(
-                              colors: [
-                                category['color'] as Color,
-                                (category['color'] as Color).withValues(alpha: 0.7),
-                              ],
-                            )
-                          : null,
-                      color: isSelected ? null : Colors.white,
-                      borderRadius: BorderRadius.circular(16),
-                      boxShadow: [
-                        if (isSelected)
-                          BoxShadow(
-                            color: (category['color'] as Color).withValues(alpha: 0.3),
-                            blurRadius: 8,
-                            offset: const Offset(0, 4),
-                          )
-                        else
-                          BoxShadow(
-                            color: Colors.black.withValues(alpha: 0.05),
-                            blurRadius: 4,
-                            offset: const Offset(0, 2),
-                          ),
-                      ],
-                    ),
-                    child: Icon(
+          return Padding(
+            padding: const EdgeInsets.only(right: AppTheme.base),
+            child: GestureDetector(
+              onTap: () {
+                setState(() {
+                  _selectedCategory = category['name'] as String;
+                });
+                _updateFilteredProducts();
+              },
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 200),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppTheme.gutter,
+                  vertical: AppTheme.base,
+                ),
+                decoration: BoxDecoration(
+                  color: isSelected ? color : AppTheme.surfaceContainerLowest,
+                  borderRadius: BorderRadius.circular(AppTheme.radiusFull),
+                  border: Border.all(
+                    color: isSelected ? color : AppTheme.outlineVariant,
+                  ),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
                       category['icon'] as IconData,
-                      color: isSelected ? Colors.white : category['color'] as Color,
-                      size: 24,
+                      size: 16,
+                      color: isSelected ? Colors.white : color,
                     ),
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
-                    category['name'] as String,
-                    style: TextStyle(
-                      fontSize: 11,
-                      fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
-                      color: isSelected
-                          ? category['color'] as Color
-                          : Colors.grey[600],
+                    const SizedBox(width: 6),
+                    Text(
+                      category['name'] as String,
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight:
+                            isSelected ? FontWeight.w600 : FontWeight.w500,
+                        color: isSelected
+                            ? Colors.white
+                            : AppTheme.onSurfaceVariant,
+                      ),
                     ),
-                    textAlign: TextAlign.center,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
           );
@@ -572,6 +509,7 @@ class _ProductsScreenState extends State<ProductsScreen>
             decoration: BoxDecoration(
               color: Colors.white,
               borderRadius: BorderRadius.circular(borderRadius),
+              border: Border.all(color: const Color(0x1AC4C6CF)),
               boxShadow: [
                 BoxShadow(
                   color: Colors.black.withValues(alpha: 0.05),
@@ -852,6 +790,7 @@ class _ProductsScreenState extends State<ProductsScreen>
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: const Color(0x1AC4C6CF)),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.05),

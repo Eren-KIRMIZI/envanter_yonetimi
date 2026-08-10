@@ -27,19 +27,16 @@ class _CreditScreenState extends State<CreditScreen>
       label: 'Aktif',
       icon: Icons.hourglass_top,
       color: const Color(0xFF3B82F6), // Mavi
-      gradient: const [Color(0xFF3B82F6), Color(0xFF1D4ED8)],
     ),
     _TabInfo(
       label: 'Ödenen',
       icon: Icons.check_circle,
       color: const Color(0xFF10B981), // Yeşil
-      gradient: const [Color(0xFF10B981), Color(0xFF059669)],
     ),
     _TabInfo(
       label: 'Vadesi Geçen',
       icon: Icons.error,
       color: const Color(0xFFEF4444), // Kırmızı
-      gradient: const [Color(0xFFEF4444), Color(0xFFDC2626)],
     ),
   ];
 
@@ -65,216 +62,196 @@ class _CreditScreenState extends State<CreditScreen>
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
+      backgroundColor: AppTheme.backgroundColor,
+      appBar: AppBar(
+        backgroundColor: AppTheme.backgroundColor,
+        foregroundColor: AppTheme.textPrimary,
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
+        title: const Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Veresiye',
+              style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
+            ),
+            Text(
+              'Müşteri borçlarını takip edin',
+              style: TextStyle(
+                fontSize: 12,
+                color: AppTheme.onSurfaceVariant,
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          Consumer<AuthProvider>(
+            builder: (context, authProvider, child) {
+              if (!authProvider.isAdmin) return const SizedBox.shrink();
+              return Padding(
+                padding: const EdgeInsets.only(right: AppTheme.base),
+                child: IconButton.filled(
+                  tooltip: 'Yeni Veresiye',
+                  icon: const Icon(Icons.add),
+                  onPressed: _navigateToAddCredit,
+                ),
+              );
+            },
+          ),
+        ],
+      ),
       body: Consumer<CreditProvider>(
         builder: (context, creditProvider, child) {
-          return CustomScrollView(
-            slivers: [
-              // Custom App Bar with Gradient
-              SliverAppBar(
-                expandedHeight: 180,
-                floating: false,
-                pinned: true,
-                backgroundColor: _tabs[_currentIndex].color,
-                flexibleSpace: FlexibleSpaceBar(
-                  background: Container(
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                        colors: _tabs[_currentIndex].gradient,
+          return Column(
+            children: [
+              // Özet istatistikler
+              Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  AppTheme.gutter,
+                  AppTheme.base,
+                  AppTheme.gutter,
+                  0,
+                ),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: _buildSummaryCard(
+                        icon: Icons.receipt_long,
+                        label: 'Toplam Alacak',
+                        value: '₺${creditProvider.totalCreditAmount.toStringAsFixed(0)}',
+                        color: AppTheme.secondaryContainer,
                       ),
                     ),
-                    child: SafeArea(
-                      child: Padding(
-                        padding: const EdgeInsets.all(20),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                              children: [
-                                const Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      'Veresiye Defteri',
-                                      style: TextStyle(
-                                        color: Colors.white,
-                                        fontSize: 24,
-                                        fontWeight: FontWeight.bold,
-                                      ),
-                                    ),
-                                    SizedBox(height: 4),
-                                    Text(
-                                      'Müşteri borçlarını takip edin',
-                                      style: TextStyle(
-                                        color: Colors.white70,
-                                        fontSize: 14,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                                Consumer<AuthProvider>(
-                                  builder: (context, authProvider, child) {
-                                    if (authProvider.isAdmin) {
-                                      return Container(
-                                        decoration: BoxDecoration(
-                                          color: Colors.white.withValues(alpha: 0.2),
-                                          borderRadius: BorderRadius.circular(12),
-                                        ),
-                                        child: IconButton(
-                                          icon: const Icon(Icons.add, color: Colors.white),
-                                          onPressed: _navigateToAddCredit,
-                                        ),
-                                      );
-                                    }
-                                    return const SizedBox.shrink();
-                                  },
-                                ),
-                              ],
-                            ),
-                            const Spacer(),
-                            // Özet Kartları
-                            Row(
-                              children: [
-                                _buildSummaryChip(
-                                  icon: Icons.receipt_long,
-                                  label: 'Toplam Alacak',
-                                  value: '₺${creditProvider.totalCreditAmount.toStringAsFixed(0)}',
-                                ),
-                                const SizedBox(width: 12),
-                                _buildSummaryChip(
-                                  icon: Icons.people,
-                                  label: 'Aktif Kayıt',
-                                  value: '${creditProvider.activeCreditCount}',
-                                ),
-                              ],
-                            ),
-                          ],
-                        ),
+                    const SizedBox(width: AppTheme.sm),
+                    Expanded(
+                      child: _buildSummaryCard(
+                        icon: Icons.people,
+                        label: 'Aktif Kayıt',
+                        value: '${creditProvider.activeCreditCount}',
+                        color: AppTheme.navyColor,
                       ),
                     ),
-                  ),
+                    const SizedBox(width: AppTheme.sm),
+                    Expanded(
+                      child: _buildSummaryCard(
+                        icon: Icons.error,
+                        label: 'Geciken',
+                        value: '${creditProvider.overdueCredits.length}',
+                        color: AppTheme.errorColor,
+                      ),
+                    ),
+                  ],
                 ),
               ),
 
-              // Tab Bar
-              SliverPersistentHeader(
-                pinned: true,
-                delegate: _SliverTabBarDelegate(
-                  child: Container(
-                    color: Colors.white,
-                    child: Padding(
-                      // vertical padding azaltıldı
-                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-                      child: Row(
-                        children: List.generate(_tabs.length, (index) {
-                          final tab = _tabs[index];
-                          final isSelected = _currentIndex == index;
-                          final count = _getTabCount(creditProvider, index);
-                          
-                          return Expanded(
-                            child: GestureDetector(
-                              onTap: () {
-                                _tabController.animateTo(index);
-                              },
-                              child: AnimatedContainer(
-                                duration: const Duration(milliseconds: 200),
-                                margin: const EdgeInsets.symmetric(horizontal: 4),
-                                // vertical padding biraz azaltıldı
-                                padding: const EdgeInsets.symmetric(vertical: 8),
-                                decoration: BoxDecoration(
-                                  gradient: isSelected
-                                      ? LinearGradient(colors: tab.gradient)
-                                      : null,
-                                  color: isSelected ? null : Colors.grey[100],
-                                  borderRadius: BorderRadius.circular(12),
-                                  boxShadow: isSelected
-                                      ? [
-                                          BoxShadow(
-                                            color: tab.color.withValues(alpha: 0.3),
-                                            blurRadius: 8,
-                                            offset: const Offset(0, 4),
-                                          ),
-                                        ]
-                                      : null,
-                                ),
-                                child: Column(
-                                  mainAxisSize: MainAxisSize.min,
-                                  mainAxisAlignment: MainAxisAlignment.center,
-                                  children: [
-                                    // Icon boyutu biraz küçültüldü
-                                    Icon(
-                                      tab.icon,
-                                      color: isSelected ? Colors.white : Colors.grey[600],
-                                      size: 16,
-                                    ),
-                                    const SizedBox(height: 4),
-                                    // Metin esnek yapıldı, tek satır ve taşma için ellipsis
-                                    Flexible(
-                                      child: Text(
-                                        tab.label,
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                        textAlign: TextAlign.center,
-                                        style: TextStyle(
-                                          color: isSelected ? Colors.white : Colors.grey[700],
-                                          fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
-                                          fontSize: 12,
-                                        ),
-                                      ),
-                                    ),
-                                    if (count > 0) ...[
-                                      const SizedBox(height: 4),
-                                      Container(
-                                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
-                                        decoration: BoxDecoration(
-                                          color: isSelected ? Colors.white.withValues(alpha: 0.3) : tab.color.withValues(alpha: 0.1),
-                                          borderRadius: BorderRadius.circular(10),
-                                        ),
-                                        child: Text(
-                                          count.toString(),
-                                          style: TextStyle(
-                                            color: isSelected ? Colors.white : tab.color,
-                                            fontSize: 10,
-                                            fontWeight: FontWeight.bold,
-                                          ),
-                                        ),
-                                      ),
-                                    ],
-                                  ],
+              // Segmentli filtre çipleri
+              Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  AppTheme.gutter,
+                  AppTheme.gutter,
+                  AppTheme.gutter,
+                  AppTheme.base,
+                ),
+                child: Row(
+                  children: List.generate(_tabs.length, (index) {
+                    final tab = _tabs[index];
+                    final isSelected = _currentIndex == index;
+                    final count = _getTabCount(creditProvider, index);
+                    return Expanded(
+                      child: GestureDetector(
+                        onTap: () => _tabController.animateTo(index),
+                        child: AnimatedContainer(
+                          duration: const Duration(milliseconds: 200),
+                          margin: const EdgeInsets.symmetric(horizontal: 3),
+                          padding: const EdgeInsets.symmetric(vertical: 10),
+                          decoration: BoxDecoration(
+                            color: isSelected
+                                ? AppTheme.secondaryContainer
+                                : AppTheme.surfaceContainerLow,
+                            borderRadius: BorderRadius.circular(AppTheme.radiusFull),
+                            border: Border.all(
+                              color: isSelected
+                                  ? AppTheme.secondaryContainer
+                                  : const Color(0xFFC4C6CF),
+                            ),
+                          ),
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Icon(
+                                tab.icon,
+                                color: isSelected
+                                    ? AppTheme.onSecondaryContainer
+                                    : AppTheme.onSurfaceVariant,
+                                size: 16,
+                              ),
+                              const SizedBox(width: 6),
+                              Text(
+                                tab.label,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  color: isSelected
+                                      ? AppTheme.onSecondaryContainer
+                                      : AppTheme.textPrimary,
+                                  fontWeight: isSelected
+                                      ? FontWeight.w700
+                                      : FontWeight.w500,
+                                  fontSize: 13,
                                 ),
                               ),
-                            ),
-                          );
-                        }),
+                              if (count > 0) ...[
+                                const SizedBox(width: 6),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 6,
+                                    vertical: 1,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: isSelected
+                                        ? Colors.white.withValues(alpha: 0.35)
+                                        : AppTheme.surfaceVariant,
+                                    borderRadius: BorderRadius.circular(
+                                      AppTheme.radiusFull,
+                                    ),
+                                  ),
+                                  child: Text(
+                                    count.toString(),
+                                    style: TextStyle(
+                                      color: isSelected
+                                          ? AppTheme.onSecondaryContainer
+                                          : AppTheme.textSecondary,
+                                      fontSize: 10,
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ],
+                          ),
+                        ),
                       ),
-                    ),
-                  ),
+                    );
+                  }),
                 ),
               ),
 
-              // Content
-              if (creditProvider.isLoading)
-                const SliverFillRemaining(
-                  child: Center(child: CircularProgressIndicator()),
-                )
-              else if (creditProvider.errorMessage != null)
-                SliverFillRemaining(
-                  child: _buildErrorState(creditProvider),
-                )
-              else
-                SliverFillRemaining(
-                  child: TabBarView(
-                    controller: _tabController,
-                    children: [
-                      _buildCreditList(creditProvider.activeCredits, 0),
-                      _buildCreditList(creditProvider.paidCredits, 1),
-                      _buildCreditList(creditProvider.overdueCredits, 2),
-                    ],
-                  ),
-                ),
+              // İçerik
+              Expanded(
+                child: creditProvider.isLoading
+                    ? const Center(child: CircularProgressIndicator())
+                    : creditProvider.errorMessage != null
+                        ? _buildErrorState(creditProvider)
+                        : TabBarView(
+                            controller: _tabController,
+                            children: [
+                              _buildCreditList(creditProvider.activeCredits, 0),
+                              _buildCreditList(creditProvider.paidCredits, 1),
+                              _buildCreditList(creditProvider.overdueCredits, 2),
+                            ],
+                          ),
+              ),
             ],
           );
         },
@@ -295,37 +272,57 @@ class _CreditScreenState extends State<CreditScreen>
     }
   }
 
-  Widget _buildSummaryChip({
+  Widget _buildSummaryCard({
     required IconData icon,
     required String label,
     required String value,
+    required Color color,
   }) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      padding: const EdgeInsets.all(AppTheme.sm),
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.2),
-        borderRadius: BorderRadius.circular(12),
+        color: AppTheme.surfaceContainerLowest,
+        borderRadius: BorderRadius.circular(AppTheme.radiusXl),
+        border: Border.all(color: const Color(0x1AC4C6CF)),
       ),
       child: Row(
         children: [
-          Icon(icon, color: Colors.white, size: 16),
-          const SizedBox(width: 8),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                label,
-                style: const TextStyle(color: Colors.white70, fontSize: 10),
-              ),
-              Text(
-                value,
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontSize: 14,
-                  fontWeight: FontWeight.bold,
+          Container(
+            padding: const EdgeInsets.all(AppTheme.base),
+            decoration: BoxDecoration(
+              color: color.withValues(alpha: 0.12),
+              borderRadius: BorderRadius.circular(AppTheme.base),
+            ),
+            child: Icon(icon, color: color, size: 18),
+          ),
+          const SizedBox(width: AppTheme.sm),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: AppTheme.textSecondary,
+                    fontSize: 10,
+                    fontWeight: FontWeight.w500,
+                  ),
                 ),
-              ),
-            ],
+                const SizedBox(height: 2),
+                Text(
+                  value,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: AppTheme.textPrimary,
+                    fontSize: 14,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ],
+            ),
           ),
         ],
       ),
@@ -446,13 +443,14 @@ class _CreditScreenState extends State<CreditScreen>
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        boxShadow: [
+        color: AppTheme.surfaceContainerLowest,
+        borderRadius: BorderRadius.circular(AppTheme.radiusXl),
+        border: Border.all(color: const Color(0x1AC4C6CF)),
+        boxShadow: const [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.05),
-            blurRadius: 10,
-            offset: const Offset(0, 4),
+            color: Color(0x14000613),
+            blurRadius: 24,
+            offset: Offset(0, 8),
           ),
         ],
       ),
@@ -464,7 +462,9 @@ class _CreditScreenState extends State<CreditScreen>
             width: 48,
             height: 48,
             decoration: BoxDecoration(
-              gradient: LinearGradient(colors: tab.gradient),
+              gradient: const LinearGradient(
+                colors: [AppTheme.navyColor, Color(0xFF00335C)],
+              ),
               borderRadius: BorderRadius.circular(12),
             ),
             child: Center(
@@ -586,10 +586,10 @@ class _CreditScreenState extends State<CreditScreen>
             Container(
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
-                color: Colors.grey[50],
+                color: AppTheme.surfaceContainerLow,
                 borderRadius: const BorderRadius.only(
-                  bottomLeft: Radius.circular(16),
-                  bottomRight: Radius.circular(16),
+                  bottomLeft: Radius.circular(AppTheme.radiusXl),
+                  bottomRight: Radius.circular(AppTheme.radiusXl),
                 ),
               ),
               child: Column(
@@ -1016,35 +1016,10 @@ class _TabInfo {
   final String label;
   final IconData icon;
   final Color color;
-  final List<Color> gradient;
 
   _TabInfo({
     required this.label,
     required this.icon,
     required this.color,
-    required this.gradient,
   });
-}
-
-// Sliver Tab Bar Delegate
-class _SliverTabBarDelegate extends SliverPersistentHeaderDelegate {
-  final Widget child;
-
-  _SliverTabBarDelegate({required this.child});
-
-  @override
-  double get minExtent => 82.0;
-
-  @override
-  double get maxExtent => 82.0;
-
-  @override
-  Widget build(BuildContext context, double shrinkOffset, bool overlapsContent) {
-    return child;
-  }
-
-  @override
-  bool shouldRebuild(covariant _SliverTabBarDelegate oldDelegate) {
-    return child != oldDelegate.child;
-  }
 }

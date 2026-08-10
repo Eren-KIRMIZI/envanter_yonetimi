@@ -68,7 +68,8 @@ class _PublicBusinessScreenState extends State<PublicBusinessScreen> {
       _filteredProducts = _products.where((p) {
         final matchesCategory =
             _selectedCategory == 'Tümü' || p.category == _selectedCategory;
-        final matchesQuery = q.isEmpty ||
+        final matchesQuery =
+            q.isEmpty ||
             p.name.toLowerCase().contains(q) ||
             p.brand.toLowerCase().contains(q) ||
             p.barcode.toLowerCase().contains(q);
@@ -80,16 +81,24 @@ class _PublicBusinessScreenState extends State<PublicBusinessScreen> {
   Future<void> _launchEmail() async {
     final uri = Uri.parse('mailto:${business.email}');
     if (await canLaunchUrl(uri)) {
-      await launchUrl(uri,
-          mode: kIsWeb ? LaunchMode.externalApplication : LaunchMode.platformDefault);
+      await launchUrl(
+        uri,
+        mode: kIsWeb
+            ? LaunchMode.externalApplication
+            : LaunchMode.platformDefault,
+      );
     }
   }
 
   Future<void> _launchPhone() async {
     final uri = Uri.parse('tel:${business.phone}');
     if (await canLaunchUrl(uri)) {
-      await launchUrl(uri,
-          mode: kIsWeb ? LaunchMode.externalApplication : LaunchMode.platformDefault);
+      await launchUrl(
+        uri,
+        mode: kIsWeb
+            ? LaunchMode.externalApplication
+            : LaunchMode.platformDefault,
+      );
     }
   }
 
@@ -97,9 +106,8 @@ class _PublicBusinessScreenState extends State<PublicBusinessScreen> {
     Navigator.push(
       context,
       MaterialPageRoute(
-        builder: (context) => BookAppointmentScreen(
-          preselectedBusinessId: business.id,
-        ),
+        builder: (context) =>
+            BookAppointmentScreen(preselectedBusinessId: business.id),
       ),
     );
   }
@@ -112,7 +120,7 @@ class _PublicBusinessScreenState extends State<PublicBusinessScreen> {
         : <String>['Tümü', ...business.categories];
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
+      backgroundColor: AppTheme.backgroundColor,
       appBar: AppBar(
         title: const Text('İşletme'),
         backgroundColor: Colors.white,
@@ -124,14 +132,17 @@ class _PublicBusinessScreenState extends State<PublicBusinessScreen> {
           _buildHeader(),
           Container(
             color: Colors.white,
-            padding: EdgeInsets.symmetric(vertical: 8, horizontal: isWeb ? 16 : 8),
+            padding: EdgeInsets.symmetric(
+              vertical: 8,
+              horizontal: isWeb ? 16 : 8,
+            ),
             child: TextField(
               controller: _searchController,
               decoration: InputDecoration(
                 hintText: 'Ürün adı, marka veya barkod ara...',
                 prefixIcon: const Icon(Icons.search),
                 filled: true,
-                fillColor: const Color(0xFFF1F5F9),
+                fillColor: AppTheme.surfaceContainerLow,
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(12),
                   borderSide: BorderSide.none,
@@ -143,27 +154,32 @@ class _PublicBusinessScreenState extends State<PublicBusinessScreen> {
           if (business.categories.isNotEmpty)
             Container(
               color: Colors.white,
-              padding: EdgeInsets.symmetric(vertical: 8, horizontal: isWeb ? 16 : 8),
+              padding: EdgeInsets.symmetric(
+                vertical: 8,
+                horizontal: isWeb ? 16 : 8,
+              ),
               child: isWeb
                   ? Wrap(
                       spacing: 8,
                       runSpacing: 8,
                       children: categories
-                          .map((c) => FilterChip(
-                                selected: _selectedCategory == c,
-                                label: Text(c),
-                                selectedColor: AppTheme.primaryColor,
-                                checkmarkColor: Colors.white,
-                                labelStyle: TextStyle(
-                                  color: _selectedCategory == c
-                                      ? Colors.white
-                                      : Colors.black87,
-                                ),
-                                onSelected: (_) {
-                                  _selectedCategory = c;
-                                  _applyFilters();
-                                },
-                              ))
+                          .map(
+                            (c) => FilterChip(
+                              selected: _selectedCategory == c,
+                              label: Text(c),
+                              selectedColor: AppTheme.primaryColor,
+                              checkmarkColor: Colors.white,
+                              labelStyle: TextStyle(
+                                color: _selectedCategory == c
+                                    ? Colors.white
+                                    : Colors.black87,
+                              ),
+                              onSelected: (_) {
+                                _selectedCategory = c;
+                                _applyFilters();
+                              },
+                            ),
+                          )
                           .toList(),
                     )
                   : SizedBox(
@@ -324,10 +340,7 @@ class _PublicBusinessScreenState extends State<PublicBusinessScreen> {
         children: [
           Icon(icon, color: Colors.white, size: 14),
           const SizedBox(width: 5),
-          Text(
-            text,
-            style: const TextStyle(color: Colors.white, fontSize: 12),
-          ),
+          Text(text, style: const TextStyle(color: Colors.white, fontSize: 12)),
         ],
       ),
     );
@@ -344,8 +357,10 @@ class _PublicBusinessScreenState extends State<PublicBusinessScreen> {
           children: [
             Icon(Icons.error_outline, size: 64, color: Colors.red[300]),
             const SizedBox(height: 16),
-            Text('Ürünler yüklenemedi: $_error',
-                style: TextStyle(color: Colors.red[700])),
+            Text(
+              'Ürünler yüklenemedi: $_error',
+              style: TextStyle(color: Colors.red[700]),
+            ),
           ],
         ),
       );
@@ -355,10 +370,12 @@ class _PublicBusinessScreenState extends State<PublicBusinessScreen> {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(Icons.search_off, size: 64, color: Colors.grey[400]),
+            Icon(Icons.search_off, size: 64, color: AppTheme.outline),
             const SizedBox(height: 16),
-            Text('Ürün bulunamadı',
-                style: TextStyle(color: Colors.grey[600], fontSize: 16)),
+            Text(
+              'Ürün bulunamadı',
+              style: TextStyle(color: AppTheme.onSurfaceVariant, fontSize: 16),
+            ),
           ],
         ),
       );
@@ -380,10 +397,26 @@ class _PublicBusinessScreenState extends State<PublicBusinessScreen> {
   }
 
   Widget _buildProductCard(ProductModel product, bool isWeb) {
-    return Card(
-      elevation: 2,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-      margin: EdgeInsets.zero,
+    return Container(
+      decoration: BoxDecoration(
+        color: AppTheme.surfaceContainerLowest,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(
+          color: AppTheme.outlineVariant.withValues(alpha: 0.2),
+        ),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x0A000613),
+            blurRadius: 16,
+            offset: Offset(0, 4),
+          ),
+          BoxShadow(
+            color: Color(0x14000613),
+            blurRadius: 24,
+            offset: Offset(0, 8),
+          ),
+        ],
+      ),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: () {
@@ -399,7 +432,7 @@ class _PublicBusinessScreenState extends State<PublicBusinessScreen> {
           children: [
             Container(
               height: isWeb ? 180 : 130,
-              color: Colors.grey[100],
+              color: AppTheme.surfaceContainerLow,
               child: product.imageUrls.isNotEmpty
                   ? Image.network(
                       product.imageUrls.first,
@@ -407,13 +440,21 @@ class _PublicBusinessScreenState extends State<PublicBusinessScreen> {
                       width: double.infinity,
                       height: double.infinity,
                       errorBuilder: (context, error, stackTrace) => Container(
-                        color: Colors.grey[200],
-                        child: const Icon(Icons.image, size: 40, color: Colors.grey),
+                        color: AppTheme.surfaceVariant,
+                        child: const Icon(
+                          Icons.image,
+                          size: 40,
+                          color: AppTheme.outline,
+                        ),
                       ),
                     )
                   : Container(
-                      color: Colors.grey[200],
-                      child: const Icon(Icons.image, size: 40, color: Colors.grey),
+                      color: AppTheme.surfaceVariant,
+                      child: const Icon(
+                        Icons.image,
+                        size: 40,
+                        color: AppTheme.outline,
+                      ),
                     ),
             ),
             Expanded(
@@ -436,7 +477,7 @@ class _PublicBusinessScreenState extends State<PublicBusinessScreen> {
                       product.brand,
                       style: TextStyle(
                         fontSize: 11,
-                        color: Colors.grey[600],
+                        color: AppTheme.onSurfaceVariant,
                       ),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,

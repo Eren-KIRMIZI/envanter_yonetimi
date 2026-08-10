@@ -6,6 +6,7 @@ import '../../../shared/models/credit_model.dart';
 import '../../../shared/models/product_model.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/errors/app_exception.dart';
+import '../../../shared/widgets/app_widgets.dart';
 import '../../products/providers/product_provider.dart';
 import '../providers/credit_provider.dart';
 import '../widgets/product_selector_widget.dart';
@@ -65,36 +66,36 @@ class _AddCreditScreenState extends State<AddCreditScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
+      backgroundColor: AppTheme.backgroundColor,
       appBar: AppBar(
-        backgroundColor: AppTheme.primaryColor,
-        foregroundColor: Colors.white,
-        title: const Text('Yeni Veresiye'),
+        backgroundColor: AppTheme.backgroundColor,
+        foregroundColor: AppTheme.textPrimary,
+        surfaceTintColor: Colors.transparent,
         elevation: 0,
-        actions: [
-          Container(
-            margin: const EdgeInsets.only(right: 8),
-            child: TextButton.icon(
-              onPressed: _items.isEmpty || _isLoading ? null : _saveCredit,
-              icon: _isLoading
-                  ? const SizedBox(
-                      width: 16,
-                      height: 16,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                        color: Colors.white,
-                      ),
-                    )
-                  : const Icon(Icons.save, color: Colors.white),
-              label: Text(
-                'Kaydet',
-                style: TextStyle(
-                  color: _items.isEmpty ? Colors.white54 : Colors.white,
-                  fontWeight: FontWeight.bold,
-                ),
+        title: const Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Veresiye Ekle',
+              style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
+            ),
+            Text(
+              'Müşteri bilgileri, ürünler ve ödeme detayları',
+              style: TextStyle(
+                fontSize: 12,
+                color: AppTheme.onSurfaceVariant,
+                fontWeight: FontWeight.w500,
               ),
             ),
+          ],
+        ),
+        actions: [
+          IconButton(
+            tooltip: 'Kapat',
+            icon: const Icon(Icons.close),
+            onPressed: () => Navigator.of(context).pop(),
           ),
+          const SizedBox(width: AppTheme.base),
         ],
       ),
       body: Form(
@@ -158,13 +159,14 @@ class _AddCreditScreenState extends State<AddCreditScreen> {
             const SizedBox(height: 12),
             Container(
               decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(12),
-                boxShadow: [
+                color: AppTheme.surfaceContainerLowest,
+                borderRadius: BorderRadius.circular(AppTheme.radiusXl),
+                border: Border.all(color: const Color(0x1AC4C6CF)),
+                boxShadow: const [
                   BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.05),
-                    blurRadius: 10,
-                    offset: const Offset(0, 4),
+                    color: Color(0x14000613),
+                    blurRadius: 24,
+                    offset: Offset(0, 8),
                   ),
                 ],
               ),
@@ -195,15 +197,12 @@ class _AddCreditScreenState extends State<AddCreditScreen> {
       // Floating Total Bar
       bottomNavigationBar: _items.isNotEmpty
           ? Container(
-              padding: const EdgeInsets.all(16),
+              padding: const EdgeInsets.all(AppTheme.gutter),
               decoration: BoxDecoration(
-                color: Colors.white,
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.1),
-                    blurRadius: 10,
-                    offset: const Offset(0, -4),
-                  ),
+                color: AppTheme.surfaceContainerLowest,
+                border: const Border(top: BorderSide(color: Color(0x1AC4C6CF))),
+                boxShadow: const [
+                  BoxShadow(color: Color(0x0A000613), blurRadius: 16, offset: Offset(0, -4)),
                 ],
               ),
               child: SafeArea(
@@ -215,38 +214,31 @@ class _AddCreditScreenState extends State<AddCreditScreen> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            'Toplam Tutar',
-                            style: TextStyle(color: Colors.grey[600]),
+                            'Toplam',
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w500,
+                              color: AppTheme.textSecondary,
+                            ),
                           ),
                           Text(
                             '₺${_totalAmount.toStringAsFixed(2)}',
                             style: const TextStyle(
                               fontSize: 24,
-                              fontWeight: FontWeight.bold,
-                              color: AppTheme.primaryColor,
+                              fontWeight: FontWeight.w700,
+                              color: AppTheme.primaryContainer,
                             ),
                           ),
                         ],
                       ),
                     ),
-                    ElevatedButton.icon(
+                    const SizedBox(width: AppTheme.sm),
+                    GradientButton(
+                      label: _isLoading ? 'Oluşturuluyor...' : 'Veresiye Oluştur',
                       onPressed: _isLoading ? null : _saveCredit,
-                      icon: _isLoading
-                          ? const SizedBox(
-                              width: 16,
-                              height: 16,
-                              child: CircularProgressIndicator(strokeWidth: 2),
-                            )
-                          : const Icon(Icons.check),
-                      label: const Text('Veresiye Oluştur'),
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: AppTheme.primaryColor,
-                        foregroundColor: Colors.white,
-                        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                      ),
+                      icon: Icons.check_circle,
+                      isLoading: _isLoading,
+                      pill: true,
                     ),
                   ],
                 ),
@@ -264,20 +256,22 @@ class _AddCreditScreenState extends State<AddCreditScreen> {
     return Row(
       children: [
         Container(
-          padding: const EdgeInsets.all(8),
+          padding: const EdgeInsets.all(AppTheme.base),
           decoration: BoxDecoration(
-            color: color.withValues(alpha: 0.1),
-            borderRadius: BorderRadius.circular(8),
+            color: color.withValues(alpha: 0.12),
+            borderRadius: BorderRadius.circular(AppTheme.base),
           ),
-          child: Icon(icon, color: color, size: 18),
+          child: Icon(icon, color: color, size: 20),
         ),
-        const SizedBox(width: 12),
-        Text(
-          title,
-          style: TextStyle(
-            fontSize: 16,
-            fontWeight: FontWeight.bold,
-            color: color,
+        const SizedBox(width: AppTheme.sm),
+        Expanded(
+          child: Text(
+            title,
+            style: const TextStyle(
+              fontSize: 16,
+              fontWeight: FontWeight.w700,
+              color: AppTheme.textPrimary,
+            ),
           ),
         ),
       ],
@@ -288,13 +282,14 @@ class _AddCreditScreenState extends State<AddCreditScreen> {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        boxShadow: [
+        color: AppTheme.surfaceContainerLowest,
+        borderRadius: BorderRadius.circular(AppTheme.radiusXl),
+        border: Border.all(color: const Color(0x1AC4C6CF)),
+        boxShadow: const [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.05),
-            blurRadius: 10,
-            offset: const Offset(0, 4),
+            color: Color(0x14000613),
+            blurRadius: 24,
+            offset: Offset(0, 8),
           ),
         ],
       ),
@@ -364,13 +359,14 @@ class _AddCreditScreenState extends State<AddCreditScreen> {
   Widget _buildItemsList() {
     return Container(
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        boxShadow: [
+        color: AppTheme.surfaceContainerLowest,
+        borderRadius: BorderRadius.circular(AppTheme.radiusXl),
+        border: Border.all(color: const Color(0x1AC4C6CF)),
+        boxShadow: const [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.05),
-            blurRadius: 10,
-            offset: const Offset(0, 4),
+            color: Color(0x14000613),
+            blurRadius: 24,
+            offset: Offset(0, 8),
           ),
         ],
       ),
@@ -388,7 +384,7 @@ class _AddCreditScreenState extends State<AddCreditScreen> {
               height: 44,
               decoration: BoxDecoration(
                 gradient: const LinearGradient(
-                  colors: [Color(0xFF8B5CF6), Color(0xFF7C3AED)],
+                  colors: [AppTheme.navyColor, Color(0xFF00335C)],
                 ),
                 borderRadius: BorderRadius.circular(10),
               ),
@@ -512,17 +508,13 @@ class _AddCreditScreenState extends State<AddCreditScreen> {
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [Color(0xFF3B82F6), Color(0xFF1D4ED8)],
-        ),
-        borderRadius: BorderRadius.circular(16),
-        boxShadow: [
+        gradient: AppTheme.gradientCta,
+        borderRadius: BorderRadius.circular(AppTheme.radiusXl),
+        boxShadow: const [
           BoxShadow(
-            color: const Color(0xFF3B82F6).withValues(alpha: 0.3),
-            blurRadius: 12,
-            offset: const Offset(0, 6),
+            color: Color(0x66FD8B00),
+            blurRadius: 16,
+            offset: Offset(0, 6),
           ),
         ],
       ),
@@ -535,9 +527,10 @@ class _AddCreditScreenState extends State<AddCreditScreen> {
               const Text(
                 'TOPLAM TUTAR',
                 style: TextStyle(
-                  color: Colors.white70,
+                  color: Colors.white,
                   fontSize: 12,
-                  fontWeight: FontWeight.w500,
+                  fontWeight: FontWeight.w600,
+                  letterSpacing: 0.6,
                 ),
               ),
               const SizedBox(height: 4),
@@ -547,7 +540,9 @@ class _AddCreditScreenState extends State<AddCreditScreen> {
                   const SizedBox(width: 8),
                   Text(
                     '${_items.length} ürün',
-                    style: const TextStyle(color: Colors.white70),
+                    style: TextStyle(
+                      color: Colors.white.withValues(alpha: 0.9),
+                    ),
                   ),
                 ],
               ),

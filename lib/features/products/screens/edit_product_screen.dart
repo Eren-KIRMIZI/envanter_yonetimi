@@ -133,56 +133,44 @@ class _EditProductScreenState extends State<EditProductScreen>
     return UsbBarcodeListener(
       onBarcodeScanned: handleUsbBarcode,
       child: Scaffold(
-        body: Container(
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [
-                AppTheme.primaryColor.withValues(alpha: 0.05),
-                Colors.white,
-                AppTheme.primaryColor.withValues(alpha: 0.02),
-              ],
-            ),
-          ),
-          child: SafeArea(
-            child: Column(
-              children: [
-                // Modern AppBar
-                _buildModernAppBar(),
-                // Form Content
-                Expanded(
-                  child: FadeTransition(
-                    opacity: _fadeAnimation,
-                    child: Form(
-                      key: _formKey,
-                      child: SingleChildScrollView(
-                        padding: const EdgeInsets.all(20.0),
-                        child: Column(
-                          children: [
-                            // Ürün Resmi Alanı
-                            _buildPhotoSection(),
-                            const SizedBox(height: 20),
-                            // Ürün Bilgileri
-                            _buildProductInfoSection(),
-                            const SizedBox(height: 20),
-                            // Fiyat ve Stok Bilgileri
-                            _buildPriceStockSection(),
-                            const SizedBox(height: 20),
-                            // Barkod Alanı
-                            _buildBarcodeSection(),
-                            const SizedBox(height: 20),
-                            // Kaydet Butonu
-                            _buildSaveButton(),
-                            const SizedBox(height: 20),
-                          ],
-                        ),
+        backgroundColor: AppTheme.backgroundColor,
+        body: SafeArea(
+          child: Column(
+            children: [
+              // Modern AppBar
+              _buildModernAppBar(),
+              // Form Content
+              Expanded(
+                child: FadeTransition(
+                  opacity: _fadeAnimation,
+                  child: Form(
+                    key: _formKey,
+                    child: SingleChildScrollView(
+                      padding: const EdgeInsets.all(20.0),
+                      child: Column(
+                        children: [
+                          // Ürün Resmi Alanı
+                          _buildPhotoSection(),
+                          const SizedBox(height: 20),
+                          // Ürün Bilgileri
+                          _buildProductInfoSection(),
+                          const SizedBox(height: 20),
+                          // Fiyat ve Stok Bilgileri
+                          _buildPriceStockSection(),
+                          const SizedBox(height: 20),
+                          // Barkod Alanı
+                          _buildBarcodeSection(),
+                          const SizedBox(height: 20),
+                          // Kaydet Butonu
+                          _buildSaveButton(),
+                          const SizedBox(height: 20),
+                        ],
                       ),
                     ),
                   ),
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
         ),
       ),
@@ -363,7 +351,9 @@ class _EditProductScreenState extends State<EditProductScreen>
                   iconColor: Colors.amber,
                   isRequired: true,
                   suffixText: '₺',
-                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                  keyboardType: const TextInputType.numberWithOptions(
+                    decimal: true,
+                  ),
                   inputFormatters: [
                     FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]')),
                   ],
@@ -547,7 +537,7 @@ class _EditProductScreenState extends State<EditProductScreen>
             color: Colors.transparent,
             child: InkWell(
               onTap: _isLoading ? null : _updateProduct,
-              borderRadius: BorderRadius.circular(16),
+              borderRadius: BorderRadius.circular(28),
               child: Container(
                 alignment: Alignment.center,
                 child: _isLoading
@@ -556,7 +546,9 @@ class _EditProductScreenState extends State<EditProductScreen>
                         height: 24,
                         child: CircularProgressIndicator(
                           strokeWidth: 2.5,
-                          valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                          valueColor: AlwaysStoppedAnimation<Color>(
+                            Colors.white,
+                          ),
                         ),
                       )
                     : const Row(
@@ -591,14 +583,21 @@ class _EditProductScreenState extends State<EditProductScreen>
   }) {
     return Container(
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(20),
-        boxShadow: [
+        color: AppTheme.surfaceContainerLowest,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(
+          color: AppTheme.outlineVariant.withValues(alpha: 0.1),
+        ),
+        boxShadow: const [
           BoxShadow(
-            color: iconColor.withValues(alpha: 0.1),
-            blurRadius: 15,
-            offset: const Offset(0, 4),
-            spreadRadius: 0,
+            color: Color(0x0A000613),
+            blurRadius: 16,
+            offset: Offset(0, 4),
+          ),
+          BoxShadow(
+            color: Color(0x14000613),
+            blurRadius: 24,
+            offset: Offset(0, 8),
           ),
         ],
       ),
@@ -613,7 +612,7 @@ class _EditProductScreenState extends State<EditProductScreen>
                   padding: const EdgeInsets.all(10),
                   decoration: BoxDecoration(
                     color: iconColor.withValues(alpha: 0.1),
-                    borderRadius: BorderRadius.circular(12),
+                    borderRadius: BorderRadius.circular(10),
                   ),
                   child: Icon(icon, color: iconColor, size: 24),
                 ),
@@ -623,7 +622,7 @@ class _EditProductScreenState extends State<EditProductScreen>
                   style: TextStyle(
                     fontSize: 18,
                     fontWeight: FontWeight.bold,
-                    color: Colors.grey[800],
+                    color: AppTheme.textPrimary,
                     letterSpacing: 0.3,
                   ),
                 ),
@@ -653,10 +652,10 @@ class _EditProductScreenState extends State<EditProductScreen>
   }) {
     return Container(
       decoration: BoxDecoration(
-        color: Colors.grey[50],
-        borderRadius: BorderRadius.circular(14),
+        color: AppTheme.surfaceContainerLowest,
+        borderRadius: BorderRadius.circular(12),
         border: Border.all(
-          color: Colors.grey[200]!,
+          color: AppTheme.outlineVariant.withValues(alpha: 0.1),
           width: 1.5,
         ),
       ),
@@ -666,10 +665,7 @@ class _EditProductScreenState extends State<EditProductScreen>
         inputFormatters: inputFormatters,
         maxLines: maxLines,
         validator: validator,
-        style: TextStyle(
-          color: Colors.grey[800],
-          fontSize: 15,
-        ),
+        style: TextStyle(color: AppTheme.textPrimary, fontSize: 15),
         decoration: InputDecoration(
           labelText: isRequired ? '$label *' : label,
           hintText: hint,
@@ -693,14 +689,8 @@ class _EditProductScreenState extends State<EditProductScreen>
             horizontal: 16,
             vertical: 16,
           ),
-          labelStyle: TextStyle(
-            color: Colors.grey[600],
-            fontSize: 14,
-          ),
-          hintStyle: TextStyle(
-            color: Colors.grey[400],
-            fontSize: 14,
-          ),
+          labelStyle: TextStyle(color: AppTheme.textSecondary, fontSize: 14),
+          hintStyle: TextStyle(color: AppTheme.outline, fontSize: 14),
         ),
       ),
     );
@@ -717,10 +707,10 @@ class _EditProductScreenState extends State<EditProductScreen>
   }) {
     return Container(
       decoration: BoxDecoration(
-        color: Colors.grey[50],
-        borderRadius: BorderRadius.circular(14),
+        color: AppTheme.surfaceContainerLowest,
+        borderRadius: BorderRadius.circular(12),
         border: Border.all(
-          color: Colors.grey[200]!,
+          color: AppTheme.outlineVariant.withValues(alpha: 0.1),
           width: 1.5,
         ),
       ),
@@ -746,24 +736,15 @@ class _EditProductScreenState extends State<EditProductScreen>
             horizontal: 16,
             vertical: 16,
           ),
-          labelStyle: TextStyle(
-            color: Colors.grey[600],
-            fontSize: 14,
-          ),
+          labelStyle: TextStyle(color: AppTheme.textSecondary, fontSize: 14),
         ),
         items: items,
         onChanged: onChanged,
         validator: validator,
         isExpanded: true,
-        style: TextStyle(
-          color: Colors.grey[800],
-          fontSize: 15,
-        ),
+        style: TextStyle(color: AppTheme.textPrimary, fontSize: 15),
         dropdownColor: Colors.white,
-        icon: Icon(
-          Icons.arrow_drop_down,
-          color: iconColor,
-        ),
+        icon: Icon(Icons.arrow_drop_down, color: iconColor),
       ),
     );
   }
@@ -809,9 +790,7 @@ class _EditProductScreenState extends State<EditProductScreen>
             children: [
               const Icon(Icons.check_circle, color: Colors.white),
               const SizedBox(width: 12),
-              Expanded(
-                child: Text('Barkod başarıyla tarandı: $result'),
-              ),
+              Expanded(child: Text('Barkod başarıyla tarandı: $result')),
             ],
           ),
           backgroundColor: AppTheme.successColor,

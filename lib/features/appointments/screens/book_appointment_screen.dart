@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:intl/intl.dart';
+import '../../../core/theme/app_theme.dart';
+import '../../../shared/widgets/app_widgets.dart';
 import '../providers/appointment_provider.dart';
 import '../../../shared/models/user_model.dart';
 import '../../../core/errors/app_exception.dart';
@@ -8,8 +10,13 @@ import '../../home/services/public_service.dart';
 
 class BookAppointmentScreen extends StatefulWidget {
   final String? preselectedBusinessId;
+  final bool hideAppBar;
 
-  const BookAppointmentScreen({Key? key, this.preselectedBusinessId}) : super(key: key);
+  const BookAppointmentScreen({
+    Key? key,
+    this.preselectedBusinessId,
+    this.hideAppBar = false,
+  }) : super(key: key);
 
   @override
   State<BookAppointmentScreen> createState() => _BookAppointmentScreenState();
@@ -221,29 +228,36 @@ class _BookAppointmentScreenState extends State<BookAppointmentScreen> {
     final dateStr = DateFormat('d MMMM yyyy', 'tr_TR').format(_selectedDate);
     final timeStr = _selectedTime.format(context);
 
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Yeni Randevu'),
-      ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(16.0),
-        child: Form(
+    final body = SingleChildScrollView(
+      padding: const EdgeInsets.all(16.0),
+      child: Form(
           key: _formKey,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               // İşletme Seçimi Kartı
-              Card(
-                elevation: 2,
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+              Container(
+                decoration: BoxDecoration(
+                  color: AppTheme.surfaceContainerLowest,
+                  borderRadius: BorderRadius.circular(AppTheme.radiusXl),
+                  border: Border.all(color: const Color(0x1AC4C6CF)),
+                  boxShadow: const [
+                    BoxShadow(
+                      color: Color(0x14000613),
+                      blurRadius: 24,
+                      offset: Offset(0, 8),
+                    ),
+                  ],
+                ),
                 child: Padding(
                   padding: const EdgeInsets.all(16.0),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text(
-                        'İşletme Seçimi',
-                        style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                      const SectionHeader(
+                        icon: Icons.business,
+                        title: 'İşletme Seçimi',
+                        color: AppTheme.secondaryContainer,
                       ),
                       const SizedBox(height: 16),
                       _isLoadingBusinesses
@@ -282,17 +296,28 @@ class _BookAppointmentScreenState extends State<BookAppointmentScreen> {
               ),
               const SizedBox(height: 16),
               // Müşteri Bilgileri Kartı
-              Card(
-                elevation: 2,
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+              Container(
+                decoration: BoxDecoration(
+                  color: AppTheme.surfaceContainerLowest,
+                  borderRadius: BorderRadius.circular(AppTheme.radiusXl),
+                  border: Border.all(color: const Color(0x1AC4C6CF)),
+                  boxShadow: const [
+                    BoxShadow(
+                      color: Color(0x14000613),
+                      blurRadius: 24,
+                      offset: Offset(0, 8),
+                    ),
+                  ],
+                ),
                 child: Padding(
                   padding: const EdgeInsets.all(16.0),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text(
-                        'Müşteri Bilgileri',
-                        style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                      const SectionHeader(
+                        icon: Icons.person,
+                        title: 'Müşteri Bilgileri',
+                        color: AppTheme.navyColor,
                       ),
                       const SizedBox(height: 16),
                       TextFormField(
@@ -332,17 +357,28 @@ class _BookAppointmentScreenState extends State<BookAppointmentScreen> {
               const SizedBox(height: 16),
 
               // Tarih ve Saat Kartı
-              Card(
-                elevation: 2,
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+              Container(
+                decoration: BoxDecoration(
+                  color: AppTheme.surfaceContainerLowest,
+                  borderRadius: BorderRadius.circular(AppTheme.radiusXl),
+                  border: Border.all(color: const Color(0x1AC4C6CF)),
+                  boxShadow: const [
+                    BoxShadow(
+                      color: Color(0x14000613),
+                      blurRadius: 24,
+                      offset: Offset(0, 8),
+                    ),
+                  ],
+                ),
                 child: Padding(
                   padding: const EdgeInsets.all(16.0),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text(
-                        'Zamanlama',
-                        style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                      const SectionHeader(
+                        icon: Icons.schedule,
+                        title: 'Zamanlama',
+                        color: AppTheme.successColor,
                       ),
                       const SizedBox(height: 16),
                       Row(
@@ -383,17 +419,28 @@ class _BookAppointmentScreenState extends State<BookAppointmentScreen> {
               const SizedBox(height: 16),
 
               // Notlar Kartı
-              Card(
-                elevation: 2,
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+              Container(
+                decoration: BoxDecoration(
+                  color: AppTheme.surfaceContainerLowest,
+                  borderRadius: BorderRadius.circular(AppTheme.radiusXl),
+                  border: Border.all(color: const Color(0x1AC4C6CF)),
+                  boxShadow: const [
+                    BoxShadow(
+                      color: Color(0x14000613),
+                      blurRadius: 24,
+                      offset: Offset(0, 8),
+                    ),
+                  ],
+                ),
                 child: Padding(
                   padding: const EdgeInsets.all(16.0),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text(
-                        'Notlar',
-                        style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                      const SectionHeader(
+                        icon: Icons.note,
+                        title: 'Notlar',
+                        color: AppTheme.textSecondary,
                       ),
                       const SizedBox(height: 16),
                       TextFormField(
@@ -412,29 +459,51 @@ class _BookAppointmentScreenState extends State<BookAppointmentScreen> {
               const SizedBox(height: 24),
 
               // Kaydet Butonu
-              SizedBox(
-                height: 50,
-                child: ElevatedButton(
-                  onPressed: _isLoading ? null : _saveAppointment,
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: Theme.of(context).primaryColor,
-                    foregroundColor: Colors.white,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                  ),
-                  child: _isLoading
-                      ? const CircularProgressIndicator(color: Colors.white)
-                      : const Text(
-                          'Randevuyu Kaydet',
-                          style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-                        ),
-                ),
+              GradientButton(
+                label: _isLoading ? 'Kaydediliyor...' : 'Randevuyu Kaydet',
+                onPressed: _isLoading ? null : _saveAppointment,
+                icon: Icons.check_circle,
+                isLoading: _isLoading,
+                pill: true,
               ),
             ],
           ),
         ),
+    );
+
+    if (widget.hideAppBar) {
+      return Scaffold(
+        backgroundColor: AppTheme.backgroundColor,
+        body: body,
+      );
+    }
+
+    return Scaffold(
+      backgroundColor: AppTheme.backgroundColor,
+      appBar: AppBar(
+        backgroundColor: AppTheme.backgroundColor,
+        foregroundColor: AppTheme.textPrimary,
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
+        title: const Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Yeni Randevu',
+              style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
+            ),
+            Text(
+              'Randevu bilgilerini doldurun',
+              style: TextStyle(
+                fontSize: 12,
+                color: AppTheme.onSurfaceVariant,
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+          ],
+        ),
       ),
+      body: body,
     );
   }
 

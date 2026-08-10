@@ -13,7 +13,8 @@ class PublicProductSearchScreen extends StatefulWidget {
   const PublicProductSearchScreen({super.key});
 
   @override
-  State<PublicProductSearchScreen> createState() => _PublicProductSearchScreenState();
+  State<PublicProductSearchScreen> createState() =>
+      _PublicProductSearchScreenState();
 }
 
 class _PublicProductSearchScreenState extends State<PublicProductSearchScreen> {
@@ -69,8 +70,7 @@ class _PublicProductSearchScreenState extends State<PublicProductSearchScreen> {
         setState(() {
           _businesses = businesses;
           _businessNames = {
-            for (final b in businesses)
-              b.id: (b.businessName ?? b.name),
+            for (final b in businesses) b.id: (b.businessName ?? b.name),
           };
         });
       }
@@ -103,7 +103,9 @@ class _PublicProductSearchScreenState extends State<PublicProductSearchScreen> {
 
     // Kategori filtresi
     if (_selectedCategory != 'Tümü') {
-      products = products.where((p) => p.category == _selectedCategory).toList();
+      products = products
+          .where((p) => p.category == _selectedCategory)
+          .toList();
     }
 
     // Arama filtresi (tam eşleşme öncelikli)
@@ -141,7 +143,7 @@ class _PublicProductSearchScreenState extends State<PublicProductSearchScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
+      backgroundColor: AppTheme.backgroundColor,
       body: Builder(
         builder: (context) {
           if (_isLoading && _filteredProducts.isEmpty) {
@@ -167,138 +169,118 @@ class _PublicProductSearchScreenState extends State<PublicProductSearchScreen> {
 
           final screenWidth = MediaQuery.of(context).size.width;
           final isWeb = screenWidth > 600;
-          
+
           return Column(
             children: [
-              // Fixed Header - Search Bar
+              // Search Bar
               Container(
-                color: AppTheme.primaryColor,
-                padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+                margin: const EdgeInsets.fromLTRB(
+                  AppTheme.gutter,
+                  AppTheme.sm,
+                  AppTheme.gutter,
+                  AppTheme.sm,
+                ),
+                decoration: BoxDecoration(
+                  color: AppTheme.surfaceContainerLowest,
+                  borderRadius: BorderRadius.circular(AppTheme.radiusXl),
+                  border: Border.all(color: const Color(0x1AC4C6CF)),
+                  boxShadow: const [
+                    BoxShadow(
+                      color: Color(0x0A000613),
+                      blurRadius: 16,
+                      offset: Offset(0, 4),
+                    ),
+                  ],
+                ),
                 child: TextField(
                   controller: _searchController,
                   decoration: InputDecoration(
                     hintText: 'Ürün adı, marka veya barkod ara...',
-                    prefixIcon: const Icon(Icons.search),
-                    filled: true,
-                    fillColor: Colors.white,
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12),
-                      borderSide: BorderSide.none,
+                    hintStyle: const TextStyle(
+                      color: AppTheme.outline,
+                      fontSize: 14,
+                    ),
+                    prefixIcon: const Icon(
+                      Icons.search,
+                      color: AppTheme.onSurfaceVariant,
+                    ),
+                    border: InputBorder.none,
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 14,
                     ),
                   ),
                 ),
               ),
-              
-              // Fixed Business Filter
+
+              // Business Filter
               if (_businesses.isNotEmpty)
-                Container(
-                  color: Colors.white,
-                  padding: EdgeInsets.symmetric(vertical: 4, horizontal: isWeb ? 16 : 8),
-                  child: SizedBox(
-                    height: 40,
-                    child: ListView.builder(
-                      scrollDirection: Axis.horizontal,
-                      itemCount: _businesses.length + 1,
-                      itemBuilder: (context, index) {
-                        final isAll = index == 0;
-                        final business = isAll ? null : _businesses[index - 1];
-                        final selected = isAll
-                            ? _selectedBusinessId == null
-                            : _selectedBusinessId == business!.id;
-                        return Padding(
-                          padding: const EdgeInsets.only(right: 8),
-                          child: ChoiceChip(
-                            selected: selected,
-                            label: Text(
-                              isAll
-                                  ? 'Tüm İşletmeler'
-                                  : business!.businessName ?? business.name,
-                            ),
-                            avatar: Icon(
-                              isAll ? Icons.apps : Icons.store,
-                              size: 16,
-                              color: selected ? Colors.white : AppTheme.primaryColor,
-                            ),
-                            selectedColor: AppTheme.primaryColor,
-                            labelStyle: TextStyle(
-                              color: selected ? Colors.white : Colors.black87,
-                              fontSize: 12,
-                            ),
-                            onSelected: (_) {
-                              setState(() {
-                                _selectedBusinessId = isAll ? null : business!.id;
-                                _filterProducts();
-                              });
-                            },
-                          ),
-                        );
-                      },
+                SizedBox(
+                  height: 40,
+                  child: ListView.builder(
+                    scrollDirection: Axis.horizontal,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppTheme.gutter,
                     ),
+                    itemCount: _businesses.length + 1,
+                    itemBuilder: (context, index) {
+                      final isAll = index == 0;
+                      final business = isAll ? null : _businesses[index - 1];
+                      final selected = isAll
+                          ? _selectedBusinessId == null
+                          : _selectedBusinessId == business!.id;
+                      return Padding(
+                        padding: const EdgeInsets.only(right: AppTheme.base),
+                        child: _buildFilterChip(
+                          label: isAll
+                              ? 'Tüm İşletmeler'
+                              : business!.businessName ?? business.name,
+                          icon: isAll ? Icons.apps : Icons.store,
+                          selected: selected,
+                          onTap: () {
+                            setState(() {
+                              _selectedBusinessId = isAll ? null : business!.id;
+                              _filterProducts();
+                            });
+                          },
+                        ),
+                      );
+                    },
                   ),
                 ),
 
-              // Fixed Category Filter
-              Container(
-                color: Colors.white,
-                padding: EdgeInsets.symmetric(vertical: 8, horizontal: isWeb ? 16 : 8),
-                child: isWeb
-                    ? Wrap(
-                        spacing: 8,
-                        runSpacing: 8,
-                        children: _categories.map((category) {
-                          final isSelected = category['name'] == _selectedCategory;
-                          return FilterChip(
-                            selected: isSelected,
-                            label: Text(category['name'] as String),
-                            avatar: Icon(
-                              category['icon'] as IconData,
-                              size: 16,
-                              color: isSelected ? Colors.white : category['color'] as Color,
-                            ),
-                            selectedColor: category['color'] as Color,
-                            checkmarkColor: Colors.white,
-                            onSelected: (selected) {
-                              setState(() {
-                                _selectedCategory = category['name'] as String;
-                                _filterProducts();
-                              });
-                            },
-                          );
-                        }).toList(),
-                      )
-                    : SizedBox(
-                        height: 50,
-                        child: ListView.builder(
-                          scrollDirection: Axis.horizontal,
-                          itemCount: _categories.length,
-                          itemBuilder: (context, index) {
-                            final category = _categories[index];
-                            final isSelected = category['name'] == _selectedCategory;
-                            return Padding(
-                              padding: const EdgeInsets.only(right: 8),
-                              child: FilterChip(
-                                selected: isSelected,
-                                label: Text(category['name'] as String),
-                                avatar: Icon(
-                                  category['icon'] as IconData,
-                                  size: 18,
-                                  color: isSelected ? Colors.white : category['color'] as Color,
-                                ),
-                                selectedColor: category['color'] as Color,
-                                checkmarkColor: Colors.white,
-                                onSelected: (selected) {
-                                  setState(() {
-                                    _selectedCategory = category['name'] as String;
-                                    _filterProducts();
-                                  });
-                                },
-                              ),
-                            );
-                          },
-                        ),
+              // Category Filter
+              SizedBox(
+                height: 44,
+                child: ListView.builder(
+                  scrollDirection: Axis.horizontal,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppTheme.gutter,
+                    vertical: 4,
+                  ),
+                  itemCount: _categories.length,
+                  itemBuilder: (context, index) {
+                    final category = _categories[index];
+                    final isSelected = category['name'] == _selectedCategory;
+                    return Padding(
+                      padding: const EdgeInsets.only(right: AppTheme.base),
+                      child: _buildFilterChip(
+                        label: category['name'] as String,
+                        icon: category['icon'] as IconData,
+                        color: category['color'] as Color,
+                        selected: isSelected,
+                        onTap: () {
+                          setState(() {
+                            _selectedCategory = category['name'] as String;
+                            _filterProducts();
+                          });
+                        },
                       ),
+                    );
+                  },
+                ),
               ),
-              
+
               // Scrollable Products Grid
               Expanded(
                 child: _filteredProducts.isEmpty
@@ -306,11 +288,18 @@ class _PublicProductSearchScreenState extends State<PublicProductSearchScreen> {
                         child: Column(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            Icon(Icons.search_off, size: 64, color: Colors.grey[400]),
+                            Icon(
+                              Icons.search_off,
+                              size: 64,
+                              color: AppTheme.outline,
+                            ),
                             const SizedBox(height: 16),
                             Text(
                               'Ürün bulunamadı',
-                              style: TextStyle(color: Colors.grey[600], fontSize: 16),
+                              style: TextStyle(
+                                color: AppTheme.onSurfaceVariant,
+                                fontSize: 16,
+                              ),
                             ),
                           ],
                         ),
@@ -337,14 +326,72 @@ class _PublicProductSearchScreenState extends State<PublicProductSearchScreen> {
     );
   }
 
+  Widget _buildFilterChip({
+    required String label,
+    required IconData icon,
+    required bool selected,
+    required VoidCallback onTap,
+    Color? color,
+  }) {
+    final accent = color ?? AppTheme.primaryColor;
+    return GestureDetector(
+      onTap: onTap,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 200),
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppTheme.gutter,
+          vertical: AppTheme.base,
+        ),
+        decoration: BoxDecoration(
+          color: selected ? accent : AppTheme.surfaceContainerLowest,
+          borderRadius: BorderRadius.circular(AppTheme.radiusFull),
+          border: Border.all(
+            color: selected ? accent : AppTheme.outlineVariant,
+          ),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, size: 16, color: selected ? Colors.white : accent),
+            const SizedBox(width: 6),
+            Text(
+              label,
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+                color: selected ? Colors.white : AppTheme.onSurfaceVariant,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   Widget _buildProductCard(ProductModel product) {
     final screenWidth = MediaQuery.of(context).size.width;
     final isWeb = screenWidth > 600;
 
-    return Card(
-      elevation: 2,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-      margin: EdgeInsets.zero,
+    return Container(
+      decoration: BoxDecoration(
+        color: AppTheme.surfaceContainerLowest,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(
+          color: AppTheme.outlineVariant.withValues(alpha: 0.2),
+        ),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x0A000613),
+            blurRadius: 16,
+            offset: Offset(0, 4),
+          ),
+          BoxShadow(
+            color: Color(0x14000613),
+            blurRadius: 24,
+            offset: Offset(0, 8),
+          ),
+        ],
+      ),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: () {
@@ -365,62 +412,84 @@ class _PublicProductSearchScreenState extends State<PublicProductSearchScreen> {
             Container(
               height: isWeb ? 295 : 140,
               decoration: BoxDecoration(
-                color: Colors.grey[100],
-                borderRadius: const BorderRadius.vertical(top: Radius.circular(12)),
+                color: AppTheme.surfaceContainerLow,
+                borderRadius: const BorderRadius.vertical(
+                  top: Radius.circular(12),
+                ),
               ),
               child: ClipRRect(
-                borderRadius: const BorderRadius.vertical(top: Radius.circular(12)),
+                borderRadius: const BorderRadius.vertical(
+                  top: Radius.circular(12),
+                ),
                 child: product.imageUrls.isNotEmpty
                     ? (kIsWeb
-                        ? Image.network(
-                            product.imageUrls.first,
-                            fit: BoxFit.cover,
-                            width: double.infinity,
-                            height: double.infinity,
-                            loadingBuilder: (context, child, loadingProgress) {
-                              if (loadingProgress == null) return child;
-                              return Container(
-                                color: Colors.grey[200],
-                                child: Center(
-                                  child: CircularProgressIndicator(
-                                    value: loadingProgress.expectedTotalBytes != null
-                                        ? loadingProgress.cumulativeBytesLoaded /
-                                            loadingProgress.expectedTotalBytes!
-                                        : null,
+                          ? Image.network(
+                              product.imageUrls.first,
+                              fit: BoxFit.cover,
+                              width: double.infinity,
+                              height: double.infinity,
+                              loadingBuilder:
+                                  (context, child, loadingProgress) {
+                                    if (loadingProgress == null) return child;
+                                    return Container(
+                                      color: AppTheme.surfaceVariant,
+                                      child: Center(
+                                        child: CircularProgressIndicator(
+                                          value:
+                                              loadingProgress
+                                                      .expectedTotalBytes !=
+                                                  null
+                                              ? loadingProgress
+                                                        .cumulativeBytesLoaded /
+                                                    loadingProgress
+                                                        .expectedTotalBytes!
+                                              : null,
+                                        ),
+                                      ),
+                                    );
+                                  },
+                              errorBuilder: (context, error, stackTrace) {
+                                debugPrint('Image error: $error');
+                                return Container(
+                                  color: AppTheme.surfaceVariant,
+                                  child: const Icon(
+                                    Icons.image_not_supported,
+                                    size: 40,
+                                    color: AppTheme.outline,
                                   ),
+                                );
+                              },
+                            )
+                          : CachedNetworkImage(
+                              imageUrl: product.imageUrls.first,
+                              fit: BoxFit.cover,
+                              width: double.infinity,
+                              height: double.infinity,
+                              placeholder: (context, url) => Container(
+                                color: AppTheme.surfaceVariant,
+                                child: const Center(
+                                  child: CircularProgressIndicator(),
                                 ),
-                              );
-                            },
-                            errorBuilder: (context, error, stackTrace) {
-                              debugPrint('Image error: $error');
-                              return Container(
-                                color: Colors.grey[200],
-                                child: const Icon(Icons.image_not_supported, size: 40, color: Colors.grey),
-                              );
-                            },
-                          )
-                        : CachedNetworkImage(
-                            imageUrl: product.imageUrls.first,
-                            fit: BoxFit.cover,
-                            width: double.infinity,
-                            height: double.infinity,
-                            placeholder: (context, url) => Container(
-                              color: Colors.grey[200],
-                              child: const Center(
-                                child: CircularProgressIndicator(),
                               ),
-                            ),
-                            errorWidget: (context, url, error) {
-                              debugPrint('Image error: $error');
-                              return Container(
-                                color: Colors.grey[200],
-                                child: const Icon(Icons.image_not_supported, size: 40, color: Colors.grey),
-                              );
-                            },
-                          ))
+                              errorWidget: (context, url, error) {
+                                debugPrint('Image error: $error');
+                                return Container(
+                                  color: AppTheme.surfaceVariant,
+                                  child: const Icon(
+                                    Icons.image_not_supported,
+                                    size: 40,
+                                    color: AppTheme.outline,
+                                  ),
+                                );
+                              },
+                            ))
                     : Container(
-                        color: Colors.grey[200],
-                        child: const Icon(Icons.image, size: 40, color: Colors.grey),
+                        color: AppTheme.surfaceVariant,
+                        child: const Icon(
+                          Icons.image,
+                          size: 40,
+                          color: AppTheme.outline,
+                        ),
                       ),
               ),
             ),
@@ -428,7 +497,12 @@ class _PublicProductSearchScreenState extends State<PublicProductSearchScreen> {
             // Product Info
             Expanded(
               child: Padding(
-                padding: EdgeInsets.fromLTRB(isWeb ? 6 : 8, isWeb ? 4 : 6, isWeb ? 6 : 8, isWeb ? 4 : 6),
+                padding: EdgeInsets.fromLTRB(
+                  isWeb ? 6 : 8,
+                  isWeb ? 4 : 6,
+                  isWeb ? 6 : 8,
+                  isWeb ? 4 : 6,
+                ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   mainAxisSize: MainAxisSize.min,
@@ -444,7 +518,7 @@ class _PublicProductSearchScreenState extends State<PublicProductSearchScreen> {
                             style: TextStyle(
                               fontWeight: FontWeight.bold,
                               fontSize: isWeb ? 14 : 13,
-                              color: Colors.grey[900],
+                              color: AppTheme.textPrimary,
                             ),
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
@@ -454,7 +528,7 @@ class _PublicProductSearchScreenState extends State<PublicProductSearchScreen> {
                             product.brand,
                             style: TextStyle(
                               fontSize: isWeb ? 11 : 11,
-                              color: Colors.grey[700],
+                              color: AppTheme.onSurfaceVariant,
                               fontWeight: FontWeight.w500,
                             ),
                             maxLines: 1,
@@ -467,7 +541,9 @@ class _PublicProductSearchScreenState extends State<PublicProductSearchScreen> {
                                 Icon(
                                   Icons.store,
                                   size: 10,
-                                  color: AppTheme.primaryColor.withValues(alpha: 0.7),
+                                  color: AppTheme.primaryColor.withValues(
+                                    alpha: 0.7,
+                                  ),
                                 ),
                                 const SizedBox(width: 3),
                                 Flexible(
@@ -475,7 +551,9 @@ class _PublicProductSearchScreenState extends State<PublicProductSearchScreen> {
                                     _businessNames[product.createdBy]!,
                                     style: TextStyle(
                                       fontSize: isWeb ? 10 : 10,
-                                      color: AppTheme.primaryColor.withValues(alpha: 0.8),
+                                      color: AppTheme.primaryColor.withValues(
+                                        alpha: 0.8,
+                                      ),
                                     ),
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
@@ -490,7 +568,7 @@ class _PublicProductSearchScreenState extends State<PublicProductSearchScreen> {
                               product.description,
                               style: TextStyle(
                                 fontSize: isWeb ? 10 : 10,
-                                color: Colors.grey[600],
+                                color: AppTheme.onSurfaceVariant,
                               ),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
@@ -544,6 +622,4 @@ class _PublicProductSearchScreenState extends State<PublicProductSearchScreen> {
       ),
     );
   }
-
 }
-

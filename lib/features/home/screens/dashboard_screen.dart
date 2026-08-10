@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:intl/intl.dart';
 import '../../../shared/providers/auth_provider.dart';
+import '../../../shared/widgets/app_widgets.dart';
 import '../../../core/theme/app_theme.dart';
 import '../services/dashboard_service.dart';
 import '../../products/providers/product_provider.dart';
@@ -68,24 +69,14 @@ class _DashboardScreenState extends State<DashboardScreen> {
     if (mounted) setState(() => _dailySales = dailySales);
   }
 
-  String _greeting() {
-    final hour = DateTime.now().hour;
-    if (hour < 6) return 'İyi geceler';
-    if (hour < 12) return 'Günaydın';
-    if (hour < 18) return 'İyi günler';
-    return 'İyi akşamlar';
-  }
-
   double _num(Map? map, String key) {
     if (map == null) return 0;
     final v = map[key];
     return v is num ? v.toDouble() : 0;
   }
 
-  double get _todayAmount => _num(_summary['today'], 'amount');
   double get _todayProfit => _num(_summary['today'], 'profit');
   int get _todayCount => (_summary['today']?['count'] as int?) ?? 0;
-  double get _stockValue => (_summary['stockValue'] as num?)?.toDouble() ?? 0;
   double get _monthAmount => _num(_summary['month'], 'amount');
   double get _monthProfit => _num(_summary['month'], 'profit');
   double get _lastMonthAmount => _num(_summary['lastMonth'], 'amount');
@@ -104,228 +95,596 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final isWide = AppTheme.isWide(context);
     return Scaffold(
-      backgroundColor: AppTheme.surfaceColor,
       body: RefreshIndicator(
         color: AppTheme.primaryColor,
         onRefresh: _loadData,
         child: _isLoading
             ? const Center(child: CircularProgressIndicator())
-            : _buildContent(),
+            : Center(
+                child: ConstrainedBox(
+                  constraints:
+                      const BoxConstraints(maxWidth: AppTheme.containerMaxWidth),
+                  child: ListView(
+                    padding: EdgeInsets.symmetric(
+                      horizontal: isWide ? AppTheme.md : AppTheme.gutter,
+                      vertical: isWide ? AppTheme.md : AppTheme.sm,
+                    ),
+                    children: [
+                      _buildHeader(),
+                      const SizedBox(height: AppTheme.md),
+                      _buildHeroCard(),
+                      const SizedBox(height: AppTheme.sm),
+                      _buildBentoGrid(),
+                      const SizedBox(height: AppTheme.md),
+                      _buildQuickActions(),
+                      const SizedBox(height: AppTheme.md),
+                      _buildTrendCard(),
+                      const SizedBox(height: AppTheme.md),
+                      _buildMonthComparison(),
+                      const SizedBox(height: AppTheme.md),
+                      _buildCriticalStock(),
+                      if (_topProducts.isNotEmpty) ...[
+                        const SizedBox(height: AppTheme.md),
+                        _buildRankingList(
+                          title: 'En Çok Satanlar',
+                          icon: Icons.emoji_events,
+                          items: _topProducts,
+                          subtitleOf: (item) =>
+                              '${_num(item, 'quantity').toStringAsFixed(0)} adet • ₺${_num(item, 'total').toStringAsFixed(2)}',
+                        ),
+                      ],
+                      if (_topProfitProducts.isNotEmpty) ...[
+                        const SizedBox(height: AppTheme.md),
+                        _buildRankingList(
+                          title: 'En Kârlılar',
+                          icon: Icons.trending_up,
+                          items: _topProfitProducts,
+                          subtitleOf: (item) =>
+                              '₺${_num(item, 'profit').toStringAsFixed(2)} kâr • ${_num(item, 'quantity').toStringAsFixed(0)} adet',
+                          accent: AppTheme.successColor,
+                        ),
+                      ],
+                      if (_slowProducts.isNotEmpty) ...[
+                        const SizedBox(height: AppTheme.md),
+                        _buildRankingList(
+                          title: '30 Gündür Satılmayan',
+                          icon: Icons.schedule,
+                          items: _slowProducts,
+                          subtitleOf: (item) =>
+                              'Stok: ${_num(item, 'stock').toStringAsFixed(0)} ${item['unit']}',
+                          accent: Colors.grey,
+                        ),
+                      ],
+                      if (_topCustomers.isNotEmpty) ...[
+                        const SizedBox(height: AppTheme.md),
+                        _buildRankingList(
+                          title: 'En Çok Borçlu Müşteriler',
+                          icon: Icons.person,
+                          items: _topCustomers,
+                          subtitleOf: (item) =>
+                              '${item['customer_phone'] ?? ''}'.trim(),
+                          trailingOf: (item) => Text(
+                            '₺${_num(item, 'remaining_amount').toStringAsFixed(2)}',
+                            style: const TextStyle(
+                              fontWeight: FontWeight.bold,
+                              color: AppTheme.warningColor,
+                            ),
+                          ),
+                          accent: AppTheme.warningColor,
+                        ),
+                      ],
+                      const SizedBox(height: AppTheme.md),
+                      _buildFavoritesSection(),
+                      const SizedBox(height: AppTheme.lg),
+                    ],
+                  ),
+                ),
+              ),
       ),
     );
   }
 
-  Widget _buildContent() {
-    return ListView(
-      padding: const EdgeInsets.all(16),
+  // MARK: - Header (avatar + karşılama + bildirim)
+
+  Widget _buildHeader() {
+    final user = Provider.of<AuthProvider>(context).currentUser;
+    final businessName = (user?.businessName ?? user?.name ?? '').isNotEmpty
+        ? (user?.businessName ?? user?.name)!
+        : 'İşletmem';
+    final hasAlerts = _lowStock.isNotEmpty;
+
+    return Row(
       children: [
-        _buildGreeting(),
-        const SizedBox(height: 20),
-        _buildKpiRow(),
-        const SizedBox(height: 20),
-        _buildMonthComparison(),
-        const SizedBox(height: 20),
-        _buildQuickActions(),
-        const SizedBox(height: 20),
-        _buildTrendCard(),
-        const SizedBox(height: 20),
-        _buildCriticalStock(),
-        if (_topProducts.isNotEmpty) ...[
-          const SizedBox(height: 20),
-          _buildRankingList(
-            title: '🏆 En Çok Satan 5',
-            items: _topProducts,
-            subtitleOf: (item) =>
-                '${_num(item, 'quantity').toStringAsFixed(0)} adet • ₺${_num(item, 'total').toStringAsFixed(2)}',
+        Container(
+          width: 44,
+          height: 44,
+          decoration: BoxDecoration(
+            color: AppTheme.secondaryContainer,
+            borderRadius: BorderRadius.circular(AppTheme.radiusFull),
           ),
-        ],
-        if (_topProfitProducts.isNotEmpty) ...[
-          const SizedBox(height: 20),
-          _buildRankingList(
-            title: '💰 En Kârlı 5',
-            items: _topProfitProducts,
-            subtitleOf: (item) =>
-                '₺${_num(item, 'profit').toStringAsFixed(2)} kâr • ${_num(item, 'quantity').toStringAsFixed(0)} adet',
-            accent: AppTheme.successColor,
-          ),
-        ],
-        if (_slowProducts.isNotEmpty) ...[
-          const SizedBox(height: 20),
-          _buildRankingList(
-            title: '💤 30 Gündür Satılmayan',
-            items: _slowProducts,
-            subtitleOf: (item) =>
-                'Stok: ${_num(item, 'stock').toStringAsFixed(0)} ${item['unit']}',
-            accent: Colors.grey,
-            icon: Icons.schedule,
-          ),
-        ],
-        if (_topCustomers.isNotEmpty) ...[
-          const SizedBox(height: 20),
-          _buildRankingList(
-            title: '👥 En Çok Borçlu Müşteriler',
-            items: _topCustomers,
-            subtitleOf: (item) => '${item['customer_phone'] ?? ''}'.trim(),
-            trailingOf: (item) => Text(
-              '₺${_num(item, 'remaining_amount').toStringAsFixed(2)}',
+          child: Center(
+            child: Text(
+              businessName.isNotEmpty ? businessName[0].toUpperCase() : 'S',
               style: const TextStyle(
-                fontWeight: FontWeight.bold,
-                color: AppTheme.warningColor,
+                color: Colors.white,
+                fontSize: 18,
+                fontWeight: FontWeight.w700,
               ),
             ),
-            accent: AppTheme.warningColor,
-            icon: Icons.person,
           ),
-        ],
-        const SizedBox(height: 20),
-        _buildFavoritesSection(),
+        ),
+        const SizedBox(width: AppTheme.sm),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Hoş Geldiniz',
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      color: AppTheme.onSurfaceVariant,
+                      fontSize: 13,
+                    ),
+              ),
+              Text(
+                businessName,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: Theme.of(context).textTheme.headlineMedium?.copyWith(
+                      fontWeight: FontWeight.w700,
+                    ),
+              ),
+            ],
+          ),
+        ),
+        IconButton(
+          onPressed: () {},
+          style: IconButton.styleFrom(
+            backgroundColor: AppTheme.surfaceContainer,
+          ),
+          icon: Stack(
+            children: [
+              const Icon(Icons.notifications_outlined),
+              if (hasAlerts)
+                Positioned(
+                  right: 1,
+                  top: 1,
+                  child: Container(
+                    width: 8,
+                    height: 8,
+                    decoration: const BoxDecoration(
+                      color: AppTheme.errorColor,
+                      shape: BoxShape.circle,
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
       ],
     );
   }
 
-  // MARK: - Greeting
+  // MARK: - Hero (aylık kâr)
 
-  Widget _buildGreeting() {
-    final user = Provider.of<AuthProvider>(context).currentUser;
-    final name = (user?.name ?? '').isNotEmpty
-        ? user!.name.split(' ').first
-        : 'İşletme Sahibi';
+  Widget _buildHeroCard() {
+    final change = _lastMonthAmount > 0
+        ? ((_monthAmount - _lastMonthAmount) / _lastMonthAmount) * 100
+        : (_monthAmount > 0 ? 100.0 : 0.0);
+    final isUp = change >= 0;
+
+    return Container(
+      decoration: BoxDecoration(
+        gradient: AppTheme.gradientOrange,
+        borderRadius: BorderRadius.circular(AppTheme.radiusXl),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x1AFD8B00),
+            blurRadius: 24,
+            offset: Offset(0, 8),
+          ),
+        ],
+      ),
+      child: Stack(
+        children: [
+          // dekoratif çizgi grafiği
+          Positioned(
+            bottom: 0,
+            left: 0,
+            right: 0,
+            height: 96,
+            child: IgnorePointer(
+              child: CustomPaint(
+                painter: _HeroWavePainter(
+                  color: Colors.white.withValues(alpha: 0.35),
+                ),
+              ),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.all(AppTheme.md),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Aylık Kâr',
+                  style: TextStyle(
+                    color: Colors.white.withValues(alpha: 0.85),
+                    fontSize: 16,
+                  ),
+                ),
+                const SizedBox(height: AppTheme.base),
+                Text(
+                  '₺${NumberFormat.decimalPattern('tr').format(_monthProfit)}',
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 34,
+                    height: 1.2,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: -0.5,
+                  ),
+                ),
+                const SizedBox(height: AppTheme.md),
+                Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: AppTheme.sm, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: Colors.white.withValues(alpha: 0.2),
+                    borderRadius: BorderRadius.circular(AppTheme.radiusFull),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        isUp ? Icons.arrow_upward : Icons.arrow_downward,
+                        size: 14,
+                        color: Colors.white,
+                      ),
+                      const SizedBox(width: 4),
+                      Text(
+                        '%${change.toStringAsFixed(1)}',
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                      Text(
+                        'geçen aya göre',
+                        style: TextStyle(
+                          color: Colors.white.withValues(alpha: 0.85),
+                          fontSize: 13,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // MARK: - Bento grid (2x2 / 4'lü)
+
+  Widget _buildBentoGrid() {
+    final products = Provider.of<ProductProvider>(context).products;
+    final categories =
+        products.map((p) => p.category).where((c) => c.isNotEmpty).toSet().length;
+    final isWide = AppTheme.isWide(context);
+
+    final cards = [
+      _BentoCard(
+        icon: Icons.inventory_2,
+        accent: AppTheme.secondaryContainer,
+        label: 'Toplam Ürün',
+        value: '${products.length}',
+      ),
+      _BentoCard(
+        icon: Icons.category,
+        accent: AppTheme.primaryContainer,
+        label: 'Kategori',
+        value: '$categories',
+      ),
+      _BentoCard(
+        icon: Icons.shopping_cart,
+        accent: AppTheme.tertiaryContainer,
+        label: 'Bugünkü Satış',
+        value: '${_todayCount}',
+      ),
+      _BentoCard(
+        icon: Icons.account_balance_wallet,
+        accent: const Color(0xFF0F9D58),
+        label: 'Aylık Gelir',
+        value: '₺${_compact(_monthAmount)}',
+      ),
+    ];
+
+    if (isWide) {
+      return Row(
+        children: [
+          for (var i = 0; i < cards.length; i++) ...[
+            Expanded(child: cards[i]),
+            if (i < cards.length - 1) const SizedBox(width: AppTheme.sm),
+          ],
+        ],
+      );
+    }
+
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Row(
           children: [
-            CircleAvatar(
-              radius: 26,
-              backgroundColor: AppTheme.primaryColor,
-              child: const Icon(Icons.storefront, color: Colors.white, size: 28),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    '$_greeting(), $name 👋',
-                    style: const TextStyle(
-                      fontSize: 20,
-                      fontWeight: FontWeight.bold,
-                      color: AppTheme.navyColor,
-                    ),
-                  ),
-                  const SizedBox(height: 2),
-                  const Text(
-                    'İşletmenizin bugünkü durumu',
-                    style: TextStyle(color: AppTheme.textSecondary, fontSize: 13),
-                  ),
-                ],
-              ),
-            ),
+            Expanded(child: cards[0]),
+            const SizedBox(width: AppTheme.sm),
+            Expanded(child: cards[1]),
+          ],
+        ),
+        const SizedBox(height: AppTheme.sm),
+        Row(
+          children: [
+            Expanded(child: cards[2]),
+            const SizedBox(width: AppTheme.sm),
+            Expanded(child: cards[3]),
           ],
         ),
       ],
     );
   }
 
-  // MARK: - KPI (Ciro / Kâr / Stok Değeri)
+  // MARK: - Hızlı işlemler
 
-  Widget _buildKpiRow() {
+  Widget _buildQuickActions() {
     return Row(
       children: [
-        _statCard(
-          icon: Icons.point_of_sale,
-          color: AppTheme.primaryColor,
-          label: 'Bugünkü Ciro',
-          value: '₺${_compact(_todayAmount)}',
+        _quickAction(
+          icon: Icons.add_box,
+          label: 'Ürün Ekle',
+          color: AppTheme.secondaryContainer,
+          onTap: () => Navigator.of(context).push(
+            MaterialPageRoute(builder: (_) => const AddProductScreen()),
+          ),
         ),
-        const SizedBox(width: 12),
-        _statCard(
-          icon: Icons.trending_up,
+        const SizedBox(width: AppTheme.sm),
+        _quickAction(
+          icon: Icons.qr_code_scanner,
+          label: 'Barkod Tara',
+          color: AppTheme.primaryContainer,
+          onTap: () => Navigator.of(context).push(
+            MaterialPageRoute(builder: (_) => const ScannerScreen()),
+          ),
+        ),
+        const SizedBox(width: AppTheme.sm),
+        _quickAction(
+          icon: Icons.payments,
+          label: 'Veresiye',
           color: AppTheme.successColor,
-          label: 'Bugünkü Kâr',
-          value: '₺${_compact(_todayProfit)}',
-        ),
-        const SizedBox(width: 12),
-        _statCard(
-          icon: Icons.inventory_2,
-          color: AppTheme.navyColor,
-          label: 'Stok Değeri',
-          value: '₺${_compact(_stockValue)}',
+          onTap: () => Navigator.of(context).push(
+            MaterialPageRoute(builder: (_) => const AddCreditScreen()),
+          ),
         ),
       ],
     );
   }
 
-  Widget _statCard({
+  Widget _quickAction({
     required IconData icon,
-    required Color color,
     required String label,
-    required String value,
+    required Color color,
+    required VoidCallback onTap,
   }) {
     return Expanded(
-      child: Container(
-        padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(14),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: 0.05),
-              blurRadius: 8,
-              offset: const Offset(0, 2),
+      child: Material(
+        color: AppTheme.surfaceContainerLowest,
+        borderRadius: BorderRadius.circular(AppTheme.radiusXl),
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(AppTheme.radiusXl),
+          child: Container(
+            padding: const EdgeInsets.symmetric(vertical: 16),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(AppTheme.radiusXl),
+              border: Border.all(color: const Color(0x1AC4C6CF)),
             ),
-          ],
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Container(
-              padding: const EdgeInsets.all(8),
-              decoration: BoxDecoration(
-                color: color.withValues(alpha: 0.1),
-                borderRadius: BorderRadius.circular(10),
-              ),
-              child: Icon(icon, color: color, size: 20),
+            child: Column(
+              children: [
+                Icon(icon, color: color, size: 26),
+                const SizedBox(height: AppTheme.base),
+                Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    color: AppTheme.textPrimary,
+                  ),
+                ),
+              ],
             ),
-            const SizedBox(height: 10),
-            Text(
-              value,
-              style: const TextStyle(
-                fontSize: 15,
-                fontWeight: FontWeight.bold,
-                color: AppTheme.navyColor,
-              ),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
-            const SizedBox(height: 2),
-            Text(
-              label,
-              style: const TextStyle(
-                fontSize: 11,
-                color: AppTheme.textSecondary,
-              ),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
-          ],
+          ),
         ),
       ),
     );
   }
 
-  // MARK: - Bu Ay vs Geçen Ay
+  // MARK: - Satış trendi
+
+  Widget _buildTrendCard() {
+    final maxTotal = _dailySales.fold<double>(
+      0,
+      (m, r) => (r['total'] ?? 0).toDouble() > m
+          ? (r['total'] ?? 0).toDouble()
+          : m,
+    );
+
+    return AppCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const SectionHeader(
+            icon: Icons.bar_chart,
+            title: 'Satış Trendi',
+            color: AppTheme.secondaryContainer,
+          ),
+          const SizedBox(height: AppTheme.sm),
+          // Segmentli kontrol (mockup segmented control)
+          Container(
+            padding: const EdgeInsets.all(4),
+            decoration: BoxDecoration(
+              color: AppTheme.surfaceContainerLow,
+              borderRadius: BorderRadius.circular(AppTheme.radiusXl),
+            ),
+            child: Row(
+              children: [
+                _trendSegment('Bugün', 1),
+                _trendSegment('Hafta', 7),
+                _trendSegment('Ay', 30),
+              ],
+            ),
+          ),
+          const SizedBox(height: AppTheme.md),
+          SizedBox(
+            height: 160,
+            child: _dailySales.isEmpty
+                ? Center(
+                    child: Text(
+                      'Henüz satış kaydı yok',
+                      style: TextStyle(color: AppTheme.textSecondary),
+                    ),
+                  )
+                : Row(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: _dailySales.map((row) {
+                      final total = (row['total'] ?? 0).toDouble();
+                      final dayStr = row['day'].toString();
+                      final date = DateTime.tryParse(dayStr);
+                      final height = maxTotal == 0
+                          ? 0.0
+                          : (total / maxTotal) * 120;
+                      final isToday =
+                          date != null && date.day == DateTime.now().day;
+                      return Expanded(
+                        child: Padding(
+                          padding:
+                              const EdgeInsets.symmetric(horizontal: 4),
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.end,
+                            children: [
+                              Text(
+                                total > 0 ? '₺${_compact(total)}' : '',
+                                style: const TextStyle(
+                                  fontSize: 9,
+                                  color: AppTheme.textSecondary,
+                                ),
+                              ),
+                              const SizedBox(height: 4),
+                              Container(
+                                height: height,
+                                decoration: BoxDecoration(
+                                  color: isToday
+                                      ? AppTheme.secondaryContainer
+                                      : AppTheme.primaryContainer
+                                          .withValues(alpha: 0.25),
+                                  borderRadius: const BorderRadius.vertical(
+                                    top: Radius.circular(4),
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(height: 4),
+                              Text(
+                                date == null
+                                    ? '?'
+                                    : _trendDays == 1
+                                        ? 'Bugün'
+                                        : DateFormat.E('tr').format(date),
+                                style: const TextStyle(
+                                  fontSize: 10,
+                                  color: AppTheme.textSecondary,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      );
+                    }).toList(),
+                  ),
+          ),
+          if (_todayCount > 0)
+            Padding(
+              padding: const EdgeInsets.only(top: AppTheme.base),
+              child: Text(
+                'Bugün $_todayCount satış • kâr ₺${_todayProfit.toStringAsFixed(2)}',
+                style: const TextStyle(
+                  fontSize: 12,
+                  color: AppTheme.textSecondary,
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _trendSegment(String label, int days) {
+    final selected = _trendDays == days;
+    return Expanded(
+      child: GestureDetector(
+        onTap: () => _changeTrend(days),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 200),
+          padding: const EdgeInsets.symmetric(vertical: 8),
+          decoration: BoxDecoration(
+            color: selected ? AppTheme.surfaceContainerLowest : Colors.transparent,
+            borderRadius: BorderRadius.circular(AppTheme.radiusLg),
+            boxShadow: selected
+                ? const [
+                    BoxShadow(
+                      color: Color(0x0A000613),
+                      blurRadius: 8,
+                      offset: Offset(0, 2),
+                    ),
+                  ]
+                : null,
+          ),
+          child: Center(
+            child: Text(
+              label,
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+                color: selected
+                    ? AppTheme.secondary
+                    : AppTheme.onSurfaceVariant,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  // MARK: - Bu ay vs geçen ay
 
   Widget _buildMonthComparison() {
     final change = _lastMonthAmount > 0
         ? ((_monthAmount - _lastMonthAmount) / _lastMonthAmount) * 100
         : (_monthAmount > 0 ? 100.0 : 0.0);
     final isUp = change >= 0;
-    return _sectionCard(
-      title: '📅 Bu Ay vs Geçen Ay',
+    return AppCard(
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          const SectionHeader(
+            icon: Icons.calendar_month,
+            title: 'Bu Ay vs Geçen Ay',
+            color: AppTheme.primaryContainer,
+          ),
+          const SizedBox(height: AppTheme.md),
           Row(
             children: [
               Expanded(
@@ -333,10 +692,14 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   label: 'Bu Ay',
                   amount: _monthAmount,
                   profit: _monthProfit,
-                  color: AppTheme.primaryColor,
+                  color: AppTheme.secondaryContainer,
                 ),
               ),
-              Container(width: 1, height: 60, color: Colors.grey[200]),
+              Container(
+                width: 1,
+                height: 60,
+                color: const Color(0x1AC4C6CF),
+              ),
               Expanded(
                 child: _compareColumn(
                   label: 'Geçen Ay',
@@ -347,7 +710,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
               ),
             ],
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: AppTheme.sm),
           Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
@@ -367,7 +730,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
               const SizedBox(width: 6),
               Text(
                 'ciroya göre',
-                style: TextStyle(fontSize: 12, color: Colors.grey[600]),
+                style: const TextStyle(
+                  fontSize: 12,
+                  color: AppTheme.textSecondary,
+                ),
               ),
             ],
           ),
@@ -398,7 +764,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
           style: const TextStyle(
             fontSize: 18,
             fontWeight: FontWeight.bold,
-            color: AppTheme.navyColor,
+            color: AppTheme.navyDarkColor,
           ),
         ),
         if (profit != null) ...[
@@ -412,280 +778,65 @@ class _DashboardScreenState extends State<DashboardScreen> {
     );
   }
 
-  // MARK: - Hızlı İşlemler
-
-  Widget _buildQuickActions() {
-    return Row(
-      children: [
-        _quickAction(
-          icon: Icons.add_box,
-          label: 'Ürün',
-          color: AppTheme.primaryColor,
-          onTap: () => Navigator.of(context).push(
-            MaterialPageRoute(builder: (_) => const AddProductScreen()),
-          ),
-        ),
-        const SizedBox(width: 12),
-        _quickAction(
-          icon: Icons.qr_code_scanner,
-          label: 'Barkod Tara',
-          color: AppTheme.navyColor,
-          onTap: () => Navigator.of(context).push(
-            MaterialPageRoute(builder: (_) => const ScannerScreen()),
-          ),
-        ),
-        const SizedBox(width: 12),
-        _quickAction(
-          icon: Icons.payments,
-          label: 'Veresiye',
-          color: AppTheme.successColor,
-          onTap: () => Navigator.of(context).push(
-            MaterialPageRoute(builder: (_) => const AddCreditScreen()),
-          ),
-        ),
-        const SizedBox(width: 12),
-        _quickAction(
-          icon: Icons.person_add,
-          label: 'Müşteri',
-          color: const Color(0xFF8B5CF6),
-          onTap: () => Navigator.of(context).push(
-            MaterialPageRoute(builder: (_) => const AddCreditScreen()),
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _quickAction({
-    required IconData icon,
-    required String label,
-    required Color color,
-    required VoidCallback onTap,
-  }) {
-    return Expanded(
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(14),
-        child: Container(
-          padding: const EdgeInsets.symmetric(vertical: 14),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(14),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: 0.05),
-                blurRadius: 8,
-                offset: const Offset(0, 2),
-              ),
-            ],
-          ),
-          child: Column(
-            children: [
-              Icon(icon, color: color, size: 26),
-              const SizedBox(height: 6),
-              Text(
-                label,
-                style: const TextStyle(
-                  fontSize: 11,
-                  fontWeight: FontWeight.w600,
-                  color: AppTheme.textPrimary,
-                ),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  // MARK: - Satış Trendi
-
-  Widget _buildTrendCard() {
-    final maxTotal = _dailySales.fold<double>(
-      0,
-      (m, r) => (r['total'] ?? 0).toDouble() > m
-          ? (r['total'] ?? 0).toDouble()
-          : m,
-    );
-    final title = _trendDays == 1
-        ? 'Bugünkü Satış'
-        : _trendDays == 7
-            ? 'Son 7 Gün Satış'
-            : 'Son 30 Gün Satış';
-
-    return _sectionCard(
-      title: '📊 $title',
-      child: Column(
-        children: [
-          SizedBox(
-            height: 32,
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                _trendChip('Bugün', 1),
-                const SizedBox(width: 8),
-                _trendChip('Hafta', 7),
-                const SizedBox(width: 8),
-                _trendChip('Ay', 30),
-              ],
-            ),
-          ),
-          const SizedBox(height: 12),
-          SizedBox(
-            height: 160,
-            child: _dailySales.isEmpty
-                ? const Center(
-                    child: Text(
-                      'Henüz satış kaydı yok',
-                      style: TextStyle(color: AppTheme.textSecondary),
-                    ),
-                  )
-                : Row(
-                    crossAxisAlignment: CrossAxisAlignment.end,
-                    children: _dailySales.map((row) {
-                      final total = (row['total'] ?? 0).toDouble();
-                      final dayStr = row['day'].toString();
-                      final date = DateTime.tryParse(dayStr);
-                      final height = maxTotal == 0
-                          ? 0.0
-                          : (total / maxTotal) * 120;
-                      return Expanded(
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 4),
-                          child: Column(
-                            mainAxisAlignment: MainAxisAlignment.end,
-                            children: [
-                              Text(
-                                total > 0 ? '₺${_compact(total)}' : '',
-                                style: const TextStyle(
-                                  fontSize: 9,
-                                  color: AppTheme.textSecondary,
-                                ),
-                              ),
-                              const SizedBox(height: 4),
-                              Container(
-                                height: height,
-                                decoration: BoxDecoration(
-                                  color: date != null &&
-                                          date.day == DateTime.now().day
-                                      ? AppTheme.primaryColor
-                                      : AppTheme.navyColor.withValues(alpha: 0.25),
-                                  borderRadius: const BorderRadius.vertical(
-                                    top: Radius.circular(4),
-                                  ),
-                                ),
-                              ),
-                              const SizedBox(height: 4),
-                              Text(
-                                date == null
-                                    ? '?'
-                                    : _trendDays == 1
-                                        ? 'Bugün'
-                                        : DateFormat.E('tr').format(date),
-                                style: const TextStyle(
-                                  fontSize: 10,
-                                  color: AppTheme.textSecondary,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      );
-                    }).toList(),
-                  ),
-          ),
-          if (_todayCount > 0)
-            Padding(
-              padding: const EdgeInsets.only(top: 8),
-              child: Text(
-                'Bugün $_todayCount satış • kâr ₺${_todayProfit.toStringAsFixed(2)}',
-                style: const TextStyle(
-                  fontSize: 12,
-                  color: AppTheme.textSecondary,
-                ),
-              ),
-            ),
-        ],
-      ),
-    );
-  }
-
-  Widget _trendChip(String label, int days) {
-    final selected = _trendDays == days;
-    return InkWell(
-      onTap: () => _changeTrend(days),
-      borderRadius: BorderRadius.circular(20),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-        decoration: BoxDecoration(
-          color: selected ? AppTheme.primaryColor : Colors.grey[100],
-          borderRadius: BorderRadius.circular(20),
-        ),
-        child: Text(
-          label,
-          style: TextStyle(
-            fontSize: 12,
-            fontWeight: FontWeight.w600,
-            color: selected ? Colors.white : AppTheme.textSecondary,
-          ),
-        ),
-      ),
-    );
-  }
-
-  // MARK: - Kritik Stok
+  // MARK: - Kritik stok
 
   Widget _buildCriticalStock() {
     if (_lowStock.isEmpty) return const SizedBox.shrink();
-    return _sectionCard(
-      title: '⚠️ Kritik Stoklar',
+    return AppCard(
       child: Column(
-        children: _lowStock.take(5).map((low) {
-          final name = (low['name'] ?? '').toString();
-          final stock = _num(low, 'stock');
-          final minStock = _num(low, 'min_stock');
-          final sold30 = _num(low, 'sold_30');
-          final unit = (low['unit'] ?? 'adet').toString();
-          final daysText = _daysLeftEstimate(stock, sold30);
-          return ListTile(
-            dense: true,
-            contentPadding: EdgeInsets.zero,
-            leading: Container(
-              width: 40,
-              height: 40,
-              decoration: BoxDecoration(
-                color: AppTheme.errorColor.withValues(alpha: 0.1),
-                borderRadius: BorderRadius.circular(8),
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const SectionHeader(
+            icon: Icons.warning_amber,
+            title: 'Kritik Stoklar',
+            color: AppTheme.errorColor,
+          ),
+          const SizedBox(height: AppTheme.base),
+          ..._lowStock.take(5).map((low) {
+            final name = (low['name'] ?? '').toString();
+            final stock = _num(low, 'stock');
+            final minStock = _num(low, 'min_stock');
+            final sold30 = _num(low, 'sold_30');
+            final unit = (low['unit'] ?? 'adet').toString();
+            final daysText = _daysLeftEstimate(stock, sold30);
+            return ListTile(
+              dense: true,
+              contentPadding: EdgeInsets.zero,
+              leading: Container(
+                width: 40,
+                height: 40,
+                decoration: BoxDecoration(
+                  color: AppTheme.errorContainer,
+                  borderRadius: BorderRadius.circular(AppTheme.base),
+                ),
+                child: const Icon(
+                  Icons.warning_amber,
+                  color: AppTheme.errorColor,
+                  size: 20,
+                ),
               ),
-              child: Icon(
-                Icons.warning_amber,
-                color: AppTheme.errorColor,
-                size: 20,
+              title: Text(
+                name,
+                style: const TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                ),
               ),
-            ),
-            title: Text(
-              name,
-              style: const TextStyle(
-                fontSize: 13,
-                fontWeight: FontWeight.w600,
+              subtitle: Text(
+                'Minimum: ${minStock.toStringAsFixed(0)} • $daysText',
+                style: const TextStyle(fontSize: 11),
               ),
-            ),
-            subtitle: Text(
-              'Minimum: ${minStock.toStringAsFixed(0)} • $daysText',
-              style: const TextStyle(fontSize: 11),
-            ),
-            trailing: Text(
-              '${stock.toStringAsFixed(0)} $unit',
-              style: const TextStyle(
-                fontSize: 14,
-                fontWeight: FontWeight.bold,
-                color: AppTheme.errorColor,
+              trailing: Text(
+                '${stock.toStringAsFixed(0)} $unit',
+                style: const TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.bold,
+                  color: AppTheme.errorColor,
+                ),
               ),
-            ),
-          );
-        }).toList(),
+            );
+          }).toList(),
+        ],
       ),
     );
   }
@@ -698,7 +849,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
     return '~$days gün yeter';
   }
 
-  // MARK: - Sıralama Listeleri
+  // MARK: - Sıralama listeleri
 
   Widget _buildRankingList({
     required String title,
@@ -708,131 +859,109 @@ class _DashboardScreenState extends State<DashboardScreen> {
     Color accent = AppTheme.primaryColor,
     IconData icon = Icons.emoji_events,
   }) {
-    return _sectionCard(
-      title: title,
-      child: Column(
-        children: List.generate(items.length, (index) {
-          final item = items[index];
-          final name = (item['product_name'] ?? item['name'] ?? '').toString();
-          return ListTile(
-            dense: true,
-            contentPadding: EdgeInsets.zero,
-            leading: CircleAvatar(
-              radius: 18,
-              backgroundColor: index < 3
-                  ? accent.withValues(alpha: 0.15)
-                  : Colors.grey.withValues(alpha: 0.1),
-              child: index < 3
-                  ? Icon(icon, size: 18, color: accent)
-                  : Text(
-                      '${index + 1}',
-                      style: const TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.bold,
-                        color: Colors.grey,
-                      ),
-                    ),
-            ),
-            title: Text(
-              name,
-              style: const TextStyle(
-                fontSize: 13,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-            subtitle: Text(
-              subtitleOf(item),
-              style: const TextStyle(fontSize: 11),
-            ),
-            trailing: trailingOf?.call(item),
-          );
-        }),
-      ),
-    );
-  }
-
-  // MARK: - Sık Kullandıklarım
-
-  Widget _buildFavoritesSection() {
-    final favoritesProvider =
-        Provider.of<FavoritesProvider>(context);
-    final products = Provider.of<ProductProvider>(context).products;
-    final favProducts = products
-        .where((p) => favoritesProvider.isFavorite(p.id))
-        .toList();
-    if (favProducts.isEmpty) return const SizedBox.shrink();
-    return _sectionCard(
-      title: '⭐ Sık Kullandıklarım',
-      child: Column(
-        children: favProducts.take(5).map((p) {
-          return ListTile(
-            dense: true,
-            contentPadding: EdgeInsets.zero,
-            leading: CircleAvatar(
-              radius: 18,
-              backgroundColor: AppTheme.primaryColor.withValues(alpha: 0.1),
-              child: Text(
-                p.name.isNotEmpty ? p.name[0].toUpperCase() : '?',
-                style: const TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.bold,
-                  color: AppTheme.primaryColor,
-                ),
-              ),
-            ),
-            title: Text(
-              p.name,
-              style: const TextStyle(
-                fontSize: 13,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-            trailing: Text(
-              '₺${p.price.toStringAsFixed(2)}',
-              style: const TextStyle(
-                fontSize: 13,
-                fontWeight: FontWeight.bold,
-                color: AppTheme.navyColor,
-              ),
-            ),
-          );
-        }).toList(),
-      ),
-    );
-  }
-
-  // MARK: - Yardımcılar
-
-  Widget _sectionCard({
-    required String title,
-    required Widget child,
-  }) {
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(14),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.05),
-            blurRadius: 8,
-            offset: const Offset(0, 2),
-          ),
-        ],
-      ),
+    return AppCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            title,
-            style: const TextStyle(
-              fontSize: 15,
-              fontWeight: FontWeight.bold,
-              color: AppTheme.navyColor,
-            ),
+          SectionHeader(
+            icon: icon,
+            title: title,
+            color: accent,
           ),
-          const SizedBox(height: 12),
-          child,
+          const SizedBox(height: AppTheme.base),
+          ...List.generate(items.length, (index) {
+            final item = items[index];
+            final name = (item['product_name'] ?? item['name'] ?? '').toString();
+            return ListTile(
+              dense: true,
+              contentPadding: EdgeInsets.zero,
+              leading: CircleAvatar(
+                radius: 18,
+                backgroundColor: index < 3
+                    ? accent.withValues(alpha: 0.15)
+                    : Colors.grey.withValues(alpha: 0.1),
+                child: index < 3
+                    ? Icon(icon, size: 18, color: accent)
+                    : Text(
+                        '${index + 1}',
+                        style: const TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.bold,
+                          color: Colors.grey,
+                        ),
+                      ),
+              ),
+              title: Text(
+                name,
+                style: const TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              subtitle: Text(
+                subtitleOf(item),
+                style: const TextStyle(fontSize: 11),
+              ),
+              trailing: trailingOf?.call(item),
+            );
+          }),
+        ],
+      ),
+    );
+  }
+
+  // MARK: - Sık kullanılanlar
+
+  Widget _buildFavoritesSection() {
+    final favoritesProvider = Provider.of<FavoritesProvider>(context);
+    final products = Provider.of<ProductProvider>(context).products;
+    final favProducts =
+        products.where((p) => favoritesProvider.isFavorite(p.id)).toList();
+    if (favProducts.isEmpty) return const SizedBox.shrink();
+    return AppCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const SectionHeader(
+            icon: Icons.star,
+            title: 'Sık Kullandıklarım',
+            color: AppTheme.warningColor,
+          ),
+          const SizedBox(height: AppTheme.base),
+          ...favProducts.take(5).map((p) {
+            return ListTile(
+              dense: true,
+              contentPadding: EdgeInsets.zero,
+              leading: CircleAvatar(
+                radius: 18,
+                backgroundColor:
+                    AppTheme.secondaryContainer.withValues(alpha: 0.15),
+                child: Text(
+                  p.name.isNotEmpty ? p.name[0].toUpperCase() : '?',
+                  style: const TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.bold,
+                    color: AppTheme.secondary,
+                  ),
+                ),
+              ),
+              title: Text(
+                p.name,
+                style: const TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              trailing: Text(
+                '₺${p.price.toStringAsFixed(2)}',
+                style: const TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.bold,
+                  color: AppTheme.navyDarkColor,
+                ),
+              ),
+            );
+          }).toList(),
         ],
       ),
     );
@@ -845,4 +974,109 @@ class _DashboardScreenState extends State<DashboardScreen> {
     }
     return value.toStringAsFixed(0);
   }
+}
+
+class _BentoCard extends StatelessWidget {
+  final IconData icon;
+  final Color accent;
+  final String label;
+  final String value;
+
+  const _BentoCard({
+    required this.icon,
+    required this.accent,
+    required this.label,
+    required this.value,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(AppTheme.sm),
+      decoration: BoxDecoration(
+        color: AppTheme.surfaceContainerLowest,
+        borderRadius: BorderRadius.circular(AppTheme.radiusXl),
+        border: Border.all(color: const Color(0x1AC4C6CF)),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x0A000613),
+            blurRadius: 16,
+            offset: Offset(0, 4),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 32,
+                height: 32,
+                decoration: BoxDecoration(
+                  color: accent.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(AppTheme.radiusLg),
+                ),
+                child: Icon(icon, size: 18, color: accent),
+              ),
+              const SizedBox(width: AppTheme.base),
+              Expanded(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: AppTheme.onSurfaceVariant,
+                        fontSize: 13,
+                      ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: AppTheme.base),
+          Text(
+            value,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: Theme.of(context).textTheme.headlineMedium?.copyWith(
+                  fontWeight: FontWeight.w700,
+                ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Hero kartın altındaki dekoratif dalga çizgisi
+class _HeroWavePainter extends CustomPainter {
+  final Color color;
+
+  _HeroWavePainter({required this.color});
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final path = Path()
+      ..moveTo(0, size.height)
+      ..lineTo(0, size.height * 0.5)
+      ..quadraticBezierTo(
+        size.width * 0.25,
+        size.height * 0.1,
+        size.width * 0.5,
+        size.height * 0.5,
+      )
+      ..quadraticBezierTo(
+        size.width * 0.75,
+        size.height * 0.9,
+        size.width,
+        size.height * 0.4,
+      )
+      ..lineTo(size.width, size.height)
+      ..close();
+
+    canvas.drawPath(path, Paint()..color = color);
+  }
+
+  @override
+  bool shouldRepaint(_HeroWavePainter oldDelegate) => oldDelegate.color != color;
 }

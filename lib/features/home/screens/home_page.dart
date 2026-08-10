@@ -7,6 +7,7 @@ import '../../../shared/models/user_model.dart';
 import '../../../shared/models/product_model.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/constants/app_constants.dart';
+import '../../../shared/widgets/app_widgets.dart';
 import '../../../features/auth/screens/login_screen.dart';
 import '../services/public_service.dart';
 import 'public_product_search_screen.dart';
@@ -21,7 +22,8 @@ class HomePage extends StatefulWidget {
   State<HomePage> createState() => _HomePageState();
 }
 
-class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin {
+class _HomePageState extends State<HomePage>
+    with SingleTickerProviderStateMixin {
   late TabController _tabController;
   List<ProductModel> _featuredProducts = [];
   List<UserModel> _businesses = [];
@@ -35,6 +37,9 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
   void initState() {
     super.initState();
     _tabController = TabController(length: 3, vsync: this);
+    _tabController.addListener(() {
+      if (mounted) setState(() {});
+    });
     // Build tamamlandıktan sonra veri yükle
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _loadData();
@@ -77,30 +82,32 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: AppTheme.backgroundColor,
       appBar: AppBar(
         leading: Padding(
           padding: const EdgeInsets.all(8.0),
-          child: Image.asset(
-            'assets/icons/app_icon.png',
-            fit: BoxFit.contain,
-          ),
+          child: Image.asset('assets/icons/app_icon.png', fit: BoxFit.contain),
         ),
         title: const Text(
           'Stokya',
           style: TextStyle(
-            color: AppTheme.primaryColor,
+            color: AppTheme.textPrimary,
             fontWeight: FontWeight.bold,
           ),
         ),
-        backgroundColor: Colors.white,
-        elevation: 1,
+        backgroundColor: AppTheme.backgroundColor,
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
         iconTheme: const IconThemeData(color: AppTheme.primaryColor),
         actions: [
           Consumer<AuthProvider>(
             builder: (context, authProvider, child) {
               if (authProvider.isAuthenticated) {
                 return PopupMenuButton<String>(
-                  icon: const Icon(Icons.account_circle, color: AppTheme.primaryColor),
+                  icon: const Icon(
+                    Icons.account_circle,
+                    color: AppTheme.primaryColor,
+                  ),
                   onSelected: (value) {
                     if (value == 'logout') {
                       authProvider.signOut();
@@ -125,7 +132,9 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
                   tooltip: 'Giriş Yap',
                   onPressed: () {
                     Navigator.of(context).push(
-                      MaterialPageRoute(builder: (context) => const LoginScreen()),
+                      MaterialPageRoute(
+                        builder: (context) => const LoginScreen(),
+                      ),
                     );
                   },
                 );
@@ -139,40 +148,31 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
         children: [
           _buildHomeTab(),
           const PublicProductSearchScreen(),
-          const BookAppointmentScreen(),
+          const BookAppointmentScreen(hideAppBar: true),
         ],
       ),
-      bottomNavigationBar: Container(
-        decoration: BoxDecoration(
-          color: AppTheme.primaryColor,
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: 0.1),
-              blurRadius: 4,
-              offset: const Offset(0, -2),
-            ),
-          ],
-        ),
-        child: TabBar(
-          controller: _tabController,
-          tabs: const [
-            Tab(
-              icon: Icon(Icons.home),
-              text: 'Anasayfa',
-            ),
-            Tab(
-              icon: Icon(Icons.search),
-              text: 'Ürün Ara',
-            ),
-            Tab(
-              icon: Icon(Icons.calendar_today),
-              text: 'Randevu Al',
-            ),
-          ],
-          labelColor: Colors.white,
-          unselectedLabelColor: Colors.white70,
-          indicatorColor: Colors.white,
-        ),
+      bottomNavigationBar: NavigationBar(
+        selectedIndex: _tabController.index,
+        onDestinationSelected: (index) => _tabController.animateTo(index),
+        backgroundColor: AppTheme.surfaceContainerLowest,
+        indicatorColor: AppTheme.secondaryContainer,
+        destinations: const [
+          NavigationDestination(
+            icon: Icon(Icons.home_outlined),
+            selectedIcon: Icon(Icons.home),
+            label: 'Anasayfa',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.search_outlined),
+            selectedIcon: Icon(Icons.search),
+            label: 'Ürün Ara',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.calendar_today_outlined),
+            selectedIcon: Icon(Icons.calendar_today),
+            label: 'Randevu Al',
+          ),
+        ],
       ),
     );
   }
@@ -223,12 +223,12 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
             AppTheme.primaryColor.withValues(alpha: 0.8),
           ],
         ),
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(AppTheme.radiusXl),
         boxShadow: [
           BoxShadow(
             color: AppTheme.primaryColor.withValues(alpha: 0.3),
-            blurRadius: 15,
-            offset: const Offset(0, 5),
+            blurRadius: 16,
+            offset: const Offset(0, 4),
           ),
         ],
       ),
@@ -293,27 +293,18 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
     final isWeb = screenWidth > 600;
     final crossAxisCount = isWeb ? 10 : 4;
     final childAspectRatio = isWeb ? 1.1 : 0.85;
-    
+
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              Icon(Icons.category, color: AppTheme.primaryColor, size: 24),
-              const SizedBox(width: 8),
-              const Text(
-                'Kategoriler',
-                style: TextStyle(
-                  fontSize: 22,
-                  fontWeight: FontWeight.bold,
-                  color: AppTheme.primaryColor,
-                ),
-              ),
-            ],
+          const SectionHeader(
+            icon: Icons.category,
+            title: 'Kategoriler',
+            color: AppTheme.primaryColor,
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: AppTheme.gutter),
           GridView.builder(
             shrinkWrap: true,
             physics: const NeverScrollableScrollPhysics(),
@@ -340,7 +331,7 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
       onTap: () {
         _tabController.animateTo(1);
       },
-      borderRadius: BorderRadius.circular(16),
+      borderRadius: BorderRadius.circular(AppTheme.radiusXl),
       child: Container(
         decoration: BoxDecoration(
           gradient: LinearGradient(
@@ -348,11 +339,11 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
             end: Alignment.bottomRight,
             colors: gradient,
           ),
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(AppTheme.radiusXl),
           boxShadow: [
             BoxShadow(
               color: (category['color'] as Color).withValues(alpha: 0.3),
-              blurRadius: 8,
+              blurRadius: 12,
               offset: const Offset(0, 4),
             ),
           ],
@@ -396,39 +387,25 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
   Widget _buildFeaturedProductsSection() {
     final screenWidth = MediaQuery.of(context).size.width;
     final isWeb = screenWidth > 600;
-    
+
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Row(
-                children: [
-                  Icon(Icons.star, color: Colors.amber, size: 24),
-                  const SizedBox(width: 8),
-                  const Text(
-                    'Popüler Ürünler',
-                    style: TextStyle(
-                      fontSize: 22,
-                      fontWeight: FontWeight.bold,
-                      color: AppTheme.primaryColor,
-                    ),
-                  ),
-                ],
-              ),
-              TextButton.icon(
-                onPressed: () {
-                  _tabController.animateTo(1);
-                },
-                icon: const Icon(Icons.arrow_forward),
-                label: const Text('Tümünü Gör'),
-              ),
-            ],
+          SectionHeader(
+            icon: Icons.star,
+            title: 'Popüler Ürünler',
+            color: AppTheme.primaryColor,
+            trailing: TextButton.icon(
+              onPressed: () {
+                _tabController.animateTo(1);
+              },
+              icon: const Icon(Icons.arrow_forward, size: 18),
+              label: const Text('Tümünü Gör'),
+            ),
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: AppTheme.gutter),
           isWeb
               ? GridView.builder(
                   shrinkWrap: true,
@@ -464,147 +441,173 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
 
   Widget _buildProductCard(ProductModel product, bool isWeb) {
     final cardWidth = isWeb ? null : 140.0;
-    
+
     return Container(
       width: cardWidth,
       margin: EdgeInsets.only(right: isWeb ? 0 : 8),
-      child: Card(
-        elevation: 4,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
+      decoration: BoxDecoration(
+        color: AppTheme.surfaceContainerLowest,
+        borderRadius: BorderRadius.circular(AppTheme.radiusXl),
+        border: Border.all(
+          color: AppTheme.outlineVariant.withValues(alpha: 0.2),
         ),
-        margin: EdgeInsets.zero,
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: () {
-            Navigator.push(
-              context,
-              MaterialPageRoute(
-                builder: (context) => PublicProductDetailScreen(product: product),
-              ),
-            );
-          },
-          borderRadius: BorderRadius.circular(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            mainAxisSize: MainAxisSize.min,
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              // Görsel Bölümü - Sabit yükseklik
-              Container(height: isWeb ? 295 : 140,
-                decoration: BoxDecoration(
-                  color: Colors.grey[100],
-                  borderRadius: const BorderRadius.vertical(
-                    top: Radius.circular(16),
-                  ),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x0A000613),
+            blurRadius: 16,
+            offset: Offset(0, 4),
+          ),
+          BoxShadow(
+            color: Color(0x14000613),
+            blurRadius: 24,
+            offset: Offset(0, 8),
+          ),
+        ],
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: () {
+          Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (context) => PublicProductDetailScreen(product: product),
+            ),
+          );
+        },
+        borderRadius: BorderRadius.circular(AppTheme.radiusXl),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          mainAxisSize: MainAxisSize.min,
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            // Görsel Bölümü - Sabit yükseklik
+            Container(
+              height: isWeb ? 295 : 140,
+              decoration: BoxDecoration(
+                color: AppTheme.surfaceContainerLow,
+                borderRadius: const BorderRadius.vertical(
+                  top: Radius.circular(AppTheme.radiusXl),
                 ),
-                child: Stack(
-                  fit: StackFit.expand,
-                  children: [
-                    product.imageUrls.isNotEmpty
-                        ? ClipRRect(
-                            borderRadius: const BorderRadius.vertical(
-                              top: Radius.circular(16),
-                            ),
-                            child: kIsWeb
-                                ? Image.network(
-                                    product.imageUrls.first,
-                                    fit: BoxFit.cover,
-                                    width: double.infinity,
-                                    height: double.infinity,
-                                    loadingBuilder: (context, child, loadingProgress) {
-                                      if (loadingProgress == null) return child;
-                                      return Container(
-                                        color: Colors.grey[200],
-                                        child: Center(
-                                          child: CircularProgressIndicator(
-                                            value: loadingProgress.expectedTotalBytes != null
-                                                ? loadingProgress.cumulativeBytesLoaded /
-                                                    loadingProgress.expectedTotalBytes!
-                                                : null,
+              ),
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  product.imageUrls.isNotEmpty
+                      ? ClipRRect(
+                          borderRadius: const BorderRadius.vertical(
+                            top: Radius.circular(AppTheme.radiusXl),
+                          ),
+                          child: kIsWeb
+                              ? Image.network(
+                                  product.imageUrls.first,
+                                  fit: BoxFit.cover,
+                                  width: double.infinity,
+                                  height: double.infinity,
+                                  loadingBuilder:
+                                      (context, child, loadingProgress) {
+                                        if (loadingProgress == null)
+                                          return child;
+                                        return Container(
+                                          color: AppTheme.surfaceVariant,
+                                          child: Center(
+                                            child: CircularProgressIndicator(
+                                              value:
+                                                  loadingProgress
+                                                          .expectedTotalBytes !=
+                                                      null
+                                                  ? loadingProgress
+                                                            .cumulativeBytesLoaded /
+                                                        loadingProgress
+                                                            .expectedTotalBytes!
+                                                  : null,
+                                            ),
                                           ),
-                                        ),
-                                      );
-                                    },
-                                    errorBuilder: (context, error, stackTrace) {
-                                      debugPrint('Image error: $error');
-                                      return Container(
-                                        color: Colors.grey[200],
-                                        child: const Icon(
-                                          Icons.image,
-                                          size: 40,
-                                          color: Colors.grey,
-                                        ),
-                                      );
-                                    },
-                                  )
-                                : CachedNetworkImage(
-                                    imageUrl: product.imageUrls.first,
-                                    fit: BoxFit.cover,
-                                    width: double.infinity,
-                                    height: double.infinity,
-                                    placeholder: (context, url) => Container(
-                                      color: Colors.grey[200],
-                                      child: const Center(
-                                        child: CircularProgressIndicator(),
+                                        );
+                                      },
+                                  errorBuilder: (context, error, stackTrace) {
+                                    debugPrint('Image error: $error');
+                                    return Container(
+                                      color: AppTheme.surfaceVariant,
+                                      child: const Icon(
+                                        Icons.image,
+                                        size: 40,
+                                        color: AppTheme.outline,
                                       ),
+                                    );
+                                  },
+                                )
+                              : CachedNetworkImage(
+                                  imageUrl: product.imageUrls.first,
+                                  fit: BoxFit.cover,
+                                  width: double.infinity,
+                                  height: double.infinity,
+                                  placeholder: (context, url) => Container(
+                                    color: AppTheme.surfaceVariant,
+                                    child: const Center(
+                                      child: CircularProgressIndicator(),
                                     ),
-                                    errorWidget: (context, url, error) {
-                                      debugPrint('Image error: $error');
-                                      return Container(
-                                        color: Colors.grey[200],
-                                        child: const Icon(
-                                          Icons.image,
-                                          size: 40,
-                                          color: Colors.grey,
-                                        ),
-                                      );
-                                    },
                                   ),
-                          )
-                        : Container(
-                            color: Colors.grey[200],
-                            child: const Icon(
-                              Icons.image,
-                              size: 40,
-                              color: Colors.grey,
-                            ),
+                                  errorWidget: (context, url, error) {
+                                    debugPrint('Image error: $error');
+                                    return Container(
+                                      color: AppTheme.surfaceVariant,
+                                      child: const Icon(
+                                        Icons.image,
+                                        size: 40,
+                                        color: AppTheme.outline,
+                                      ),
+                                    );
+                                  },
+                                ),
+                        )
+                      : Container(
+                          color: AppTheme.surfaceVariant,
+                          child: const Icon(
+                            Icons.image,
+                            size: 40,
+                            color: AppTheme.outline,
                           ),
-                    if (product.stock <= product.minStock)
-                      Positioned(
-                        top: 6,
-                        right: 6,
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 6,
-                            vertical: 3,
-                          ),
-                          decoration: BoxDecoration(
-                            color: Colors.red,
-                            borderRadius: BorderRadius.circular(8),
-                          ),
-                          child: const Text(
-                            'Az Stok',
-                            style: TextStyle(
-                              color: Colors.white,
-                              fontSize: 9,
-                              fontWeight: FontWeight.bold,
-                            ),
+                        ),
+                  if (product.stock <= product.minStock)
+                    Positioned(
+                      top: 6,
+                      right: 6,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 6,
+                          vertical: 3,
+                        ),
+                        decoration: BoxDecoration(
+                          color: Colors.red,
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: const Text(
+                          'Az Stok',
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontSize: 9,
+                            fontWeight: FontWeight.bold,
                           ),
                         ),
                       ),
-                  ],
-                ),
+                    ),
+                ],
               ),
-              // Bilgi Bölümü
-              Expanded(
-                child: Padding(
-                  padding: EdgeInsets.fromLTRB(isWeb ? 6 : 8, isWeb ? 4 : 6, isWeb ? 6 : 8, isWeb ? 4 : 6),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
+            ),
+            // Bilgi Bölümü
+            Expanded(
+              child: Padding(
+                padding: EdgeInsets.fromLTRB(
+                  isWeb ? 6 : 8,
+                  isWeb ? 4 : 6,
+                  isWeb ? 6 : 8,
+                  isWeb ? 4 : 6,
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -615,7 +618,7 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
                             style: TextStyle(
                               fontWeight: FontWeight.bold,
                               fontSize: isWeb ? 14 : 13,
-                              color: Colors.grey[900],
+                              color: AppTheme.textPrimary,
                             ),
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
@@ -625,7 +628,7 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
                             product.brand,
                             style: TextStyle(
                               fontSize: isWeb ? 11 : 11,
-                              color: Colors.grey[700],
+                              color: AppTheme.onSurfaceVariant,
                               fontWeight: FontWeight.w500,
                             ),
                             maxLines: 1,
@@ -637,7 +640,7 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
                               product.description,
                               style: TextStyle(
                                 fontSize: isWeb ? 10 : 10,
-                                color: Colors.grey[600],
+                                color: AppTheme.onSurfaceVariant,
                               ),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
@@ -684,10 +687,9 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
                     ),
                   ],
                 ),
-                  ),
-                ),
-            ],
-          ),
+              ),
+            ),
+          ],
         ),
       ),
     );
@@ -699,34 +701,21 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Row(
-                children: [
-                  Icon(Icons.store, color: AppTheme.primaryColor, size: 24),
-                  const SizedBox(width: 8),
-                  const Text(
-                    'İşletmeler',
-                    style: TextStyle(
-                      fontSize: 22,
-                      fontWeight: FontWeight.bold,
-                      color: AppTheme.primaryColor,
-                    ),
-                  ),
-                ],
-              ),
-              if (_businesses.length > 5)
-                TextButton.icon(
-                  onPressed: () {
-                    _tabController.animateTo(2);
-                  },
-                  icon: const Icon(Icons.arrow_forward),
-                  label: const Text('Tümünü Gör'),
-                ),
-            ],
+          SectionHeader(
+            icon: Icons.store,
+            title: 'İşletmeler',
+            color: AppTheme.primaryColor,
+            trailing: _businesses.length > 5
+                ? TextButton.icon(
+                    onPressed: () {
+                      _tabController.animateTo(2);
+                    },
+                    icon: const Icon(Icons.arrow_forward, size: 18),
+                    label: const Text('Tümünü Gör'),
+                  )
+                : null,
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: AppTheme.gutter),
           ListView.builder(
             shrinkWrap: true,
             physics: const NeverScrollableScrollPhysics(),
@@ -744,112 +733,115 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
   Widget _buildBusinessCard(UserModel business) {
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
-      child: Card(
-        elevation: 2,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
+      decoration: BoxDecoration(
+        color: AppTheme.surfaceContainerLowest,
+        borderRadius: BorderRadius.circular(AppTheme.radiusXl),
+        border: Border.all(
+          color: AppTheme.outlineVariant.withValues(alpha: 0.2),
         ),
-        child: InkWell(
-          onTap: () {
-            Navigator.push(
-              context,
-              MaterialPageRoute(
-                builder: (context) => PublicBusinessScreen(business: business),
-              ),
-            );
-          },
-          borderRadius: BorderRadius.circular(16),
-          child: Container(
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(16),
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [
-                  Colors.white,
-                  AppTheme.primaryColor.withValues(alpha: 0.05),
-                ],
-              ),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x0A000613),
+            blurRadius: 16,
+            offset: Offset(0, 4),
+          ),
+          BoxShadow(
+            color: Color(0x14000613),
+            blurRadius: 24,
+            offset: Offset(0, 8),
+          ),
+        ],
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: () {
+          Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (context) => PublicBusinessScreen(business: business),
             ),
-            child: Row(
-              children: [
-                Container(
-                  width: 56,
-                  height: 56,
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                      colors: [
-                        AppTheme.primaryColor,
-                        AppTheme.primaryColor.withValues(alpha: 0.7),
+          );
+        },
+        borderRadius: BorderRadius.circular(AppTheme.radiusXl),
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Row(
+            children: [
+              Container(
+                width: 56,
+                height: 56,
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: [
+                      AppTheme.primaryColor,
+                      AppTheme.primaryColor.withValues(alpha: 0.7),
+                    ],
+                  ),
+                  borderRadius: BorderRadius.circular(AppTheme.radiusXl),
+                  boxShadow: [
+                    BoxShadow(
+                      color: AppTheme.primaryColor.withValues(alpha: 0.3),
+                      blurRadius: 8,
+                      offset: const Offset(0, 4),
+                    ),
+                  ],
+                ),
+                child: const Icon(
+                  Icons.business,
+                  color: Colors.white,
+                  size: 28,
+                ),
+              ),
+              const SizedBox(width: 16),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      business.businessName ?? business.name,
+                      style: const TextStyle(
+                        fontWeight: FontWeight.bold,
+                        fontSize: 16,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      business.name,
+                      style: TextStyle(
+                        color: AppTheme.onSurfaceVariant,
+                        fontSize: 13,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Row(
+                      children: [
+                        Icon(
+                          Icons.inventory_2,
+                          size: 13,
+                          color: AppTheme.primaryColor,
+                        ),
+                        const SizedBox(width: 4),
+                        Text(
+                          '${business.productCount} ürün',
+                          style: TextStyle(
+                            color: AppTheme.primaryColor,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
                       ],
                     ),
-                    borderRadius: BorderRadius.circular(16),
-                    boxShadow: [
-                      BoxShadow(
-                        color: AppTheme.primaryColor.withValues(alpha: 0.3),
-                        blurRadius: 8,
-                        offset: const Offset(0, 4),
-                      ),
-                    ],
-                  ),
-                  child: const Icon(
-                    Icons.business,
-                    color: Colors.white,
-                    size: 28,
-                  ),
+                  ],
                 ),
-                const SizedBox(width: 16),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        business.businessName ?? business.name,
-                        style: const TextStyle(
-                          fontWeight: FontWeight.bold,
-                          fontSize: 16,
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        business.name,
-                        style: TextStyle(
-                          color: Colors.grey[600],
-                          fontSize: 13,
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      Row(
-                        children: [
-                          Icon(
-                            Icons.inventory_2,
-                            size: 13,
-                            color: AppTheme.primaryColor,
-                          ),
-                          const SizedBox(width: 4),
-                          Text(
-                            '${business.productCount} ürün',
-                            style: TextStyle(
-                              color: AppTheme.primaryColor,
-                              fontSize: 12,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
-                Icon(
-                  Icons.arrow_forward_ios,
-                  size: 18,
-                  color: AppTheme.primaryColor,
-                ),
-              ],
-            ),
+              ),
+              Icon(
+                Icons.arrow_forward_ios,
+                size: 18,
+                color: AppTheme.primaryColor,
+              ),
+            ],
           ),
         ),
       ),

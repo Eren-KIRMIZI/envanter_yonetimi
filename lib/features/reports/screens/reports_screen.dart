@@ -29,12 +29,62 @@ class _ReportsScreenState extends State<ReportsScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Raporlar')),
-      body: Consumer2<ProductProvider, CreditProvider>(
-        builder: (context, productProvider, creditProvider, child) {
+      backgroundColor: AppTheme.backgroundColor,
+      appBar: AppBar(
+        backgroundColor: AppTheme.backgroundColor,
+        foregroundColor: AppTheme.textPrimary,
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
+        title: const Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Raporlar',
+              style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
+            ),
+            Text(
+              'İşletmenizin genel durumu',
+              style: TextStyle(
+                fontSize: 12,
+                color: AppTheme.onSurfaceVariant,
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+          ],
+        ),
+      ),
+      body: Consumer3<ProductProvider, CreditProvider, SalesProvider>(
+        builder: (context, productProvider, creditProvider, salesProvider, child) {
           final lowStockProducts = productProvider.getLowStockProducts();
           final totalCreditAmount = creditProvider.totalCreditAmount;
           final activeCreditCount = creditProvider.activeCreditCount;
+
+          final stats = <Map<String, dynamic>>[
+            {
+              'label': 'Toplam Satış',
+              'value': '₺${salesProvider.totalSalesAmount.toStringAsFixed(0)}',
+              'icon': Icons.trending_up,
+              'color': AppTheme.successColor,
+            },
+            {
+              'label': 'Veresiye Alacak',
+              'value': '₺${totalCreditAmount.toStringAsFixed(0)}',
+              'icon': Icons.account_balance_wallet,
+              'color': AppTheme.secondaryContainer,
+            },
+            {
+              'label': 'Düşük Stok',
+              'value': '${lowStockProducts.length}',
+              'icon': Icons.warning,
+              'color': AppTheme.errorColor,
+            },
+            {
+              'label': 'Satılan Adet',
+              'value': salesProvider.totalSalesQuantity.toStringAsFixed(0),
+              'icon': Icons.inventory_2,
+              'color': AppTheme.navyColor,
+            },
+          ];
 
           final items = <Map<String, dynamic>>[
             {
@@ -80,21 +130,80 @@ class _ReportsScreenState extends State<ReportsScreen> {
             onRefresh: () async {
               await productProvider.loadProducts();
               await creditProvider.loadCredits();
+              await salesProvider.loadAllSales();
             },
-            child: ListView.separated(
-              padding: const EdgeInsets.all(16),
-              itemCount: items.length,
-              separatorBuilder: (_, __) => const SizedBox(height: 12),
-              itemBuilder: (_, index) {
-                final it = items[index];
-                return ReportCard(
-                  title: it['title'] as String,
-                  icon: it['icon'] as IconData,
-                  color: it['color'] as Color,
-                  subtitle: it['subtitle'] as String,
-                  onTap: it['onTap'] as VoidCallback,
-                );
-              },
+            child: ListView(
+              padding: const EdgeInsets.all(AppTheme.gutter),
+              children: [
+                // Özet istatistikler
+                Row(
+                  children: List.generate(stats.length, (index) {
+                    final stat = stats[index];
+                    return Expanded(
+                      child: Container(
+                        margin: EdgeInsets.only(
+                          right: index < stats.length - 1 ? AppTheme.sm : 0,
+                        ),
+                        padding: const EdgeInsets.all(AppTheme.sm),
+                        decoration: BoxDecoration(
+                          color: AppTheme.surfaceContainerLowest,
+                          borderRadius: BorderRadius.circular(AppTheme.radiusXl),
+                          border: Border.all(color: const Color(0x1AC4C6CF)),
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.all(AppTheme.base),
+                              decoration: BoxDecoration(
+                                color: (stat['color'] as Color).withValues(alpha: 0.12),
+                                borderRadius: BorderRadius.circular(AppTheme.base),
+                              ),
+                              child: Icon(
+                                stat['icon'] as IconData,
+                                size: 18,
+                                color: stat['color'] as Color,
+                              ),
+                            ),
+                            const SizedBox(height: AppTheme.base),
+                            Text(
+                              stat['value'] as String,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                fontSize: 15,
+                                fontWeight: FontWeight.w700,
+                                color: AppTheme.textPrimary,
+                              ),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              stat['label'] as String,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                fontSize: 11,
+                                color: AppTheme.textSecondary,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    );
+                  }),
+                ),
+                const SizedBox(height: AppTheme.md),
+                ...items.map((it) => Padding(
+                  padding: const EdgeInsets.only(bottom: AppTheme.sm),
+                  child: ReportCard(
+                    title: it['title'] as String,
+                    icon: it['icon'] as IconData,
+                    color: it['color'] as Color,
+                    subtitle: it['subtitle'] as String,
+                    onTap: it['onTap'] as VoidCallback,
+                  ),
+                )),
+              ],
             ),
           );
         },
