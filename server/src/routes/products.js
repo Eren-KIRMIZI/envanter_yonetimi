@@ -6,10 +6,12 @@ const { error } = require('../utils/errors');
 
 const router = express.Router();
 
-router.get('/', async (req, res) => {
+// Kendi işletmesinin ürünleri (kullanıcıya özel; vitrin /api/public altındadır)
+router.get('/', requireAuth, async (req, res) => {
   try {
     const result = await pool.query(
-      'SELECT * FROM products WHERE is_active = true ORDER BY name ASC'
+      'SELECT * FROM products WHERE is_active = true AND created_by = $1 ORDER BY name ASC',
+      [req.user.id]
     );
     res.json(result.rows.map(mapProduct));
   } catch (e) {
@@ -27,9 +29,10 @@ router.get('/low-stock', requireAuth, async (req, res) => {
                         WHERE s.product_id = p.id
                           AND s.sale_date >= date_trunc('day', now()) - interval '30 days'), 0)::float AS sold_30
        FROM products p
-       WHERE p.is_active = true AND p.stock <= p.min_stock
+       WHERE p.is_active = true AND p.stock <= p.min_stock AND p.created_by = $1
        ORDER BY (p.stock::float / NULLIF(p.min_stock, 0)) ASC
-       LIMIT 100`
+       LIMIT 100`,
+      [req.user.id]
     );
     res.json(
       result.rows.map((row) => ({
@@ -133,8 +136,8 @@ router.put('/:id', requireAuth, async (req, res) => {
     } = req.body || {};
 
     const existing = await client.query(
-      'SELECT * FROM products WHERE id=$1 AND is_active=true',
-      [id]
+      'SELECT * FROM products WHERE id=$1 AND is_active=true AND created_by=$2',
+      [id, req.user.id]
     );
     if (existing.rowCount === 0) {
       await client.query('ROLLBACK');
@@ -147,7 +150,7 @@ router.put('/:id', requireAuth, async (req, res) => {
          name=$1, brand=$2, barcode=$3, sku=$4, description=$5, price=$6,
          purchase_price=COALESCE($7, purchase_price), unit=$8,
          stock=$9, min_stock=$10, image_urls=$11, category=$12, metadata=$13, updated_at=now()
-       WHERE id=$14 AND is_active=true
+       WHERE id=$14 AND is_active=true AND created_by=$15
        RETURNING *`,
       [
         name !== undefined ? name : cur.name,
@@ -166,10 +169,11 @@ router.put('/:id', requireAuth, async (req, res) => {
           ? metadata
             ? JSON.stringify(metadata)
             : null
-          : cur.metadata
-            ? JSON.stringify(cur.metadata)
-            : null,
+            : cur.metadata
+              ? JSON.stringify(cur.metadata)
+              : null,
         id,
+        req.user.id,
       ]
     );
 
@@ -224,8 +228,8 @@ router.put('/:id', requireAuth, async (req, res) => {
 router.delete('/:id', requireAuth, async (req, res) => {
   try {
     await pool.query(
-      'UPDATE products SET is_active=false, updated_at=now() WHERE id=$1',
-      [Number(req.params.id)]
+      'UPDATE products SET is_active=false, updated_at=now() WHERE id=$1 AND created_by=$2',
+      [Number(req.params.id), req.user.id]
     );
     res.json({ success: true });
   } catch (e) {
@@ -242,8 +246,8 @@ router.post('/:id/stock', requireAuth, async (req, res) => {
     const { stock, reason } = req.body || {};
 
     const prod = await client.query(
-      'SELECT id, stock FROM products WHERE id=$1 AND is_active=true',
-      [id]
+      'SELECT id, stock FROM products WHERE id=$1 AND is_active=true AND created_by=$2',
+      [id, req.user.id]
     );
     if (prod.rowCount === 0) {
       await client.query('ROLLBACK');
@@ -301,6 +305,14 @@ router.post('/:id/stock', requireAuth, async (req, res) => {
 router.get('/:id/movements', requireAuth, async (req, res) => {
   try {
     const id = Number(req.params.id);
+    const prod = await pool.query(
+      'SELECT id, stock, min_stock FROM products WHERE id=$1 AND is_active=true AND created_by=$2',
+      [id, req.user.id]
+    );
+    if (prod.rowCount === 0) {
+      return error(res, 404, 'Ürün bulunamadı');
+    }
+    const p = prod.rows[0];
     const result = await pool.query(
       'SELECT movements FROM inventory WHERE product_id=$1',
       [id]
@@ -308,14 +320,6 @@ router.get('/:id/movements', requireAuth, async (req, res) => {
     if (result.rowCount === 0) {
       // Eksik inventory satırını geri doldur (ürün inventory tablosu varken
       // oluşturulmamış ya da CASCADE ile silinmiş olabilir)
-      const prod = await pool.query(
-        'SELECT id, stock, min_stock FROM products WHERE id=$1 AND is_active=true',
-        [id]
-      );
-      if (prod.rowCount === 0) {
-        return error(res, 404, 'Ürün bulunamadı');
-      }
-      const p = prod.rows[0];
       await pool.query(
         `INSERT INTO inventory (product_id, current_stock, minimum_stock, maximum_stock, location, last_updated, movements)
          VALUES ($1,$2,$3,$4,'Ana Depo',now(),'[]')`,

@@ -1,12 +1,11 @@
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import '../../../shared/models/product_model.dart';
 import '../../../shared/models/user_model.dart';
-import '../../../features/products/providers/product_provider.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/constants/app_constants.dart';
+import '../../../core/errors/app_exception.dart';
 import '../services/public_service.dart';
 import 'public_product_detail_screen.dart';
 
@@ -19,11 +18,14 @@ class PublicProductSearchScreen extends StatefulWidget {
 
 class _PublicProductSearchScreenState extends State<PublicProductSearchScreen> {
   final TextEditingController _searchController = TextEditingController();
+  List<ProductModel> _allProducts = [];
   List<ProductModel> _filteredProducts = [];
   String _selectedCategory = 'Tümü';
   String? _selectedBusinessId;
   List<UserModel> _businesses = [];
   Map<String, String> _businessNames = {};
+  bool _isLoading = true;
+  String? _errorMessage;
 
   final List<Map<String, dynamic>> _categories = [
     {'name': 'Tümü', 'icon': Icons.apps, 'color': const Color(0xFF6366F1)},
@@ -34,10 +36,30 @@ class _PublicProductSearchScreenState extends State<PublicProductSearchScreen> {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      Provider.of<ProductProvider>(context, listen: false).loadProducts();
+      _loadProducts();
     });
     _searchController.addListener(_onSearchChanged);
     _loadBusinesses();
+  }
+
+  Future<void> _loadProducts() async {
+    try {
+      final products = await PublicService.fetchAllProducts();
+      if (mounted) {
+        setState(() {
+          _allProducts = products;
+          _filteredProducts = products;
+          _isLoading = false;
+        });
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _errorMessage = AppErrors.message(e, fallback: 'Ürünler yüklenemedi');
+          _isLoading = false;
+        });
+      }
+    }
   }
 
   Future<void> _loadBusinesses() async {
@@ -70,8 +92,7 @@ class _PublicProductSearchScreenState extends State<PublicProductSearchScreen> {
   }
 
   void _filterProducts() {
-    final productProvider = Provider.of<ProductProvider>(context, listen: false);
-    List<ProductModel> products = productProvider.products;
+    List<ProductModel> products = _allProducts;
 
     // İşletme filtresi
     if (_selectedBusinessId != null) {
@@ -85,17 +106,31 @@ class _PublicProductSearchScreenState extends State<PublicProductSearchScreen> {
       products = products.where((p) => p.category == _selectedCategory).toList();
     }
 
-    // Arama filtresi
+    // Arama filtresi (tam eşleşme öncelikli)
     if (_searchController.text.isNotEmpty) {
-      products = productProvider.searchProducts(_searchController.text);
-      if (_selectedCategory != 'Tümü') {
-        products = products.where((p) => p.category == _selectedCategory).toList();
+      final q = _searchController.text.toLowerCase().trim();
+      final exactMatches = <ProductModel>[];
+      final partialMatches = <ProductModel>[];
+      for (final product in products) {
+        final name = product.name.toLowerCase();
+        final brand = product.brand.toLowerCase();
+        final category = product.category.toLowerCase();
+        final barcode = product.barcode.toLowerCase();
+        final description = product.description.toLowerCase();
+
+        if (name == q || brand == q || category == q || barcode == q) {
+          exactMatches.add(product);
+          continue;
+        }
+        if (name.contains(q) ||
+            brand.contains(q) ||
+            category.contains(q) ||
+            barcode.contains(q) ||
+            description.contains(q)) {
+          partialMatches.add(product);
+        }
       }
-      if (_selectedBusinessId != null) {
-        products = products
-            .where((p) => p.createdBy == _selectedBusinessId)
-            .toList();
-      }
+      products = [...exactMatches, ...partialMatches];
     }
 
     setState(() {
@@ -107,13 +142,13 @@ class _PublicProductSearchScreenState extends State<PublicProductSearchScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: const Color(0xFFF8FAFC),
-      body: Consumer<ProductProvider>(
-        builder: (context, productProvider, child) {
-          if (productProvider.isLoading && _filteredProducts.isEmpty) {
+      body: Builder(
+        builder: (context) {
+          if (_isLoading && _filteredProducts.isEmpty) {
             return const Center(child: CircularProgressIndicator());
           }
 
-          if (productProvider.errorMessage != null) {
+          if (_errorMessage != null) {
             return Center(
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
@@ -121,20 +156,13 @@ class _PublicProductSearchScreenState extends State<PublicProductSearchScreen> {
                   Icon(Icons.error_outline, size: 64, color: Colors.red[300]),
                   const SizedBox(height: 16),
                   Text(
-                    productProvider.errorMessage!,
+                    _errorMessage!,
                     style: TextStyle(color: Colors.red[700]),
                     textAlign: TextAlign.center,
                   ),
                 ],
               ),
             );
-          }
-
-          // İlk yüklemede tüm ürünleri göster
-          if (_filteredProducts.isEmpty && _searchController.text.isEmpty) {
-            _filteredProducts = _selectedCategory == 'Tümü'
-                ? productProvider.products
-                : productProvider.getProductsByCategory(_selectedCategory);
           }
 
           final screenWidth = MediaQuery.of(context).size.width;
@@ -312,7 +340,7 @@ class _PublicProductSearchScreenState extends State<PublicProductSearchScreen> {
   Widget _buildProductCard(ProductModel product) {
     final screenWidth = MediaQuery.of(context).size.width;
     final isWeb = screenWidth > 600;
-    
+
     return Card(
       elevation: 2,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),

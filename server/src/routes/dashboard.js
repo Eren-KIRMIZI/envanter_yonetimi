@@ -17,7 +17,9 @@ router.get('/summary', requireAuth, async (req, res) => {
            FROM sales s
            LEFT JOIN products p ON s.product_id = p.id
            WHERE s.sale_date >= date_trunc('day', now())
-             AND s.status != 'refunded'`
+             AND s.status != 'refunded'
+             AND s.created_by = $1`,
+          [req.user.id]
         ),
         pool.query(
           `SELECT COALESCE(SUM(s.total_price),0)::float AS amount,
@@ -26,7 +28,9 @@ router.get('/summary', requireAuth, async (req, res) => {
            FROM sales s
            LEFT JOIN products p ON s.product_id = p.id
            WHERE s.sale_date >= date_trunc('month', now())
-             AND s.status != 'refunded'`
+             AND s.status != 'refunded'
+             AND s.created_by = $1`,
+          [req.user.id]
         ),
         pool.query(
           `SELECT COALESCE(SUM(s.total_price),0)::float AS amount,
@@ -36,11 +40,14 @@ router.get('/summary', requireAuth, async (req, res) => {
            LEFT JOIN products p ON s.product_id = p.id
            WHERE s.sale_date >= date_trunc('month', now()) - interval '1 month'
              AND s.sale_date < date_trunc('month', now())
-             AND s.status != 'refunded'`
+             AND s.status != 'refunded'
+             AND s.created_by = $1`,
+          [req.user.id]
         ),
         pool.query(
           `SELECT COALESCE(SUM(stock * purchase_price),0)::float AS value
-           FROM products WHERE is_active = true`
+           FROM products WHERE is_active = true AND created_by = $1`,
+          [req.user.id]
         ),
         pool.query(
           `SELECT p.id::text, p.name, p.unit, p.stock, p.min_stock, p.price,
@@ -48,9 +55,10 @@ router.get('/summary', requireAuth, async (req, res) => {
                             WHERE s.product_id = p.id
                               AND s.sale_date >= date_trunc('day', now()) - interval '30 days'), 0)::float AS sold_30
            FROM products p
-           WHERE p.is_active = true AND p.stock <= p.min_stock
+           WHERE p.is_active = true AND p.stock <= p.min_stock AND p.created_by = $1
            ORDER BY (p.stock::float / NULLIF(p.min_stock, 0)) ASC
-           LIMIT 10`
+           LIMIT 10`,
+          [req.user.id]
         ),
         pool.query(
           `SELECT product_id::text, product_name,
@@ -60,9 +68,11 @@ router.get('/summary', requireAuth, async (req, res) => {
            WHERE product_id IS NOT NULL
              AND sale_date >= date_trunc('day', now()) - interval '30 days'
              AND status != 'refunded'
+             AND created_by = $1
            GROUP BY product_id, product_name
            ORDER BY quantity DESC
-           LIMIT 5`
+           LIMIT 5`,
+          [req.user.id]
         ),
         pool.query(
           `SELECT s.product_id::text, s.product_name,
@@ -73,28 +83,33 @@ router.get('/summary', requireAuth, async (req, res) => {
            WHERE s.product_id IS NOT NULL
              AND s.sale_date >= date_trunc('day', now()) - interval '30 days'
              AND s.status != 'refunded'
+             AND s.created_by = $1
            GROUP BY s.product_id, s.product_name
            ORDER BY profit DESC
-           LIMIT 5`
+           LIMIT 5`,
+          [req.user.id]
         ),
         pool.query(
           `SELECT p.id::text, p.name, p.unit, p.stock, p.price, p.purchase_price
            FROM products p
            WHERE p.is_active = true
+             AND p.created_by = $1
              AND NOT EXISTS (
                SELECT 1 FROM sales s
                WHERE s.product_id = p.id
                  AND s.sale_date >= date_trunc('day', now()) - interval '30 days'
              )
            ORDER BY p.stock DESC
-           LIMIT 5`
+           LIMIT 5`,
+          [req.user.id]
         ),
         pool.query(
           `SELECT id::text, customer_name, customer_surname, customer_phone, remaining_amount::float
            FROM credits
-           WHERE remaining_amount > 0
+           WHERE remaining_amount > 0 AND created_by = $1
            ORDER BY remaining_amount DESC
-           LIMIT 5`
+           LIMIT 5`,
+          [req.user.id]
         ),
       ]);
 

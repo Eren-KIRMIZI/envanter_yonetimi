@@ -6,21 +6,24 @@ const { error } = require('../utils/errors');
 
 const router = express.Router();
 
-// Vadesi gecenleri isaretle, sonra listeyi don
-async function markOverdueAndList() {
+// Vadesi gecenleri isaretle (yalnizca bu kullanicinin kayitlari), sonra listeyi don
+async function markOverdueAndList(userId) {
   await pool.query(
     `UPDATE credits SET status='overdue'
-     WHERE status='active' AND remaining_amount > 0 AND due_date IS NOT NULL AND due_date < now()`
+     WHERE status='active' AND remaining_amount > 0 AND due_date IS NOT NULL AND due_date < now()
+       AND created_by=$1`,
+    [userId]
   );
   const result = await pool.query(
-    'SELECT * FROM credits ORDER BY created_at DESC, id DESC'
+    'SELECT * FROM credits WHERE created_by=$1 ORDER BY created_at DESC, id DESC',
+    [userId]
   );
   return result.rows.map(mapCredit);
 }
 
 router.get('/', requireAuth, async (req, res) => {
   try {
-    res.json(await markOverdueAndList());
+    res.json(await markOverdueAndList(req.user.id));
   } catch (e) {
     console.error('credits list error:', e);
     return error(res, 500, 'Veresiye kayıtları yüklenirken hata oluştu');
@@ -71,10 +74,13 @@ router.post('/', requireAuth, async (req, res) => {
       if (!pid) continue;
 
       const prod = await client.query(
-        'SELECT id, stock, name, purchase_price FROM products WHERE id=$1 AND is_active=true FOR UPDATE',
-        [pid]
+        'SELECT id, stock, name, purchase_price FROM products WHERE id=$1 AND is_active=true AND created_by=$2 FOR UPDATE',
+        [pid, req.user.id]
       );
-      if (prod.rowCount === 0) continue;
+      if (prod.rowCount === 0) {
+        await client.query('ROLLBACK');
+        return error(res, 404, 'Ürün bulunamadı', 'product_not_found');
+      }
 
       const p = prod.rows[0];
       const qtyNum = Number(qty);
@@ -166,7 +172,7 @@ router.put('/:id', requireAuth, async (req, res) => {
          customer_name=$1, customer_surname=$2, customer_phone=$3, items=$4,
          total_amount=$5, paid_amount=$6, remaining_amount=$7, due_date=$8,
          status=$9, notes=$10, payments=$11
-       WHERE id=$12
+       WHERE id=$12 AND created_by=$13
        RETURNING *`,
       [
         customerName,
@@ -181,6 +187,7 @@ router.put('/:id', requireAuth, async (req, res) => {
         notes,
         JSON.stringify(payments || []),
         id,
+        req.user.id,
       ]
     );
     if (result.rowCount === 0) return error(res, 404, 'Veresiye kaydı bulunamadı');
@@ -193,7 +200,10 @@ router.put('/:id', requireAuth, async (req, res) => {
 
 router.delete('/:id', requireAuth, async (req, res) => {
   try {
-    await pool.query('DELETE FROM credits WHERE id=$1', [Number(req.params.id)]);
+    await pool.query('DELETE FROM credits WHERE id=$1 AND created_by=$2', [
+      Number(req.params.id),
+      req.user.id,
+    ]);
     res.json({ success: true });
   } catch (e) {
     console.error('credit delete error:', e);
@@ -206,7 +216,10 @@ router.post('/:id/payments', requireAuth, async (req, res) => {
     const id = Number(req.params.id);
     const { amount, method = 'cash', notes = '' } = req.body || {};
 
-    const credit = await pool.query('SELECT * FROM credits WHERE id=$1', [id]);
+    const credit = await pool.query('SELECT * FROM credits WHERE id=$1 AND created_by=$2', [
+      id,
+      req.user.id,
+    ]);
     if (credit.rowCount === 0) {
       return error(res, 404, 'Veresiye kaydı bulunamadı');
     }
@@ -226,8 +239,8 @@ router.post('/:id/payments', requireAuth, async (req, res) => {
 
     const result = await pool.query(
       `UPDATE credits SET payments=$1, paid_amount=$2, remaining_amount=$3, status=$4
-       WHERE id=$5 RETURNING *`,
-      [JSON.stringify(payments), newPaidAmount, newRemainingAmount, newStatus, id]
+       WHERE id=$5 AND created_by=$6 RETURNING *`,
+      [JSON.stringify(payments), newPaidAmount, newRemainingAmount, newStatus, id, req.user.id]
     );
     res.json(mapCredit(result.rows[0]));
   } catch (e) {

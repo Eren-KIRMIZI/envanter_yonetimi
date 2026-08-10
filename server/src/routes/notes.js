@@ -9,7 +9,8 @@ const router = express.Router();
 router.get('/', requireAuth, async (req, res) => {
   try {
     const result = await pool.query(
-      `SELECT * FROM notes WHERE is_active = true ORDER BY created_at DESC, id DESC`
+      `SELECT * FROM notes WHERE is_active = true AND created_by = $1 ORDER BY created_at DESC, id DESC`,
+      [req.user.id]
     );
     res.json(result.rows.map(mapNote));
   } catch (e) {
@@ -81,7 +82,7 @@ router.put('/:id', requireAuth, async (req, res) => {
          custom_days=$7,
          notification_id=$8,
          updated_at=now()
-       WHERE id=$9 AND is_active=true
+       WHERE id=$9 AND is_active=true AND created_by=$10
        RETURNING *`,
       [
         title ?? null,
@@ -97,6 +98,7 @@ router.put('/:id', requireAuth, async (req, res) => {
         customDays !== undefined ? (customDays ? JSON.stringify(customDays) : null) : undefined,
         notificationId !== undefined ? notificationId : undefined,
         id,
+        req.user.id,
       ]
     );
     if (result.rowCount === 0) return error(res, 404, 'Not bulunamadı');
@@ -110,8 +112,8 @@ router.put('/:id', requireAuth, async (req, res) => {
 router.delete('/:id', requireAuth, async (req, res) => {
   try {
     await pool.query(
-      'UPDATE notes SET is_active=false, updated_at=now() WHERE id=$1',
-      [Number(req.params.id)]
+      'UPDATE notes SET is_active=false, updated_at=now() WHERE id=$1 AND created_by=$2',
+      [Number(req.params.id), req.user.id]
     );
     res.json({ success: true });
   } catch (e) {

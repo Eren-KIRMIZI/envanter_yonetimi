@@ -9,7 +9,6 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../../features/auth/screens/login_screen.dart';
 import '../services/public_service.dart';
-import '../../../features/products/providers/product_provider.dart';
 import 'public_product_search_screen.dart';
 import 'public_product_detail_screen.dart';
 import 'public_business_screen.dart';
@@ -50,14 +49,14 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
 
   Future<void> _loadData() async {
     try {
-      // Ürünleri yükle
-      final productProvider = Provider.of<ProductProvider>(context, listen: false);
-      await productProvider.loadProducts();
-      
+      // Vitrin kataloğu (public endpoint — auth gerekmez; kullanıcıya özel
+      // envanter artık giriş yapılmış ekranlardan geliyor)
+      final products = await PublicService.fetchAllProducts();
+
       // Popüler ürünler (ilk 8 ürün)
       setState(() {
-        _featuredProducts = productProvider.products.take(8).toList();
-        _totalProducts = productProvider.products.length;
+        _featuredProducts = products.take(8).toList();
+        _totalProducts = products.length;
       });
 
       // İşletmeleri yükle

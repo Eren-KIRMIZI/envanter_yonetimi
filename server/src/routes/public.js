@@ -5,6 +5,20 @@ const { error } = require('../utils/errors');
 
 const router = express.Router();
 
+// Vitrin kataloğu — tüm işletmelerin aktif ürünleri (public; kullanıcıya özel
+// envanter artık GET /api/products altında authenticate + created_by filtreli)
+router.get('/products', async (req, res) => {
+  try {
+    const result = await pool.query(
+      'SELECT * FROM products WHERE is_active = true ORDER BY name ASC'
+    );
+    res.json(result.rows.map(mapProduct));
+  } catch (e) {
+    console.error('public products error:', e);
+    return error(res, 500, 'Ürünler yüklenirken hata oluştu');
+  }
+});
+
 // Isletme listesi (vitrin dizini; ürün sayısı ve kategorileriyle birlikte)
 router.get('/businesses', async (req, res) => {
   try {

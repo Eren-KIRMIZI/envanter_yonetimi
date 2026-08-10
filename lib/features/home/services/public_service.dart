@@ -3,6 +3,14 @@ import '../../../shared/models/product_model.dart';
 import '../../../shared/models/user_model.dart';
 
 class PublicService {
+  // Vitrin kataloğundaki tüm ürünleri getir (public; tüm işletmeler)
+  static Future<List<ProductModel>> fetchAllProducts() async {
+    final data = await ApiClient.get('/public/products');
+    return (data as List)
+        .map((e) => ProductModel.fromJson(e as Map<String, dynamic>))
+        .toList();
+  }
+
   // Vitrindeki tüm işletmeleri getir
   static Future<List<UserModel>> fetchBusinesses() async {
     final data = await ApiClient.get('/public/businesses');

@@ -6,11 +6,12 @@ const { error } = require('../utils/errors');
 
 const router = express.Router();
 
-// Tüm satışlar (en yeni önce)
+// Tüm satışlar (en yeni önce) — kullanıcıya özel
 router.get('/', requireAuth, async (req, res) => {
   try {
     const result = await pool.query(
-      'SELECT * FROM sales ORDER BY sale_date DESC, id DESC'
+      'SELECT * FROM sales WHERE created_by=$1 ORDER BY sale_date DESC, id DESC',
+      [req.user.id]
     );
     res.json(result.rows.map(mapSale));
   } catch (e) {
@@ -24,8 +25,8 @@ router.get('/recent', requireAuth, async (req, res) => {
   try {
     const limit = Math.min(Number(req.query.limit) || 50, 500);
     const result = await pool.query(
-      'SELECT * FROM sales ORDER BY sale_date DESC, id DESC LIMIT $1',
-      [limit]
+      'SELECT * FROM sales WHERE created_by=$2 ORDER BY sale_date DESC, id DESC LIMIT $1',
+      [limit, req.user.id]
     );
     res.json(result.rows.map(mapSale));
   } catch (e) {
@@ -41,7 +42,9 @@ router.get('/today', requireAuth, async (req, res) => {
       `SELECT * FROM sales
        WHERE sale_date >= date_trunc('day', now())
          AND status != 'refunded'
-       ORDER BY sale_date DESC, id DESC`
+         AND created_by = $1
+       ORDER BY sale_date DESC, id DESC`,
+      [req.user.id]
     );
     res.json(result.rows.map(mapSale));
   } catch (e) {
@@ -62,9 +65,10 @@ router.get('/daily', requireAuth, async (req, res) => {
        FROM sales
        WHERE sale_date >= date_trunc('day', now()) - ($1 || ' days')::interval
          AND status != 'refunded'
+         AND created_by = $2
        GROUP BY day
        ORDER BY day ASC`,
-      [days - 1]
+      [days - 1, req.user.id]
     );
     res.json(result.rows);
   } catch (e) {
@@ -89,10 +93,11 @@ router.get('/top', requireAuth, async (req, res) => {
        WHERE product_id IS NOT NULL
          AND sale_date >= date_trunc('day', now()) - ($1 || ' days')::interval
          AND status != 'refunded'
+         AND created_by = $3
        GROUP BY product_id, product_name
        ORDER BY quantity DESC
        LIMIT $2`,
-      [days - 1, limit]
+      [days - 1, limit, req.user.id]
     );
     res.json(result.rows);
   } catch (e) {
@@ -105,8 +110,8 @@ router.get('/top', requireAuth, async (req, res) => {
 router.get('/product/:productId', requireAuth, async (req, res) => {
   try {
     const result = await pool.query(
-      'SELECT * FROM sales WHERE product_id=$1 ORDER BY sale_date DESC, id DESC',
-      [Number(req.params.productId)]
+      'SELECT * FROM sales WHERE product_id=$1 AND created_by=$2 ORDER BY sale_date DESC, id DESC',
+      [Number(req.params.productId), req.user.id]
     );
     res.json(result.rows.map(mapSale));
   } catch (e) {
@@ -138,16 +143,16 @@ router.get('/product/:productId/stats', requireAuth, async (req, res) => {
 
     const [weekly, monthly, yearly] = await Promise.all([
       pool.query(
-        'SELECT quantity, total_price, unit_price, purchase_price FROM sales WHERE product_id=$1 AND sale_date >= $2 AND status != $3',
-        [pid, weekAgo, 'refunded']
+        'SELECT quantity, total_price, unit_price, purchase_price FROM sales WHERE product_id=$1 AND sale_date >= $2 AND status != $3 AND created_by = $4',
+        [pid, weekAgo, 'refunded', req.user.id]
       ),
       pool.query(
-        'SELECT quantity, total_price, unit_price, purchase_price FROM sales WHERE product_id=$1 AND sale_date >= $2 AND status != $3',
-        [pid, monthAgo, 'refunded']
+        'SELECT quantity, total_price, unit_price, purchase_price FROM sales WHERE product_id=$1 AND sale_date >= $2 AND status != $3 AND created_by = $4',
+        [pid, monthAgo, 'refunded', req.user.id]
       ),
       pool.query(
-        'SELECT quantity, total_price, unit_price, purchase_price FROM sales WHERE product_id=$1 AND sale_date >= $2 AND status != $3',
-        [pid, yearAgo, 'refunded']
+        'SELECT quantity, total_price, unit_price, purchase_price FROM sales WHERE product_id=$1 AND sale_date >= $2 AND status != $3 AND created_by = $4',
+        [pid, yearAgo, 'refunded', req.user.id]
       ),
     ]);
 
@@ -182,12 +187,12 @@ router.post('/', requireAuth, async (req, res) => {
 
     if (productId) {
       const prod = await client.query(
-        'SELECT id, stock, purchase_price FROM products WHERE id=$1 AND is_active=true FOR UPDATE',
-        [Number(productId)]
+        'SELECT id, stock, purchase_price FROM products WHERE id=$1 AND is_active=true AND created_by=$2 FOR UPDATE',
+        [Number(productId), req.user.id]
       );
       if (prod.rowCount === 0) {
         await client.query('ROLLBACK');
-        return error(res, 404, 'Ürün bulunamadı');
+        return error(res, 404, 'Ürün bulunamadı', 'product_not_found');
       }
       finalProductId = prod.rows[0].id;
       purchasePrice = Number(prod.rows[0].purchase_price || 0);
@@ -226,6 +231,18 @@ router.post('/', requireAuth, async (req, res) => {
       );
     }
 
+    // Veresiye referansı verilmişse sahiplik kontrolü (başka işletmenin veresiyesine satış bağlanamaz)
+    if (creditId) {
+      const cred = await client.query(
+        'SELECT id FROM credits WHERE id=$1 AND created_by=$2',
+        [Number(creditId), req.user.id]
+      );
+      if (cred.rowCount === 0) {
+        await client.query('ROLLBACK');
+        return error(res, 404, 'Veresiye kaydı bulunamadı', 'credit_not_found');
+      }
+    }
+
     const result = await client.query(
       `INSERT INTO sales (product_id, product_name, quantity, unit_price, total_price, purchase_price, sale_date, created_by, credit_id, sale_type)
        VALUES ($1,$2,$3,$4,$5,$9,now(),$6,$7,$8)
@@ -262,7 +279,10 @@ router.post('/:id/refund', requireAuth, async (req, res) => {
     const id = Number(req.params.id);
     const reason = (req.body || {}).reason || 'Satış iptali';
 
-    const sale = await client.query('SELECT * FROM sales WHERE id=$1', [id]);
+    const sale = await client.query(
+      'SELECT * FROM sales WHERE id=$1 AND created_by=$2',
+      [id, req.user.id]
+    );
     if (sale.rowCount === 0) {
       await client.query('ROLLBACK');
       return error(res, 404, 'Satış bulunamadı');

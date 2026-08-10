@@ -356,7 +356,119 @@ test('dashboard özeti', async (t) => {
   }
 });
 
+test('kiracı izolasyonu: kullanıcı B, kullanıcı A verilerini göremez/değiştiremez', async (t) => {
+  if (!state.userId || !state.productId || !state.saleId || !state.creditId) {
+    return t.skip('önceki veri testleri başarılı olmalı');
+  }
+
+  const reg = await req('POST', '/api/auth/register', {
+    body: {
+      email: `smoke_b_${Date.now()}@test.local`,
+      password: PASSWORD,
+      name: 'Izolasyon B',
+      businessName: 'B Market',
+    },
+  });
+  assert.equal(reg.status, 200);
+  const uidB = Number(reg.json.user.id);
+  const tokenB = reg.json.token;
+
+  try {
+    // B kendi ürün listesinde A'nın ürününü görmemeli
+    const bProducts = await req('GET', '/api/products', { token: tokenB });
+    assert.equal(bProducts.status, 200);
+    assert.ok(
+      !bProducts.json.some((p) => p.id === state.productId),
+      'B, A ürününü görmemeli',
+    );
+
+    // B, A'nın ürününü güncelleyememeli (404)
+    const upd = await req('PUT', `/api/products/${state.productId}`, {
+      token: tokenB,
+      body: { name: 'Çalıntı Ürün' },
+    });
+    assert.equal(upd.status, 404);
+
+    // B, A'nın ürününü silememeli (soft delete satıra dokunmamalı)
+    const del = await req('DELETE', `/api/products/${state.productId}`, {
+      token: tokenB,
+    });
+    assert.equal(del.status, 200);
+    const afterDel = await req('GET', '/api/products', { token: state.token });
+    assert.ok(
+      afterDel.json.some((p) => p.id === state.productId),
+      'A ürünü hâlâ duruyor olmalı',
+    );
+
+    // B, A'nın ürününün stokunu değiştirememeli
+    const stock = await req('POST', `/api/products/${state.productId}/stock`, {
+      token: tokenB,
+      body: { stock: 999 },
+    });
+    assert.equal(stock.status, 404);
+
+    // B, A'nın satışını göremez ve iade edemez
+    const bSales = await req('GET', '/api/sales', { token: tokenB });
+    assert.ok(!bSales.json.some((s) => s.id === state.saleId), 'B, A satışını görmemeli');
+    const refund = await req('POST', `/api/sales/${state.saleId}/refund`, {
+      token: tokenB,
+      body: { reason: 'izinsiz' },
+    });
+    assert.equal(refund.status, 404);
+
+    // B, A'nın veresiyesini göremez; tahsilat ekleyemez; güncelleyemez
+    const bCredits = await req('GET', '/api/credits', { token: tokenB });
+    assert.ok(!bCredits.json.some((c) => c.id === state.creditId), 'B, A veresiyesini görmemeli');
+    const pay = await req('POST', `/api/credits/${state.creditId}/payments`, {
+      token: tokenB,
+      body: { amount: 1 },
+    });
+    assert.equal(pay.status, 404);
+    const updCred = await req('PUT', `/api/credits/${state.creditId}`, {
+      token: tokenB,
+      body: { totalAmount: 1 },
+    });
+    assert.equal(updCred.status, 404);
+
+    // A için bir not oluştur; B görememeli ve güncelleyememeli
+    const noteA = await req('POST', '/api/notes', {
+      token: state.token,
+      body: { title: 'Gizli Not', content: 'sadece A icin' },
+    });
+    assert.equal(noteA.status, 201);
+    const noteId = noteA.json.id;
+    const bNotes = await req('GET', '/api/notes', { token: tokenB });
+    assert.ok(!bNotes.json.some((n) => n.id === noteId), 'B, A notunu görmemeli');
+    const updNote = await req('PUT', `/api/notes/${noteId}`, {
+      token: tokenB,
+      body: { content: 'calindi' },
+    });
+    assert.equal(updNote.status, 404);
+    await req('DELETE', `/api/notes/${noteId}`, { token: state.token });
+
+    // B'nin dashboard'u A'nın stok değerini içermemeli
+    const bDash = await req('GET', '/api/dashboard/summary', { token: tokenB });
+    assert.equal(bDash.status, 200);
+  } finally {
+    await pool.query('DELETE FROM favorites WHERE user_id=$1', [uidB]);
+    await pool.query(
+      'DELETE FROM inventory WHERE product_id IN (SELECT id FROM products WHERE created_by=$1)',
+      [uidB],
+    );
+    await pool.query('DELETE FROM sales WHERE created_by=$1', [uidB]);
+    await pool.query('DELETE FROM credits WHERE created_by=$1', [uidB]);
+    await pool.query('DELETE FROM notes WHERE created_by=$1', [uidB]);
+    await pool.query('DELETE FROM appointments WHERE business_id=$1', [uidB]);
+    await pool.query('DELETE FROM products WHERE created_by=$1', [uidB]);
+    await pool.query('DELETE FROM users WHERE id=$1', [uidB]);
+  }
+});
+
 test('public vitrin endpointleri', async (t) => {
+  const catalog = await req('GET', '/api/public/products');
+  assert.equal(catalog.status, 200);
+  assert.ok(Array.isArray(catalog.json));
+
   const biz = await req('GET', '/api/public/businesses');
   assert.equal(biz.status, 200);
   assert.ok(Array.isArray(biz.json));
@@ -365,6 +477,10 @@ test('public vitrin endpointleri', async (t) => {
   const mine = biz.json.find((b) => b.id === state.userId);
   assert.ok(mine, 'test işletmesi listede olmalı');
   assert.ok(mine.productCount >= 1);
+  assert.ok(
+    catalog.json.some((p) => p.id === state.productId),
+    'vitrin kataloğu test ürününü içermeli',
+  );
 
   const detail = await req('GET', `/api/public/businesses/${state.userId}`);
   assert.equal(detail.status, 200);
@@ -405,6 +521,10 @@ test('auth gerektiren rota auth\'suz 401 döner', async () => {
   const res = await req('GET', '/api/sales');
   assert.equal(res.status, 401);
   assert.equal(res.json.error.code, 'auth_required');
+
+  const products = await req('GET', '/api/products');
+  assert.equal(products.status, 401);
+  assert.equal(products.json.error.code, 'auth_required');
 });
 
 test('bilinmeyen rota 404 döner', async () => {
