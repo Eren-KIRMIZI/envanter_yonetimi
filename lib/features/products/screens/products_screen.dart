@@ -1236,6 +1236,7 @@ class _ProductsScreenState extends State<ProductsScreen>
   void _showQuickSaleDialog(ProductModel product) {
     final quantityController = TextEditingController(text: '1');
     final priceController = TextEditingController(text: product.price.toStringAsFixed(2));
+    String selectedType = 'cash';
 
     showDialog(
       context: context,
@@ -1268,9 +1269,10 @@ class _ProductsScreenState extends State<ProductsScreen>
             ),
           ],
         ),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
+        content: StatefulBuilder(
+          builder: (context, setDialogState) => Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
             // Stok Bilgisi
             Container(
               padding: const EdgeInsets.all(12),
@@ -1320,7 +1322,32 @@ class _ProductsScreenState extends State<ProductsScreen>
                 helperText: 'Boş bırakılırsa normal fiyat kullanılır',
               ),
             ),
+            const SizedBox(height: 12),
+
+            // Ödeme Tipi
+            Row(
+              children: [
+                Expanded(
+                  child: ChoiceChip(
+                    avatar: const Icon(Icons.payments, size: 18),
+                    label: const Text('Nakit'),
+                    selected: selectedType == 'cash',
+                    onSelected: (_) => setDialogState(() => selectedType = 'cash'),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: ChoiceChip(
+                    avatar: const Icon(Icons.payment, size: 18),
+                    label: const Text('Kart'),
+                    selected: selectedType == 'card',
+                    onSelected: (_) => setDialogState(() => selectedType = 'card'),
+                  ),
+                ),
+              ],
+            ),
           ],
+        ),
         ),
         actions: [
           TextButton(
@@ -1333,6 +1360,7 @@ class _ProductsScreenState extends State<ProductsScreen>
               product,
               quantityController.text,
               priceController.text,
+              selectedType,
             ),
             icon: const Icon(Icons.check),
             label: const Text('Satışı Onayla'),
@@ -1351,6 +1379,7 @@ class _ProductsScreenState extends State<ProductsScreen>
     ProductModel product,
     String quantityStr,
     String priceStr,
+    String saleType,
   ) async {
     final quantity = double.tryParse(quantityStr);
     if (quantity == null || quantity <= 0) {
@@ -1396,7 +1425,7 @@ class _ProductsScreenState extends State<ProductsScreen>
         quantity: quantity,
         unitPrice: salePrice,
         createdBy: authProvider.currentUser?.id ?? '',
-        saleType: 'cash',
+        saleType: saleType,
       );
 
       if (mounted) {

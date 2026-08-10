@@ -11,9 +11,9 @@
 
 - 🏠 **Dashboard** — selamlama, istatistik kartları (Toplam Ürün / Veresiye / Bugünkü Satış), 7 günlük satış grafiği, kritik stoklar, sık kullandıklarım, hızlı işlem butonları
 - 🔐 **Kimlik Doğrulama** — JWT tabanlı kayıt, giriş, şifre değiştirme, profil yönetimi
-- 📦 **Ürün & Stok Yönetimi** — ürün CRUD, kategori, barkod/SKU, görsel yükleme, **alış fiyatı + kâr marjı**, stok güncelleme + **hareket geçmişi**, **favori ürünler**
-- 🛒 **Satış** — satış kaydı, bugünkü satışlar, ürün bazlı satış istatistikleri (haftalık/aylık/yıllık)
-- 📒 **Veresiye** — veresiye oluşturma, borç özeti (Toplam/Ödenen/Kalan), taksitli ödeme, vade takibi, **WhatsApp hatırlatma**
+- 📦 **Ürün & Stok Yönetimi** — ürün CRUD, kategori, barkod/SKU, görsel yükleme, **alış fiyatı + kâr marjı**, stok güncelleme + **hareket geçmişi**, **favori ürünler**, **kritik stok filtresi**
+- 🛒 **Satış** — hızlı satış (Nakit/Kart seçimi), satış kaydı, bugünkü satışlar, ürün bazlı satış istatistikleri (haftalık/aylık/yıllık), **satış iadesi/iptali (stok atomik geri yüklenir)**, satış geçmişinde **ödeme tipi dökümü (Nakit/Kart/Veresiye)** ve iade rozeti
+- 📒 **Veresiye** — veresiye oluşturma, borç özeti (Toplam/Ödenen/Kalan), taksitli ödeme, vade takibi, **stok yetersizliği kontrolü**, **WhatsApp hatırlatma**
 - 🔍 **Arama** — ürün adı/brand/barkod, kategori filtreleri, **son aramalar**, kamera & USB barkod tarama
 - 📝 **Notlar** — not ekleme/düzenleme/silme + yerel bildirim (flutter_local_notifications)
 - 📅 **Randevular** — müşteri rezervasyonu, durum yönetimi (pending/confirmed/cancelled/completed)
@@ -152,8 +152,10 @@ flutter run --dart-define=API_URL=http://localhost:3000/api
 | GET/POST | `/api/products` | Ürün listele / ekle |
 | PUT/DELETE | `/api/products/:id` | Ürün güncelle / sil |
 | POST | `/api/products/:id/stock` | Stok güncelle (hareket kaydıyla) |
+| GET | `/api/products/low-stock` | Kritik stoktaki ürünler |
 | GET | `/api/products/:id/movements` | Ürün stok hareketleri |
 | GET/POST | `/api/sales` | Satış listele / ekle |
+| POST | `/api/sales/:id/refund` | Satış iade / iptal (stok geri yüklenir) |
 | GET | `/api/sales/recent` · `/today` | Son / bugünkü satışlar |
 | GET | `/api/sales/daily?days=N` | Günlük satış toplamları (grafik) |
 | GET | `/api/sales/product/:id/stats` | Ürün satış istatistikleri |
