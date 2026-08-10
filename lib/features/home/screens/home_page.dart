@@ -11,6 +11,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../../features/products/providers/product_provider.dart';
 import 'public_product_search_screen.dart';
 import 'public_product_detail_screen.dart';
+import 'public_business_screen.dart';
 import '../../appointments/screens/book_appointment_screen.dart';
 
 class HomePage extends StatefulWidget {
@@ -762,7 +763,12 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
         ),
         child: InkWell(
           onTap: () {
-            _tabController.animateTo(2);
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (context) => PublicBusinessScreen(business: business),
+              ),
+            );
           },
           borderRadius: BorderRadius.circular(16),
           child: Container(
@@ -826,6 +832,25 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
                           color: Colors.grey[600],
                           fontSize: 13,
                         ),
+                      ),
+                      const SizedBox(height: 4),
+                      Row(
+                        children: [
+                          Icon(
+                            Icons.inventory_2,
+                            size: 13,
+                            color: AppTheme.primaryColor,
+                          ),
+                          const SizedBox(width: 4),
+                          Text(
+                            '${business.productCount} ürün',
+                            style: TextStyle(
+                              color: AppTheme.primaryColor,
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ],
                       ),
                     ],
                   ),

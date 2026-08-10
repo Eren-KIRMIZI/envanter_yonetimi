@@ -6,7 +6,9 @@ import '../../../shared/models/user_model.dart';
 import '../../../core/services/api_client.dart';
 
 class BookAppointmentScreen extends StatefulWidget {
-  const BookAppointmentScreen({Key? key}) : super(key: key);
+  final String? preselectedBusinessId;
+
+  const BookAppointmentScreen({Key? key, this.preselectedBusinessId}) : super(key: key);
 
   @override
   State<BookAppointmentScreen> createState() => _BookAppointmentScreenState();
@@ -55,7 +57,10 @@ class _BookAppointmentScreenState extends State<BookAppointmentScreen> {
         _isLoadingBusinesses = false;
         // İlk işletmeyi varsayılan olarak seç
         if (_businesses.isNotEmpty) {
-          _selectedBusinessId = _businesses.first.id;
+          _selectedBusinessId = widget.preselectedBusinessId != null &&
+                  _businesses.any((b) => b.id == widget.preselectedBusinessId)
+              ? widget.preselectedBusinessId
+              : _businesses.first.id;
         }
       });
     } catch (e) {

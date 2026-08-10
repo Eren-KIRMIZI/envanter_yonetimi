@@ -3,7 +3,9 @@ import 'package:provider/provider.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import '../../../shared/models/product_model.dart';
+import '../../../shared/models/user_model.dart';
 import '../../../features/products/providers/product_provider.dart';
+import '../../../core/services/api_client.dart';
 import '../../../core/theme/app_theme.dart';
 import 'public_product_detail_screen.dart';
 
@@ -18,6 +20,9 @@ class _PublicProductSearchScreenState extends State<PublicProductSearchScreen> {
   final TextEditingController _searchController = TextEditingController();
   List<ProductModel> _filteredProducts = [];
   String _selectedCategory = 'Tümü';
+  String? _selectedBusinessId;
+  List<UserModel> _businesses = [];
+  Map<String, String> _businessNames = {};
 
   final List<Map<String, dynamic>> _categories = [
     {'name': 'Tümü', 'icon': Icons.apps, 'color': const Color(0xFF6366F1)},
@@ -40,6 +45,27 @@ class _PublicProductSearchScreenState extends State<PublicProductSearchScreen> {
       Provider.of<ProductProvider>(context, listen: false).loadProducts();
     });
     _searchController.addListener(_onSearchChanged);
+    _loadBusinesses();
+  }
+
+  Future<void> _loadBusinesses() async {
+    try {
+      final data = await ApiClient.get('/public/businesses');
+      final businesses = (data as List)
+          .map((e) => UserModel.fromJson(e as Map<String, dynamic>))
+          .toList();
+      if (mounted) {
+        setState(() {
+          _businesses = businesses;
+          _businessNames = {
+            for (final b in businesses)
+              b.id: (b.businessName ?? b.name),
+          };
+        });
+      }
+    } catch (e) {
+      // İşletme listesi yüklenemezse sessizce geç — ürünler yine gösterilir
+    }
   }
 
   @override
@@ -58,6 +84,13 @@ class _PublicProductSearchScreenState extends State<PublicProductSearchScreen> {
     final productProvider = Provider.of<ProductProvider>(context, listen: false);
     List<ProductModel> products = productProvider.products;
 
+    // İşletme filtresi
+    if (_selectedBusinessId != null) {
+      products = products
+          .where((p) => p.createdBy == _selectedBusinessId)
+          .toList();
+    }
+
     // Kategori filtresi
     if (_selectedCategory != 'Tümü') {
       products = products.where((p) => p.category == _selectedCategory).toList();
@@ -68,6 +101,11 @@ class _PublicProductSearchScreenState extends State<PublicProductSearchScreen> {
       products = productProvider.searchProducts(_searchController.text);
       if (_selectedCategory != 'Tümü') {
         products = products.where((p) => p.category == _selectedCategory).toList();
+      }
+      if (_selectedBusinessId != null) {
+        products = products
+            .where((p) => p.createdBy == _selectedBusinessId)
+            .toList();
       }
     }
 
@@ -134,6 +172,54 @@ class _PublicProductSearchScreenState extends State<PublicProductSearchScreen> {
                 ),
               ),
               
+              // Fixed Business Filter
+              if (_businesses.isNotEmpty)
+                Container(
+                  color: Colors.white,
+                  padding: EdgeInsets.symmetric(vertical: 4, horizontal: isWeb ? 16 : 8),
+                  child: SizedBox(
+                    height: 40,
+                    child: ListView.builder(
+                      scrollDirection: Axis.horizontal,
+                      itemCount: _businesses.length + 1,
+                      itemBuilder: (context, index) {
+                        final isAll = index == 0;
+                        final business = isAll ? null : _businesses[index - 1];
+                        final selected = isAll
+                            ? _selectedBusinessId == null
+                            : _selectedBusinessId == business!.id;
+                        return Padding(
+                          padding: const EdgeInsets.only(right: 8),
+                          child: ChoiceChip(
+                            selected: selected,
+                            label: Text(
+                              isAll
+                                  ? 'Tüm İşletmeler'
+                                  : business!.businessName ?? business.name,
+                            ),
+                            avatar: Icon(
+                              isAll ? Icons.apps : Icons.store,
+                              size: 16,
+                              color: selected ? Colors.white : AppTheme.primaryColor,
+                            ),
+                            selectedColor: AppTheme.primaryColor,
+                            labelStyle: TextStyle(
+                              color: selected ? Colors.white : Colors.black87,
+                              fontSize: 12,
+                            ),
+                            onSelected: (_) {
+                              setState(() {
+                                _selectedBusinessId = isAll ? null : business!.id;
+                                _filterProducts();
+                              });
+                            },
+                          ),
+                        );
+                      },
+                    ),
+                  ),
+                ),
+
               // Fixed Category Filter
               Container(
                 color: Colors.white,
@@ -357,6 +443,30 @@ class _PublicProductSearchScreenState extends State<PublicProductSearchScreen> {
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                           ),
+                          if (_businessNames[product.createdBy] != null) ...[
+                            SizedBox(height: isWeb ? 2 : 2),
+                            Row(
+                              children: [
+                                Icon(
+                                  Icons.store,
+                                  size: 10,
+                                  color: AppTheme.primaryColor.withOpacity(0.7),
+                                ),
+                                const SizedBox(width: 3),
+                                Flexible(
+                                  child: Text(
+                                    _businessNames[product.createdBy]!,
+                                    style: TextStyle(
+                                      fontSize: isWeb ? 10 : 10,
+                                      color: AppTheme.primaryColor.withOpacity(0.8),
+                                    ),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
                           if (product.description.isNotEmpty) ...[
                             SizedBox(height: isWeb ? 2 : 2),
                             Text(

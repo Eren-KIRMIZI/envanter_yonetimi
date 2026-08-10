@@ -6,6 +6,7 @@ import '../../../shared/models/product_model.dart';
 import '../../../shared/models/user_model.dart';
 import '../../../core/services/api_client.dart';
 import '../../../core/theme/app_theme.dart';
+import 'public_business_screen.dart';
 
 class PublicProductDetailScreen extends StatefulWidget {
   final ProductModel product;
@@ -546,6 +547,27 @@ class _PublicProductDetailScreenState extends State<PublicProductDetailScreen> {
                 ),
               ],
             ],
+          ),
+          const SizedBox(height: 12),
+          SizedBox(
+            width: double.infinity,
+            child: OutlinedButton.icon(
+              onPressed: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) => PublicBusinessScreen(business: business),
+                  ),
+                );
+              },
+              icon: const Icon(Icons.storefront, size: 18),
+              label: const Text('İşletmeyi Gör'),
+              style: OutlinedButton.styleFrom(
+                foregroundColor: AppTheme.primaryColor,
+                side: BorderSide(color: AppTheme.primaryColor.withOpacity(0.5)),
+                padding: const EdgeInsets.symmetric(vertical: 12),
+              ),
+            ),
           ),
         ],
       ),

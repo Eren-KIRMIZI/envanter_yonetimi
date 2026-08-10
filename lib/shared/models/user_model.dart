@@ -8,6 +8,8 @@ class UserModel {
   final DateTime createdAt;
   final DateTime? lastLoginAt;
   final bool isActive;
+  final int productCount; // Vitrin: işletmenin aktif ürün sayısı
+  final List<String> categories; // Vitrin: işletmenin ürün kategorileri
 
   UserModel({
     required this.id,
@@ -19,6 +21,8 @@ class UserModel {
     required this.createdAt,
     this.lastLoginAt,
     this.isActive = true,
+    this.productCount = 0,
+    this.categories = const [],
   });
 
   factory UserModel.fromJson(Map<String, dynamic> json) {
@@ -36,6 +40,8 @@ class UserModel {
           ? DateTime.parse(json['lastLoginAt'].toString())
           : null,
       isActive: json['isActive'] ?? true,
+      productCount: (json['productCount'] as num?)?.toInt() ?? 0,
+      categories: (json['categories'] as List?)?.map((e) => e.toString()).toList() ?? const [],
     );
   }
 
