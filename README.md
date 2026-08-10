@@ -84,6 +84,7 @@ stokya/
 ├── server/                   # Node.js / Express backend
 │   ├── src/
 │   │   ├── index.js          # uygulama girişi (port 3000); migration'ları otomatik uygular
+│   │   ├── app.js            # Express uygulaması (testler ayrı proses/portta kullanır)
 │   │   ├── db.js             # PostgreSQL bağlantı havuzu
 │   │   ├── cache.js          # Redis/Memurai cache katmanı (fail-open; yalnızca okuma yolu)
 │   │   ├── pagination.js     # ?page=&limit= yardımcısı (geriye uyumlu dizi/zarf)
@@ -95,7 +96,11 @@ stokya/
 │   ├── migrations/           # SQL migration dosyaları (sıralı, idempotent)
 │   ├── migrate.js            # migration çalıştırıcı (schema_migrations takibi)
 │   ├── schema.sql            # tüm şemayı sıfırdan kuran betik (yıkıcı — yalnızca reset)
-│   ├── test/                 # uçtan uca smoke testleri (node --test)
+│   ├── test/                 # testler (node --test)
+│   │   ├── unit/             # saf birim testleri (yardımcılar, doğrulama, cache…)
+│   │   ├── integration/      # stokya_test DB'sinde gerçek API (ephemeral port)
+│   │   ├── e2e/              # canlı sunucuya karşı smoke (npm start gerekir)
+│   │   └── helpers/          # integration ortamı kurulumu
 │   ├── uploads/              # yüklenen görseller (gitignore)
 │   └── package.json
 ├── test/                     # Flutter birim testleri
@@ -181,9 +186,14 @@ flutter run --dart-define=API_URL=http://localhost:3000/api
 
 | Katman | Komut | Not |
 |---|---|---|
-| Backend (smoke) | `cd server && npm test` | **Sunucu açıkken** çalışır (`npm start`); `node --test` ile canlı API'ye istek atar, oluşturduğu verileri sonunda temizler |
-| Flutter birim testleri | `flutter test` | Model ayrıştırma, BaseProvider, offline kuyruk, hata sınıfları |
-| Statik analiz | `flutter analyze` | 0 hata / 0 uyarı hedefi |
+| Backend birim | `cd server && npm run test:unit` | Saf birim testleri; DB/sunucu gerektirmez |
+| Backend entegrasyon | `cd server && npm run test:integration` | `stokya_test` DB'sini otomatik kurar, ephemeral portta API'ye istek atar (PostgreSQL gerekli) |
+| Backend birim + entegrasyon | `cd server && npm test` | Yukarıdaki ikisi birlikte |
+| Backend E2E (smoke) | `cd server && npm run test:e2e` | **Sunucu açıkken** çalışır (`npm start`); canlı API'ye istek atar, oluşturduğu verileri sonunda temizler |
+| Tüm backend testleri | `cd server && npm run test:all` | birim + entegrasyon + e2e |
+| Flutter birim/widget testleri | `flutter test` | Model ayrıştırma, BaseProvider, offline kuyruk, hata sınıfları, QR kart widget'ı |
+| Flutter app boot (entegrasyon) | `flutter test integration_test -d <cihaz>` | Gerçek cihaz/emülatörde uygulamanın hatasız başladığını doğrular (Android/Windows) |
+| Statik analiz | `flutter analyze` | 0 hata hedefi |
 
 ---
 

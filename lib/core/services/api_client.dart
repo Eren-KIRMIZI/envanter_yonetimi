@@ -46,25 +46,32 @@ class ApiClient {
   }
 
   static void _checkStatus(http.Response resp) {
-    if (resp.statusCode < 200 || resp.statusCode >= 300) {
-      String message = 'İstek başarısız (${resp.statusCode})';
-      String? code;
-      try {
-        final body = jsonDecode(resp.body);
-        if (body is Map) {
-          final err = body['error'];
-          if (err is String) {
-            // Eski format: { error: 'mesaj' }
-            message = err;
-          } else if (err is Map) {
-            // Standardize format: { error: { code, message, fieldErrors? } }
-            message = err['message']?.toString() ?? message;
-            code = err['code']?.toString();
-          }
+    final apiError = tryParseApiError(resp.statusCode, resp.body);
+    if (apiError != null) throw apiError;
+  }
+
+  /// HTTP yanıtını [ApiException]'a çevirir (saf; birim test edilebilir).
+  /// 2xx dışı durumlar için null döner.
+  @visibleForTesting
+  static ApiException? tryParseApiError(int statusCode, String body) {
+    if (statusCode >= 200 && statusCode < 300) return null;
+    String message = 'İstek başarısız ($statusCode)';
+    String? code;
+    try {
+      final parsed = jsonDecode(body);
+      if (parsed is Map) {
+        final err = parsed['error'];
+        if (err is String) {
+          // Eski format: { error: 'mesaj' }
+          message = err;
+        } else if (err is Map) {
+          // Standardize format: { error: { code, message, fieldErrors? } }
+          message = err['message']?.toString() ?? message;
+          code = err['code']?.toString();
         }
-      } catch (_) {}
-      throw ApiException(resp.statusCode, message, code: code);
-    }
+      }
+    } catch (_) {}
+    return ApiException(statusCode, message, code: code);
   }
 
   /// Bağlantı/timeout kaynaklı hata mı? (sunucu yanıtı yok)

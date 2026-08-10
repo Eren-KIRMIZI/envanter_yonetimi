@@ -137,7 +137,7 @@ router.post('/', requireAuth, async (req, res) => {
       const purchasePrice = Number(p.purchase_price || 0);
       await client.query(
         `INSERT INTO sales (product_id, product_name, quantity, unit_price, total_price, purchase_price, sale_date, created_by, credit_id, sale_type)
-         VALUES ($1,$2,$3,$4,$5,$9,now(),$6,$7,'credit')
+         VALUES ($1,$2,$3,$4,$5,$8,now(),$6,$7,'credit')
          RETURNING *`,
         [
           pid,

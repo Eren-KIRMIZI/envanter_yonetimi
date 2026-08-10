@@ -1,5 +1,5 @@
-// Backend smoke testleri — canlı API'ye karşı temel akışları doğrular.
-// Çalıştırmak için: sunucu açık olmalı (npm start), ardından `npm test`.
+// Backend E2E (smoke) testleri — canlı API'ye karşı temel akışları doğrular.
+// Çalıştırmak için: sunucu açık olmalı (npm start), ardından `npm run test:e2e`.
 // Oluşturulan test verileri after hook'unda her zaman temizlenir.
 
 process.env.NODE_ENV = 'test';
@@ -10,7 +10,7 @@ const assert = require('node:assert/strict');
 const fs = require('fs');
 const path = require('path');
 
-const pool = require('../src/db');
+const pool = require('../../src/db');
 
 const BASE = process.env.API_BASE || 'http://localhost:3000';
 const EMAIL = `smoke_${Date.now()}@test.local`;
@@ -535,7 +535,7 @@ test('bilinmeyen rota 404 döner', async () => {
 
 test.after(async () => {
   if (state.uploadedFile) {
-    const p = path.join(__dirname, '..', 'uploads', path.basename(state.uploadedFile));
+    const p = path.join(__dirname, '..', '..', 'uploads', path.basename(state.uploadedFile));
     fs.unlink(p, () => {});
   }
   if (state.userId) {

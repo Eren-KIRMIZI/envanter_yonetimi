@@ -1,50 +1,8 @@
 require('dotenv').config();
-const express = require('express');
-const cors = require('cors');
-const path = require('path');
-
-const authRoutes = require('./routes/auth');
-const productRoutes = require('./routes/products');
-const saleRoutes = require('./routes/sales');
-const creditRoutes = require('./routes/credits');
-const noteRoutes = require('./routes/notes');
-const appointmentRoutes = require('./routes/appointments');
-const publicRoutes = require('./routes/public');
-const uploadRoutes = require('./routes/upload');
-const favoriteRoutes = require('./routes/favorites');
-const dashboardRoutes = require('./routes/dashboard');
+const app = require('./app');
 const { runMigrations } = require('../migrate');
-const { notFound, errorHandler } = require('./utils/errors');
 
-const app = express();
-const PORT = Number(process.env.PORT) || 3000;
-
-app.use(cors());
-app.use(express.json({ limit: '10mb' }));
-app.use(express.urlencoded({ extended: true }));
-
-// Yuklenen goruntuleri statik servis et
-app.use('/uploads', express.static(path.join(__dirname, '..', 'uploads')));
-
-app.use('/api/auth', authRoutes);
-app.use('/api/products', productRoutes);
-app.use('/api/sales', saleRoutes);
-app.use('/api/credits', creditRoutes);
-app.use('/api/notes', noteRoutes);
-app.use('/api/appointments', appointmentRoutes);
-app.use('/api/public', publicRoutes);
-app.use('/api/upload', uploadRoutes);
-app.use('/api/favorites', favoriteRoutes);
-app.use('/api/dashboard', dashboardRoutes);
-
-app.get('/api/health', (req, res) => {
-  res.json({ status: 'ok' });
-});
-
-app.use(notFound);
-
-// Merkezi hata yakalayici (standardize { error: { code, message } })
-app.use(errorHandler);
+const PORT = app.get('port');
 
 // Migration'lari sunucu baslamadan once uygula (SKIP_MIGRATIONS=true ile atlanabilir).
 async function start() {
