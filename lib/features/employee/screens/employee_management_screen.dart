@@ -62,8 +62,8 @@ class _EmployeeManagementScreenState extends State<EmployeeManagementScreen> {
 
     showDialog(
       context: context,
-      builder: (context) => StatefulBuilder(
-        builder: (context, setStateDialog) => AlertDialog(
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (dialogContext, setStateDialog) => AlertDialog(
           title: const Text('Yeni Çalışan Ekle'),
           content: Form(
             key: formKey,
@@ -107,7 +107,7 @@ class _EmployeeManagementScreenState extends State<EmployeeManagementScreen> {
           ),
           actions: [
             TextButton(
-              onPressed: () => Navigator.pop(context),
+              onPressed: () => Navigator.pop(dialogContext),
               child: const Text('İptal'),
             ),
             ElevatedButton(
@@ -122,8 +122,8 @@ class _EmployeeManagementScreenState extends State<EmployeeManagementScreen> {
                           email: emailController.text.trim(),
                           password: passwordController.text.trim(),
                         );
-                        if (mounted) {
-                          Navigator.pop(context);
+                        if (dialogContext.mounted) {
+                          Navigator.pop(dialogContext);
                           _showSuccess('Çalışan eklendi');
                           _loadEmployees();
                         }
@@ -155,8 +155,8 @@ class _EmployeeManagementScreenState extends State<EmployeeManagementScreen> {
 
     showDialog(
       context: context,
-      builder: (context) => StatefulBuilder(
-        builder: (context, setStateDialog) => AlertDialog(
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (dialogContext, setStateDialog) => AlertDialog(
           title: const Text('Çalışanı Düzenle'),
           content: Form(
             key: formKey,
@@ -196,7 +196,7 @@ class _EmployeeManagementScreenState extends State<EmployeeManagementScreen> {
           ),
           actions: [
             TextButton(
-              onPressed: () => Navigator.pop(context),
+              onPressed: () => Navigator.pop(dialogContext),
               child: const Text('İptal'),
             ),
             ElevatedButton(
@@ -212,8 +212,8 @@ class _EmployeeManagementScreenState extends State<EmployeeManagementScreen> {
                           email: emailController.text.trim(),
                           isActive: isActive,
                         );
-                        if (mounted) {
-                          Navigator.pop(context);
+                        if (dialogContext.mounted) {
+                          Navigator.pop(dialogContext);
                           _showSuccess('Çalışan güncellendi');
                           _loadEmployees();
                         }
@@ -243,8 +243,8 @@ class _EmployeeManagementScreenState extends State<EmployeeManagementScreen> {
 
     showDialog(
       context: context,
-      builder: (context) => StatefulBuilder(
-        builder: (context, setStateDialog) => AlertDialog(
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (dialogContext, setStateDialog) => AlertDialog(
           title: const Text('Şifre Sıfırla'),
           content: Form(
             key: formKey,
@@ -261,7 +261,7 @@ class _EmployeeManagementScreenState extends State<EmployeeManagementScreen> {
           ),
           actions: [
             TextButton(
-              onPressed: () => Navigator.pop(context),
+              onPressed: () => Navigator.pop(dialogContext),
               child: const Text('İptal'),
             ),
             ElevatedButton(
@@ -275,8 +275,8 @@ class _EmployeeManagementScreenState extends State<EmployeeManagementScreen> {
                           employee.id,
                           passwordController.text.trim(),
                         );
-                        if (mounted) {
-                          Navigator.pop(context);
+                        if (dialogContext.mounted) {
+                          Navigator.pop(dialogContext);
                           _showSuccess('Şifre güncellendi');
                         }
                       } catch (e) {
