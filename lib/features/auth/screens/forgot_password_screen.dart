@@ -47,9 +47,9 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
               duration: const Duration(seconds: 10),
             ),
           );
-        } else if (authProvider.hasError) {
+        } else if (authProvider.errorMessage != null) {
           ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text(authProvider.error ?? 'Hata oluştu')),
+            SnackBar(content: Text(authProvider.errorMessage ?? 'Hata oluştu')),
           );
         } else {
           _codeSent = true;
@@ -89,7 +89,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
         Navigator.pop(context);
       } else {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(authProvider.error ?? 'Sıfırlama başarısız')),
+          SnackBar(content: Text(authProvider.errorMessage ?? 'Sıfırlama başarısız')),
         );
       }
     }
@@ -140,7 +140,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
             const SizedBox(height: 32),
             
             if (!_codeSent) ...[
-              CustomTextField(
+              AppTextField(
                 controller: _emailController,
                 label: 'E-posta Adresi',
                 keyboardType: TextInputType.emailAddress,
@@ -157,16 +157,16 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                   : const Text('Kodu Gönder'),
               ),
             ] else ...[
-              CustomTextField(
+              AppTextField(
                 controller: _codeController,
                 label: 'Sıfırlama Kodu',
                 prefixIcon: Icons.pin,
               ),
               const SizedBox(height: 16),
-              CustomTextField(
+              AppTextField(
                 controller: _passwordController,
                 label: 'Yeni Şifre',
-                isPassword: true,
+                obscureText: true,
                 prefixIcon: Icons.lock,
               ),
               const SizedBox(height: 24),

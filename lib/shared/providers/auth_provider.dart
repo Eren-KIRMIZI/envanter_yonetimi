@@ -224,7 +224,7 @@ class AuthProvider extends BaseProvider {
 
   // Şifre Sıfırlama Talebi
   Future<String?> forgotPassword(String email) async {
-    return await guard(() async {
+    return await guard<String?>(() async {
       return await AuthService.forgotPassword(email);
     }, fallback: 'Şifre sıfırlama talebi gönderilemedi');
   }

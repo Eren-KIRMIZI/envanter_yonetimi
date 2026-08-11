@@ -1,8 +1,7 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import 'package:stokya/core/theme/app_colors.dart';
-import 'package:stokya/core/utils/snackbar_utils.dart';
+import 'package:stokya/core/theme/app_theme.dart';
 import 'package:stokya/shared/providers/app_provider.dart';
 import 'package:stokya/core/services/api_client.dart';
 
@@ -15,13 +14,27 @@ class ProductImportScreen extends StatefulWidget {
 
 class _ProductImportScreenState extends State<ProductImportScreen> {
   final TextEditingController _jsonController = TextEditingController();
-  final ApiClient _apiClient = ApiClient();
   bool _isImporting = false;
+
+  void _showError(String message) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(message), backgroundColor: AppTheme.errorColor),
+    );
+  }
+
+  void _showSuccess(String message) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+          content: Text(message), backgroundColor: AppTheme.successColor),
+    );
+  }
 
   Future<void> _importData() async {
     final text = _jsonController.text.trim();
     if (text.isEmpty) {
-      showErrorSnackBar(context, 'Lütfen import edilecek JSON verisini yapıştırın.');
+      _showError('Lütfen import edilecek JSON verisini yapıştırın.');
       return;
     }
 
@@ -33,37 +46,42 @@ class _ProductImportScreenState extends State<ProductImportScreen> {
       }
       products = parsed;
     } catch (e) {
-      showErrorSnackBar(context, 'Geçersiz JSON formatı: ${e.toString()}');
+      _showError('Geçersiz JSON formatı: ${e.toString()}');
       return;
     }
 
     if (products.isEmpty) {
-      showErrorSnackBar(context, 'Liste boş.');
+      _showError('Liste boş.');
       return;
     }
 
     setState(() => _isImporting = true);
 
     try {
-      final response = await _apiClient.post(
+      final response = await ApiClient.post(
         '/products/import',
-        data: {'products': products},
-      );
-      
+        {'products': products},
+      ) as Map<String, dynamic>;
+
       if (mounted) {
-        showSuccessSnackBar(context, '${response.data['count']} adet ürün başarıyla içe aktarıldı.');
+        _showSuccess(
+            '${response['count']} adet ürün başarıyla içe aktarıldı.');
         context.read<AppProvider>().syncNow();
-        Navigator.pop(context, true); // true indicates success
+        Navigator.pop(context, true);
       }
     } catch (e) {
-      if (mounted) {
-        showErrorSnackBar(context, 'İçe aktarma sırasında hata: ${e.toString()}');
-      }
+      _showError('İçe aktarma sırasında hata: ${e.toString()}');
     } finally {
       if (mounted) {
         setState(() => _isImporting = false);
       }
     }
+  }
+
+  @override
+  void dispose() {
+    _jsonController.dispose();
+    super.dispose();
   }
 
   @override

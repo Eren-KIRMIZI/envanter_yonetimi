@@ -60,11 +60,11 @@ class _ReportsScreenState extends State<ReportsScreen> {
               tooltip: 'Dışa Aktar',
               onSelected: (value) async {
                 final salesProvider = context.read<SalesProvider>();
-                final sales = salesProvider.recentSales; // veya allSales
+                final sales = salesProvider.sales;
                 
                 final headers = ['Tarih', 'Ürün', 'Adet', 'Tutar', 'Tip'];
                 final data = sales.map((s) => [
-                  s.date.toIso8601String().split('T').first,
+                  s.saleDate.toIso8601String().split('T').first,
                   s.productName,
                   s.quantity.toString(),
                   '${s.totalPrice.toStringAsFixed(2)} TL',
@@ -285,10 +285,10 @@ class _ReportsScreenState extends State<ReportsScreen> {
     // Create 7 days of mock data or real data
     for (int i = 0; i < 7; i++) {
       final date = now.subtract(Duration(days: 6 - i));
-      final daySales = salesProvider.allSales.where((s) =>
-          s.date.year == date.year &&
-          s.date.month == date.month &&
-          s.date.day == date.day).fold(0.0, (sum, s) => sum + s.totalPrice);
+      final daySales = salesProvider.sales.where((s) =>
+          s.saleDate.year == date.year &&
+          s.saleDate.month == date.month &&
+          s.saleDate.day == date.day).fold(0.0, (sum, s) => sum + s.totalPrice);
           
       barGroups.add(
         BarChartGroupData(

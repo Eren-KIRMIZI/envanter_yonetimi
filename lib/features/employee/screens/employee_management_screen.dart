@@ -1,9 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
 import 'package:stokya/features/employee/services/employee_service.dart';
 import 'package:stokya/shared/models/user_model.dart';
-import 'package:stokya/core/theme/app_colors.dart';
-import 'package:stokya/core/utils/snackbar_utils.dart';
+import 'package:stokya/core/theme/app_theme.dart';
 
 class EmployeeManagementScreen extends StatefulWidget {
   const EmployeeManagementScreen({super.key});
@@ -25,6 +23,20 @@ class _EmployeeManagementScreenState extends State<EmployeeManagementScreen> {
     _loadEmployees();
   }
 
+  void _showError(String message) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(message), backgroundColor: AppTheme.errorColor),
+    );
+  }
+
+  void _showSuccess(String message) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(message), backgroundColor: AppTheme.successColor),
+    );
+  }
+
   Future<void> _loadEmployees() async {
     setState(() => _isLoading = true);
     try {
@@ -33,9 +45,7 @@ class _EmployeeManagementScreenState extends State<EmployeeManagementScreen> {
         _employees = employees;
       });
     } catch (e) {
-      if (mounted) {
-        showErrorSnackBar(context, 'Çalışanlar yüklenirken hata oluştu: ${e.toString()}');
-      }
+      _showError('Çalışanlar yüklenirken hata oluştu: ${e.toString()}');
     } finally {
       if (mounted) {
         setState(() => _isLoading = false);
@@ -114,14 +124,12 @@ class _EmployeeManagementScreenState extends State<EmployeeManagementScreen> {
                         );
                         if (mounted) {
                           Navigator.pop(context);
-                          showSuccessSnackBar(context, 'Çalışan eklendi');
+                          _showSuccess('Çalışan eklendi');
                           _loadEmployees();
                         }
                       } catch (e) {
                         setStateDialog(() => isAdding = false);
-                        if (mounted) {
-                          showErrorSnackBar(context, 'Hata: ${e.toString()}');
-                        }
+                        _showError('Hata: ${e.toString()}');
                       }
                     },
               child: isAdding
@@ -179,9 +187,7 @@ class _EmployeeManagementScreenState extends State<EmployeeManagementScreen> {
                   SwitchListTile(
                     title: const Text('Hesap Aktif'),
                     value: isActive,
-                    onChanged: (val) {
-                      setStateDialog(() => isActive = val);
-                    },
+                    onChanged: (val) => setStateDialog(() => isActive = val),
                     contentPadding: EdgeInsets.zero,
                   ),
                 ],
@@ -208,14 +214,12 @@ class _EmployeeManagementScreenState extends State<EmployeeManagementScreen> {
                         );
                         if (mounted) {
                           Navigator.pop(context);
-                          showSuccessSnackBar(context, 'Çalışan güncellendi');
+                          _showSuccess('Çalışan güncellendi');
                           _loadEmployees();
                         }
                       } catch (e) {
                         setStateDialog(() => isSaving = false);
-                        if (mounted) {
-                          showErrorSnackBar(context, 'Hata: ${e.toString()}');
-                        }
+                        _showError('Hata: ${e.toString()}');
                       }
                     },
               child: isSaving
@@ -273,13 +277,11 @@ class _EmployeeManagementScreenState extends State<EmployeeManagementScreen> {
                         );
                         if (mounted) {
                           Navigator.pop(context);
-                          showSuccessSnackBar(context, 'Şifre güncellendi');
+                          _showSuccess('Şifre güncellendi');
                         }
                       } catch (e) {
                         setStateDialog(() => isSaving = false);
-                        if (mounted) {
-                          showErrorSnackBar(context, 'Hata: ${e.toString()}');
-                        }
+                        _showError('Hata: ${e.toString()}');
                       }
                     },
               child: isSaving
@@ -301,7 +303,8 @@ class _EmployeeManagementScreenState extends State<EmployeeManagementScreen> {
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('Emin misiniz?'),
-        content: Text('${employee.name} adlı çalışanı silmek istediğinize emin misiniz?\n\nBu işlem geri alınamaz.'),
+        content: Text(
+            '${employee.name} adlı çalışanı silmek istediğinize emin misiniz?\n\nBu işlem geri alınamaz.'),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
@@ -319,14 +322,10 @@ class _EmployeeManagementScreenState extends State<EmployeeManagementScreen> {
     if (confirm == true) {
       try {
         await _employeeService.deleteEmployee(employee.id);
-        if (mounted) {
-          showSuccessSnackBar(context, 'Çalışan silindi');
-          _loadEmployees();
-        }
+        _showSuccess('Çalışan silindi');
+        _loadEmployees();
       } catch (e) {
-        if (mounted) {
-          showErrorSnackBar(context, 'Çalışan silinirken hata oluştu');
-        }
+        _showError('Çalışan silinirken hata oluştu');
       }
     }
   }
@@ -389,10 +388,14 @@ class _EmployeeManagementScreenState extends State<EmployeeManagementScreen> {
             child: ListTile(
               contentPadding: const EdgeInsets.all(16),
               leading: CircleAvatar(
-                backgroundColor: employee.isActive ? AppColors.primary : Colors.grey,
+                backgroundColor:
+                    employee.isActive ? AppTheme.primaryColor : Colors.grey,
                 child: Text(
-                  employee.name.isNotEmpty ? employee.name[0].toUpperCase() : '?',
-                  style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+                  employee.name.isNotEmpty
+                      ? employee.name[0].toUpperCase()
+                      : '?',
+                  style: const TextStyle(
+                      color: Colors.white, fontWeight: FontWeight.bold),
                 ),
               ),
               title: Text(
@@ -406,19 +409,25 @@ class _EmployeeManagementScreenState extends State<EmployeeManagementScreen> {
                   Text(employee.email),
                   const SizedBox(height: 4),
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                     decoration: BoxDecoration(
-                      color: employee.isActive ? Colors.green[50] : Colors.red[50],
+                      color: employee.isActive
+                          ? Colors.green[50]
+                          : Colors.red[50],
                       borderRadius: BorderRadius.circular(12),
                       border: Border.all(
-                        color: employee.isActive ? Colors.green : Colors.red,
+                        color:
+                            employee.isActive ? Colors.green : Colors.red,
                       ),
                     ),
                     child: Text(
                       employee.isActive ? 'Aktif' : 'İnaktif',
                       style: TextStyle(
                         fontSize: 12,
-                        color: employee.isActive ? Colors.green[700] : Colors.red[700],
+                        color: employee.isActive
+                            ? Colors.green[700]
+                            : Colors.red[700],
                       ),
                     ),
                   ),

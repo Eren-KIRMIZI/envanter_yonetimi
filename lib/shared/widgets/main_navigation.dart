@@ -47,7 +47,7 @@ class _MainNavigationState extends State<MainNavigation> {
         // SSE üzerinden invalidate sinyali gelince aktif verileri arka planda tazele
         context.read<ProductProvider>().loadProducts();
         context.read<CreditProvider>().loadCredits();
-        context.read<SalesProvider>().loadRecentSales();
+        context.read<SalesProvider>().loadAllSales();
         context.read<AppProvider>().syncNow();
       }
     });

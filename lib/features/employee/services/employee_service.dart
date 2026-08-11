@@ -2,18 +2,12 @@ import 'package:stokya/core/services/api_client.dart';
 import 'package:stokya/shared/models/user_model.dart';
 
 class EmployeeService {
-  final ApiClient _apiClient = ApiClient();
-
   // Tüm çalışanları getir
   Future<List<UserModel>> getEmployees() async {
-    try {
-      final response = await _apiClient.get('/employees');
-      return (response.data as List)
-          .map((json) => UserModel.fromJson(json))
-          .toList();
-    } catch (e) {
-      rethrow;
-    }
+    final response = await ApiClient.get('/employees');
+    return (response as List)
+        .map((json) => UserModel.fromJson(json as Map<String, dynamic>))
+        .toList();
   }
 
   // Yeni çalışan ekle
@@ -22,19 +16,12 @@ class EmployeeService {
     required String email,
     required String password,
   }) async {
-    try {
-      final response = await _apiClient.post(
-        '/employees',
-        data: {
-          'name': name,
-          'email': email,
-          'password': password,
-        },
-      );
-      return UserModel.fromJson(response.data);
-    } catch (e) {
-      rethrow;
-    }
+    final response = await ApiClient.post('/employees', {
+      'name': name,
+      'email': email,
+      'password': password,
+    });
+    return UserModel.fromJson(response as Map<String, dynamic>);
   }
 
   // Çalışan bilgilerini güncelle
@@ -44,40 +31,25 @@ class EmployeeService {
     String? email,
     bool? isActive,
   }) async {
-    try {
-      final data = <String, dynamic>{};
-      if (name != null) data['name'] = name;
-      if (email != null) data['email'] = email;
-      if (isActive != null) data['isActive'] = isActive;
+    final data = <String, dynamic>{};
+    if (name != null) data['name'] = name;
+    if (email != null) data['email'] = email;
+    if (isActive != null) data['isActive'] = isActive;
 
-      final response = await _apiClient.put(
-        '/employees/$id',
-        data: data,
-      );
-      return UserModel.fromJson(response.data);
-    } catch (e) {
-      rethrow;
-    }
+    final response = await ApiClient.put('/employees/$id', data);
+    return UserModel.fromJson(response as Map<String, dynamic>);
   }
 
   // Çalışan şifresini sıfırla
   Future<void> resetEmployeePassword(String id, String newPassword) async {
-    try {
-      await _apiClient.post(
-        '/employees/$id/reset-password',
-        data: {'newPassword': newPassword},
-      );
-    } catch (e) {
-      rethrow;
-    }
+    await ApiClient.post(
+      '/employees/$id/reset-password',
+      {'newPassword': newPassword},
+    );
   }
 
   // Çalışanı sil
   Future<void> deleteEmployee(String id) async {
-    try {
-      await _apiClient.delete('/employees/$id');
-    } catch (e) {
-      rethrow;
-    }
+    await ApiClient.delete('/employees/$id');
   }
 }
