@@ -29,7 +29,7 @@ class _BarcodeScannorPageState extends State<BarcodeScannorPage> {
   bool _isFocusing = false;
   bool _permissionRequested = false;
   bool _isMirrored = false; // Kamera ayna modu (web'de PC kamerası için)
-  bool _isAnalyzingImage = false; // Galeriden görsel analiz ediliyor
+
 
   @override
   void initState() {
@@ -163,7 +163,7 @@ class _BarcodeScannorPageState extends State<BarcodeScannorPage> {
             ElevatedButton(
               onPressed: () async {
                 await openAppSettings();
-                _permissionRequested = false;
+                if (!context.mounted) return;
                 Navigator.pop(context);
               },
               style: ElevatedButton.styleFrom(
@@ -1354,7 +1354,7 @@ class _BarcodeScannorPageState extends State<BarcodeScannorPage> {
   /// Galeriden / dosyadan görsel seçip barkod analiz et
   Future<void> _pickImageAndScan() async {
     try {
-      setState(() => _isAnalyzingImage = true);
+
 
       final picker = ImagePicker();
       final XFile? pickedFile = await picker.pickImage(
@@ -1363,7 +1363,7 @@ class _BarcodeScannorPageState extends State<BarcodeScannorPage> {
       );
 
       if (pickedFile == null) {
-        if (mounted) setState(() => _isAnalyzingImage = false);
+
         return;
       }
 
@@ -1386,7 +1386,7 @@ class _BarcodeScannorPageState extends State<BarcodeScannorPage> {
       debugPrint('Görsel barkod analiz hatası: $e');
       if (mounted) _showImageScanError();
     } finally {
-      if (mounted) setState(() => _isAnalyzingImage = false);
+
     }
   }
 

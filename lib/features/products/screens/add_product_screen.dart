@@ -1080,6 +1080,8 @@ class _AddProductScreenState extends State<AddProductScreen>
 
     try {
       final imageUrls = await _uploadImagesToStorage();
+      if (!mounted) return;
+      
       final productData = {
         'name': _nameController.text.trim(),
         'brand': _brandController.text.trim(),

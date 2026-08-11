@@ -77,7 +77,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
                     headers: [headers], 
                     data: data,
                   );
-                  if (mounted && path != null) {
+                  if (context.mounted && path != null) {
                     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('PDF Kaydedildi: $path')));
                   }
                 } else if (value == 'excel') {
@@ -86,7 +86,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
                     headers: headers, 
                     data: data,
                   );
-                  if (mounted && path != null) {
+                  if (context.mounted && path != null) {
                     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Excel Kaydedildi: $path')));
                   }
                 }

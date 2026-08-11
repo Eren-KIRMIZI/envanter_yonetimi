@@ -268,7 +268,7 @@ class _BookAppointmentScreenState extends State<BookAppointmentScreen> {
                                   style: TextStyle(color: Colors.grey),
                                 )
                               : DropdownButtonFormField<String>(
-                                  value: _selectedBusinessId,
+                                  initialValue: _selectedBusinessId,
                                   decoration: const InputDecoration(
                                     labelText: 'İşletme Seçin',
                                     prefixIcon: Icon(Icons.business),

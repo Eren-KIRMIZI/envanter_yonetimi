@@ -28,7 +28,7 @@ class ImagePickerWidget extends StatefulWidget {
 class _ImagePickerWidgetState extends State<ImagePickerWidget> {
   final ImagePicker _picker = ImagePicker();
   List<String> _imageUrls = [];
-  List<File> _localImages = [];
+  final List<File> _localImages = [];
 
   @override
   void initState() {

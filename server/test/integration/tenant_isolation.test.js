@@ -139,7 +139,7 @@ test('Business B, Business A nın verisini göremez ve değiştiremez', async ()
 
   const updCred = await request(server, 'PUT', `/api/credits/${creditId}`, {
     token: b.token,
-    body: { totalAmount: 1 },
+    body: { customerName: 'IDOR', totalAmount: 1 },
   });
   assert.equal(updCred.status, 404, 'B, A veresiyesini güncelleyememeli');
 

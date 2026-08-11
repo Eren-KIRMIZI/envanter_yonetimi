@@ -715,7 +715,7 @@ class _EditProductScreenState extends State<EditProductScreen>
         ),
       ),
       child: DropdownButtonFormField<T>(
-        value: value,
+        initialValue: value,
         decoration: InputDecoration(
           labelText: label,
           prefixIcon: Container(
@@ -817,6 +817,8 @@ class _EditProductScreenState extends State<EditProductScreen>
     try {
       // Fotoğrafları yükle
       final imageUrls = await _uploadAllImages();
+      
+      if (!mounted) return;
 
       // Ürün verisini hazırla
       final productData = {

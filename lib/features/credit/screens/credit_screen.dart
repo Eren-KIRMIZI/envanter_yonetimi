@@ -110,7 +110,7 @@ class _CreditScreenState extends State<CreditScreen>
                   headers: [headers], 
                   data: data,
                 );
-                if (mounted && path != null) {
+                if (context.mounted && path != null) {
                   ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('PDF Kaydedildi: $path')));
                 }
               } else if (value == 'excel') {
@@ -119,7 +119,7 @@ class _CreditScreenState extends State<CreditScreen>
                   headers: headers, 
                   data: data,
                 );
-                if (mounted && path != null) {
+                if (context.mounted && path != null) {
                   ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Excel Kaydedildi: $path')));
                 }
               }

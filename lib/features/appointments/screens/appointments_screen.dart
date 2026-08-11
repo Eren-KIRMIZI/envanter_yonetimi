@@ -538,9 +538,9 @@ class _AppointmentsScreenState extends State<AppointmentsScreen> {
                             ),
                           );
                           
-                          if (confirmed == true && mounted) {
+                          if (confirmed == true) {
                             await provider.deleteAppointment(appointment.id);
-                            if (!mounted) return;
+                            if (!ctx.mounted || !context.mounted) return;
                             Navigator.pop(ctx);
                             ScaffoldMessenger.of(context).showSnackBar(
                               const SnackBar(content: Text('Randevu silindi')),

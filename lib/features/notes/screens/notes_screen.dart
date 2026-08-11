@@ -494,7 +494,7 @@ class _NotesScreenState extends State<NotesScreen> {
                                 }
                               });
                             },
-                            activeColor: AppTheme.primaryColor,
+                            activeThumbColor: AppTheme.primaryColor,
                           ),
                         ],
                       ),
@@ -587,7 +587,7 @@ class _NotesScreenState extends State<NotesScreen> {
                         ),
                         const SizedBox(height: 8),
                         DropdownButtonFormField<String>(
-                          value: repeatType,
+                          initialValue: repeatType,
                           decoration: InputDecoration(
                             contentPadding: const EdgeInsets.symmetric(
                               horizontal: 12,
@@ -720,7 +720,7 @@ class _NotesScreenState extends State<NotesScreen> {
                       customDays: customDays.isNotEmpty ? customDays : null,
                     );
 
-                    if (mounted) {
+                    if (context.mounted) {
                       ScaffoldMessenger.of(context).showSnackBar(
                         SnackBar(
                           content: Text(
@@ -733,8 +733,8 @@ class _NotesScreenState extends State<NotesScreen> {
                       );
                     }
                   } catch (e) {
-                    if (mounted) {
-                      ScaffoldMessenger.of(this.context).showSnackBar(
+                    if (context.mounted) {
+                      ScaffoldMessenger.of(context).showSnackBar(
                         SnackBar(
                           content: Text(AppErrors.message(e)),
                           backgroundColor: AppTheme.errorColor,
@@ -863,7 +863,7 @@ class _NotesScreenState extends State<NotesScreen> {
                                 }
                               });
                             },
-                            activeColor: AppTheme.primaryColor,
+                            activeThumbColor: AppTheme.primaryColor,
                           ),
                         ],
                       ),
@@ -956,7 +956,7 @@ class _NotesScreenState extends State<NotesScreen> {
                         ),
                         const SizedBox(height: 8),
                         DropdownButtonFormField<String>(
-                          value: repeatType,
+                          initialValue: repeatType,
                           decoration: InputDecoration(
                             contentPadding: const EdgeInsets.symmetric(
                               horizontal: 12,

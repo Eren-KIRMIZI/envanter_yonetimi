@@ -490,7 +490,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       trailing: Switch(
         value: value,
         onChanged: onChanged,
-        activeColor: AppTheme.secondaryContainer,
+        activeTrackColor: AppTheme.secondaryContainer,
         activeThumbColor: AppTheme.onSecondaryContainer,
       ),
     );
@@ -861,14 +861,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       setDialogState(() => isLoading = false);
 
                       if (success) {
+                        if (!dialogContext.mounted || !context.mounted) return;
                         Navigator.pop(dialogContext);
-                        ScaffoldMessenger.of(this.context).showSnackBar(
+                        ScaffoldMessenger.of(context).showSnackBar(
                           const SnackBar(
                             content: Text('Şifre başarıyla güncellendi'),
                             backgroundColor: AppTheme.successColor,
                           ),
                         );
                       } else {
+                        if (!context.mounted) return;
                         ScaffoldMessenger.of(context).showSnackBar(
                           SnackBar(
                             content: Text(
@@ -1205,6 +1207,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
                                   if (!emailSuccess) {
                                     setDialogState(() => isLoading = false);
+                                    if (!context.mounted) return;
                                     ScaffoldMessenger.of(context).showSnackBar(
                                       SnackBar(
                                         content: Text(
@@ -1236,7 +1239,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                 setDialogState(() => isLoading = false);
 
                                 if (profileSuccess) {
-                                  if (!mounted) return;
+                                  if (!dialogContext.mounted || !context.mounted) return;
                                   Navigator.pop(dialogContext);
                                   ScaffoldMessenger.of(context).showSnackBar(
                                     SnackBar(
@@ -1253,6 +1256,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                     ),
                                   );
                                 } else {
+                                  if (!context.mounted) return;
                                   ScaffoldMessenger.of(context).showSnackBar(
                                     SnackBar(
                                       content: Text(
@@ -1437,7 +1441,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         onTap: () {
           Navigator.pop(context);
           ScaffoldMessenger.of(
-            this.context,
+            context,
           ).showSnackBar(SnackBar(content: Text('$title yakında eklenecek')));
         },
       ),

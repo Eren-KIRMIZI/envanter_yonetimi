@@ -132,7 +132,7 @@ test('Business B, A nin tahmin edilebilir id leriyle hicbir kaynağına erisemez
 
   const updCredit = await request(server, 'PUT', `/api/credits/${creditId}`, {
     token: b.token,
-    body: { totalAmount: 1 },
+    body: { customerName: 'IDOR', totalAmount: 1 },
   });
   assert.equal(updCredit.status, 404);
 
