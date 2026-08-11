@@ -2,7 +2,6 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../core/providers/base_provider.dart';
 import '../../core/services/api_client.dart';
-import '../../core/services/mock_api.dart';
 import '../../features/auth/services/auth_service.dart';
 import '../models/user_model.dart';
 

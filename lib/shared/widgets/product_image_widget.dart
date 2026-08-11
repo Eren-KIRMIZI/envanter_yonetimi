@@ -24,7 +24,7 @@ class ProductImageWidget extends StatelessWidget {
     // Fotoğraf durumu kontrol edildi
 
     if (product.imageUrls.isNotEmpty) {
-      return Container(
+      return SizedBox(
         width: size,
         height: size,
         child: ClipRRect(

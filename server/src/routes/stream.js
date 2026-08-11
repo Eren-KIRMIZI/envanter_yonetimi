@@ -1,6 +1,6 @@
 const express = require('express');
 const router = express.Router();
-const auth = require('../middleware/auth');
+const { requireAuth: auth } = require('../middleware/auth');
 const { cacheEmitter } = require('../cache');
 
 // Sınırsız dinleyiciye izin ver, çünkü her client bir listener ekler

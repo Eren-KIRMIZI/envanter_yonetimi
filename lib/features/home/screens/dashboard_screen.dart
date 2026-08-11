@@ -513,7 +513,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
         icon: Icons.shopping_cart,
         accent: AppTheme.tertiaryContainer,
         label: 'Bugünkü Satış',
-        value: '${_todayCount}',
+        value: '$_todayCount',
         onTap: () => _goTo(3),
       ),
       _BentoCard(
@@ -957,7 +957,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 ),
               ),
             );
-          }).toList(),
+          }),
         ],
       ),
     );
@@ -1090,7 +1090,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 ),
               ),
             );
-          }).toList(),
+          }),
         ],
       ),
     );

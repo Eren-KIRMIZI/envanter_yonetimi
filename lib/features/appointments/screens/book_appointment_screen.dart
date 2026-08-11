@@ -13,10 +13,10 @@ class BookAppointmentScreen extends StatefulWidget {
   final bool hideAppBar;
 
   const BookAppointmentScreen({
-    Key? key,
+    super.key,
     this.preselectedBusinessId,
     this.hideAppBar = false,
-  }) : super(key: key);
+  });
 
   @override
   State<BookAppointmentScreen> createState() => _BookAppointmentScreenState();

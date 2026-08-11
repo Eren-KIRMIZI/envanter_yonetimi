@@ -784,6 +784,7 @@ class _EditProductScreenState extends State<EditProductScreen>
       });
 
       // Başarılı tarama bildirimi
+      if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Row(

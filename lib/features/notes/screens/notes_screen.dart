@@ -708,11 +708,11 @@ class _NotesScreenState extends State<NotesScreen> {
                   }
 
                   try {
-                    final authProvider = this.context.read<AuthProvider>();
-                    await this.context.read<NotesProvider>().addNote(
+                    final authProvider = context.read<AuthProvider>();
+                    await context.read<NotesProvider>().addNote(
                       title: titleController.text,
                       content: contentController.text,
-                      colorValue: selectedColor.value,
+                      colorValue: selectedColor.toARGB32(),
                       createdBy: authProvider.currentUser?.id ?? '',
                       hasReminder: hasReminder,
                       reminderDateTime: reminderDateTime,
@@ -721,7 +721,7 @@ class _NotesScreenState extends State<NotesScreen> {
                     );
 
                     if (mounted) {
-                      ScaffoldMessenger.of(this.context).showSnackBar(
+                      ScaffoldMessenger.of(context).showSnackBar(
                         SnackBar(
                           content: Text(
                             hasReminder
@@ -1077,11 +1077,11 @@ class _NotesScreenState extends State<NotesScreen> {
                   }
 
                   try {
-                    await this.context.read<NotesProvider>().updateNote(
+                    await context.read<NotesProvider>().updateNote(
                       noteId: note.id,
                       title: titleController.text,
                       content: contentController.text,
-                      colorValue: selectedColor.value,
+                      colorValue: selectedColor.toARGB32(),
                       hasReminder: hasReminder,
                       reminderDateTime: reminderDateTime,
                       repeatType: repeatType,
@@ -1134,10 +1134,10 @@ class _NotesScreenState extends State<NotesScreen> {
               Navigator.pop(dialogContext);
 
               try {
-                await this.context.read<NotesProvider>().deleteNote(note.id);
+                await context.read<NotesProvider>().deleteNote(note.id);
 
                 if (mounted) {
-                  ScaffoldMessenger.of(this.context).showSnackBar(
+                  ScaffoldMessenger.of(context).showSnackBar(
                     const SnackBar(
                       content: Text('Not silindi'),
                       backgroundColor: AppTheme.successColor,
@@ -1146,7 +1146,7 @@ class _NotesScreenState extends State<NotesScreen> {
                 }
               } catch (e) {
                 if (mounted) {
-                  ScaffoldMessenger.of(this.context).showSnackBar(
+                  ScaffoldMessenger.of(context).showSnackBar(
                     SnackBar(
                       content: Text(AppErrors.message(e)),
                       backgroundColor: AppTheme.errorColor,

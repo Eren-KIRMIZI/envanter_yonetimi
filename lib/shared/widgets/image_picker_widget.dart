@@ -58,7 +58,7 @@ class _ImagePickerWidgetState extends State<ImagePickerWidget> {
 
         // Fotoğraf grid'i
         if (_imageUrls.isNotEmpty || _localImages.isNotEmpty)
-          Container(
+          SizedBox(
             height: 120,
             child: ListView.builder(
               scrollDirection: Axis.horizontal,
@@ -328,6 +328,7 @@ class _ImagePickerWidgetState extends State<ImagePickerWidget> {
         widget.onLocalImagesChanged?.call(_localImages);
       }
     } catch (e) {
+      if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(

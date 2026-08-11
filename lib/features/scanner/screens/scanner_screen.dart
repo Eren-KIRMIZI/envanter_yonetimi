@@ -169,6 +169,7 @@ class _ScannerScreenState extends State<ScannerScreen> {
               onPressed: () async {
                 await openAppSettings();
                 _permissionRequested = false;
+                if (!mounted) return;
                 Navigator.pop(context);
               },
               style: ElevatedButton.styleFrom(

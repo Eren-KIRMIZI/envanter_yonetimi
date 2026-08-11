@@ -954,7 +954,7 @@ Widget _saleCard(SalesModel sale, String barcode, {VoidCallback? onRefund}) {
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceAround,
             children: [
-              _saleDetail('Miktar', '${sale.quantity.toStringAsFixed(0)}'),
+              _saleDetail('Miktar', sale.quantity.toStringAsFixed(0)),
               Container(width: 1, height: 30, color: Colors.grey[300]),
               _saleDetail('Birim Fiyat', '₺${sale.unitPrice.toStringAsFixed(2)}'),
               Container(width: 1, height: 30, color: Colors.grey[300]),

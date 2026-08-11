@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:permission_handler/permission_handler.dart';
+import 'package:image_picker/image_picker.dart';
 import '../../core/theme/app_theme.dart';
 import '../utils/camera_helper_stub.dart'
     if (dart.library.html) '../utils/camera_helper_web.dart'
@@ -27,6 +28,8 @@ class _BarcodeScannorPageState extends State<BarcodeScannorPage> {
   camera_helper.CameraDevice? _selectedCamera;
   bool _isFocusing = false;
   bool _permissionRequested = false;
+  bool _isMirrored = false; // Kamera ayna modu (web'de PC kamerası için)
+  bool _isAnalyzingImage = false; // Galeriden görsel analiz ediliyor
 
   @override
   void initState() {
@@ -401,6 +404,19 @@ class _BarcodeScannorPageState extends State<BarcodeScannorPage> {
           ),
         ),
         actions: [
+          // Galeriden / dosyadan barkod okuma
+          _buildActionButton(
+            icon: Icons.photo_library,
+            onPressed: _pickImageAndScan,
+            tooltip: 'Görselden Tara',
+          ),
+          // Ayna modu (web'de ters kamera sorunu için)
+          if (scannerController != null)
+            _buildActionButton(
+              icon: _isMirrored ? Icons.flip_camera_android : Icons.flip_camera_android,
+              onPressed: () => setState(() => _isMirrored = !_isMirrored),
+              tooltip: _isMirrored ? 'Ayna Kapat' : 'Ayna Modu',
+            ),
           // Web ve Windows için kamera seçimi
           if ((kIsWeb || (!kIsWeb && _isWindowsPlatform())) && _availableCameras.length > 1)
             _buildActionButton(
@@ -823,88 +839,91 @@ class _BarcodeScannorPageState extends State<BarcodeScannorPage> {
             if (scannerController != null)
               AspectRatio(
                 aspectRatio: kIsWeb ? 16 / 9 : (isMobile ? 3 / 4 : 4 / 3),
-                child: MobileScanner(
-                  controller: scannerController!,
-                  onDetect: _onBarcodeDetect,
-                  fit: kIsWeb ? BoxFit.contain : BoxFit.cover,
-                  errorBuilder: (context, error, child) {
-                    return Container(
-                      decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                          begin: Alignment.topCenter,
-                          end: Alignment.bottomCenter,
-                          colors: [
-                            Colors.grey[100]!,
-                            Colors.grey[200]!,
-                          ],
+                child: Transform.scale(
+                  scaleX: _isMirrored ? -1.0 : 1.0,
+                  child: MobileScanner(
+                    controller: scannerController!,
+                    onDetect: _onBarcodeDetect,
+                    fit: kIsWeb ? BoxFit.contain : BoxFit.cover,
+                    errorBuilder: (context, error, child) {
+                      return Container(
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(
+                            begin: Alignment.topCenter,
+                            end: Alignment.bottomCenter,
+                            colors: [
+                              Colors.grey[100]!,
+                              Colors.grey[200]!,
+                            ],
+                          ),
                         ),
-                      ),
-                      child: Center(
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Container(
-                              padding: const EdgeInsets.all(20),
-                              decoration: BoxDecoration(
-                                color: Colors.white,
-                                shape: BoxShape.circle,
-                                boxShadow: [
-                                  BoxShadow(
-                                    color: Colors.black.withValues(alpha: 0.1),
-                                    blurRadius: 10,
-                                    spreadRadius: 2,
-                                  ),
-                                ],
+                        child: Center(
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Container(
+                                padding: const EdgeInsets.all(20),
+                                decoration: BoxDecoration(
+                                  color: Colors.white,
+                                  shape: BoxShape.circle,
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color: Colors.black.withValues(alpha: 0.1),
+                                      blurRadius: 10,
+                                      spreadRadius: 2,
+                                    ),
+                                  ],
+                                ),
+                                child: Icon(
+                                  Icons.camera_alt,
+                                  size: isMobile ? 48 : 64,
+                                  color: AppTheme.primaryColor,
+                                ),
                               ),
-                              child: Icon(
-                                Icons.camera_alt,
-                                size: isMobile ? 48 : 64,
-                                color: AppTheme.primaryColor,
-                              ),
-                            ),
-                            const SizedBox(height: 24),
-                            Text(
-                              'Kamera erişimi gerekli',
-                              style: TextStyle(
-                                fontSize: isMobile ? 16 : 20,
-                                fontWeight: FontWeight.bold,
-                                color: Colors.grey[800],
-                              ),
-                            ),
-                            const SizedBox(height: 12),
-                            Padding(
-                              padding: EdgeInsets.symmetric(horizontal: isMobile ? 24 : 32),
-                              child: Text(
-                                kIsWeb
-                                  ? 'Lütfen tarayıcınızın kamera iznini verin\n(HTTPS veya localhost gerekli)'
-                                  : 'Lütfen uygulama ayarlarından kamera iznini verin',
-                                textAlign: TextAlign.center,
+                              const SizedBox(height: 24),
+                              Text(
+                                'Kamera erişimi gerekli',
                                 style: TextStyle(
-                                  color: Colors.grey[600],
-                                  fontSize: isMobile ? 13 : 14,
+                                  fontSize: isMobile ? 16 : 20,
+                                  fontWeight: FontWeight.bold,
+                                  color: Colors.grey[800],
                                 ),
                               ),
-                            ),
-                            const SizedBox(height: 24),
-                            ElevatedButton.icon(
-                              onPressed: _initializeScanner,
-                              icon: const Icon(Icons.refresh),
-                              label: const Text('Tekrar Dene'),
-                              style: ElevatedButton.styleFrom(
-                                padding: EdgeInsets.symmetric(
-                                  horizontal: isMobile ? 20 : 24,
-                                  vertical: isMobile ? 12 : 16,
-                                ),
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(12),
+                              const SizedBox(height: 12),
+                              Padding(
+                                padding: EdgeInsets.symmetric(horizontal: isMobile ? 24 : 32),
+                                child: Text(
+                                  kIsWeb
+                                    ? 'Lütfen tarayıcınızın kamera iznini verin\n(HTTPS veya localhost gerekli)'
+                                    : 'Lütfen uygulama ayarlarından kamera iznini verin',
+                                  textAlign: TextAlign.center,
+                                  style: TextStyle(
+                                    color: Colors.grey[600],
+                                    fontSize: isMobile ? 13 : 14,
+                                  ),
                                 ),
                               ),
-                            ),
-                          ],
+                              const SizedBox(height: 24),
+                              ElevatedButton.icon(
+                                onPressed: _initializeScanner,
+                                icon: const Icon(Icons.refresh),
+                                label: const Text('Tekrar Dene'),
+                                style: ElevatedButton.styleFrom(
+                                  padding: EdgeInsets.symmetric(
+                                    horizontal: isMobile ? 20 : 24,
+                                    vertical: isMobile ? 12 : 16,
+                                  ),
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(12),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
-                      ),
-                    );
-                  },
+                      );
+                    },
+                  ),
                 ),
               )
             else
@@ -1330,5 +1349,72 @@ class _BarcodeScannorPageState extends State<BarcodeScannorPage> {
     
     // Web'de kamera değiştirme
     scannerController!.switchCamera();
+  }
+
+  /// Galeriden / dosyadan görsel seçip barkod analiz et
+  Future<void> _pickImageAndScan() async {
+    try {
+      setState(() => _isAnalyzingImage = true);
+
+      final picker = ImagePicker();
+      final XFile? pickedFile = await picker.pickImage(
+        source: ImageSource.gallery,
+        imageQuality: 100,
+      );
+
+      if (pickedFile == null) {
+        if (mounted) setState(() => _isAnalyzingImage = false);
+        return;
+      }
+
+      BarcodeCapture? result;
+
+      if (scannerController == null) {
+        // Controller yoksa geçici bir tane oluştur
+        final tempController = MobileScannerController();
+        try {
+          result = await tempController.analyzeImage(pickedFile.path);
+        } finally {
+          await tempController.dispose();
+        }
+      } else {
+        result = await scannerController!.analyzeImage(pickedFile.path);
+      }
+
+      if (mounted) _handleImageAnalysisResult(result);
+    } catch (e) {
+      debugPrint('Görsel barkod analiz hatası: $e');
+      if (mounted) _showImageScanError();
+    } finally {
+      if (mounted) setState(() => _isAnalyzingImage = false);
+    }
+  }
+
+  void _handleImageAnalysisResult(BarcodeCapture? result) {
+    if (result == null || result.barcodes.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Görselde barkod bulunamadı'),
+          backgroundColor: Colors.orange,
+          duration: Duration(seconds: 2),
+        ),
+      );
+      return;
+    }
+
+    final code = result.barcodes.first.rawValue;
+    if (code != null && code.isNotEmpty) {
+      Navigator.pop(context, code);
+    }
+  }
+
+  void _showImageScanError() {
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text('Görsel okunurken hata oluştu'),
+        backgroundColor: Colors.red,
+        duration: Duration(seconds: 2),
+      ),
+    );
   }
 }

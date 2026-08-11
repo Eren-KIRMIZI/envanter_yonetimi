@@ -102,11 +102,10 @@ class AppProvider extends BaseProvider {
       fallback: 'Senkronizasyon tamamlanamadı',
     );
 
-    _statusMessage = errorMessage != null
-        ? errorMessage
-        : (result == null || result == 0)
+    _statusMessage = errorMessage ??
+        ((result == null || result == 0)
             ? 'Veriler başarıyla senkronize edildi.'
-            : 'Senkronizasyon tamamlanamadı. $result işlem bekliyor.';
+            : 'Senkronizasyon tamamlanamadı. $result işlem bekliyor.');
     notifyListeners();
 
     // Mesajı 3 saniye sonra temizle

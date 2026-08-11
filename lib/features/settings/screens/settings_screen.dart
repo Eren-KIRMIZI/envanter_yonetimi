@@ -1236,10 +1236,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                 setDialogState(() => isLoading = false);
 
                                 if (profileSuccess) {
+                                  if (!mounted) return;
                                   Navigator.pop(dialogContext);
-                                  ScaffoldMessenger.of(
-                                    this.context,
-                                  ).showSnackBar(
+                                  ScaffoldMessenger.of(context).showSnackBar(
                                     SnackBar(
                                       content: Text(
                                         showEmailChange &&

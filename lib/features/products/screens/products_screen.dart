@@ -807,7 +807,7 @@ class _ProductsScreenState extends State<ProductsScreen>
                                     borderRadius: BorderRadius.circular(4),
                                   ),
                                   child: Text(
-                                    '${product.stock.toStringAsFixed(0)}',
+                                    product.stock.toStringAsFixed(0),
                                     style: TextStyle(
                                       fontSize: stockFontSize,
                                       fontWeight: FontWeight.bold,

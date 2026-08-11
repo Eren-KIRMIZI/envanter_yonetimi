@@ -11,8 +11,7 @@ import 'public_business_screen.dart';
 class PublicProductDetailScreen extends StatefulWidget {
   final ProductModel product;
 
-  const PublicProductDetailScreen({Key? key, required this.product})
-    : super(key: key);
+  const PublicProductDetailScreen({super.key, required this.product});
 
   @override
   State<PublicProductDetailScreen> createState() =>

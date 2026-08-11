@@ -7,7 +7,7 @@ import '../../../../shared/models/appointment_model.dart';
 import 'book_appointment_screen.dart';
 
 class AppointmentsScreen extends StatefulWidget {
-  const AppointmentsScreen({Key? key}) : super(key: key);
+  const AppointmentsScreen({super.key});
 
   @override
   State<AppointmentsScreen> createState() => _AppointmentsScreenState();
@@ -540,6 +540,7 @@ class _AppointmentsScreenState extends State<AppointmentsScreen> {
                           
                           if (confirmed == true && mounted) {
                             await provider.deleteAppointment(appointment.id);
+                            if (!mounted) return;
                             Navigator.pop(ctx);
                             ScaffoldMessenger.of(context).showSnackBar(
                               const SnackBar(content: Text('Randevu silindi')),

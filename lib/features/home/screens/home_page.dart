@@ -506,8 +506,9 @@ class _HomePageState extends State<HomePage>
                                   height: double.infinity,
                                   loadingBuilder:
                                       (context, child, loadingProgress) {
-                                        if (loadingProgress == null)
+                                        if (loadingProgress == null) {
                                           return child;
+                                        }
                                         return Container(
                                           color: AppTheme.surfaceVariant,
                                           child: Center(
