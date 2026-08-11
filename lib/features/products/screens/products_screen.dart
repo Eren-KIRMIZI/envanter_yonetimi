@@ -4,6 +4,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'dart:async';
 import 'package:flutter/foundation.dart';
+import '../../../core/services/offline_queue_service.dart';
 import '../../../shared/providers/auth_provider.dart';
 import '../../../shared/widgets/barcode_scanner_page.dart';
 import '../../../shared/widgets/usb_barcode_listener.dart';
@@ -1346,13 +1347,16 @@ class _ProductsScreenState extends State<ProductsScreen>
             onPressed: submitting
                 ? null
                 : () {
+                    if (submitting) return; // cift dokunusta ikinci cagri engellenir
                     submitting = true;
+                    final opId = OfflineQueueService.newOperationId();
                     _processQuickSale(
                       dialogContext,
                       product,
                       quantityController.text,
                       priceController.text,
                       selectedType,
+                      opId,
                     ).whenComplete(() => submitting = false);
                   },
             icon: const Icon(Icons.check),
@@ -1373,6 +1377,7 @@ class _ProductsScreenState extends State<ProductsScreen>
     String quantityStr,
     String priceStr,
     String saleType,
+    String clientOpId,
   ) async {
     final quantity = double.tryParse(quantityStr);
     if (quantity == null || quantity <= 0) {
@@ -1419,6 +1424,7 @@ class _ProductsScreenState extends State<ProductsScreen>
         unitPrice: salePrice,
         createdBy: authProvider.currentUser?.id ?? '',
         saleType: saleType,
+        clientOpId: clientOpId,
       );
 
       if (mounted) {

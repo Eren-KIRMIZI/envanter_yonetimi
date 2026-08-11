@@ -50,6 +50,7 @@ class CreditProvider extends BaseProvider {
     DateTime? dueDate,
     String notes = '',
     required String createdBy,
+    String? clientOpId,
   }) async {
     final id = await guard(
       () => CreditService.create(
@@ -60,6 +61,7 @@ class CreditProvider extends BaseProvider {
         totalAmount: totalAmount,
         dueDate: dueDate,
         notes: notes,
+        clientOpId: clientOpId,
       ),
       rethrowError: true,
       fallback: 'Veresiye eklenirken hata oluştu',
@@ -98,6 +100,7 @@ class CreditProvider extends BaseProvider {
     required String method,
     String notes = '',
     required String receivedBy,
+    String? clientOpId,
   }) async {
     await guard(
       () => CreditService.addPayment(
@@ -105,6 +108,7 @@ class CreditProvider extends BaseProvider {
         amount: amount,
         method: method,
         notes: notes,
+        clientOpId: clientOpId,
       ),
       rethrowError: true,
       fallback: 'Ödeme eklenirken hata oluştu',

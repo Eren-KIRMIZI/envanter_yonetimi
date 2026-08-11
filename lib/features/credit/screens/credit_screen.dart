@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
+import '../../../core/services/offline_queue_service.dart';
 import '../../../shared/providers/auth_provider.dart';
 import '../../../shared/models/credit_model.dart';
 import '../../../core/theme/app_theme.dart';
@@ -928,6 +929,7 @@ class _CreditScreenState extends State<CreditScreen>
           method: result['method'] as String,
           notes: result['notes'] as String,
           receivedBy: authProvider.currentUser?.id ?? '',
+          clientOpId: OfflineQueueService.newOperationId(),
         );
 
         if (mounted) {

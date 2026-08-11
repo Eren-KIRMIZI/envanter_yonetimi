@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:math';
 
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -58,6 +59,17 @@ class OfflineQueueService {
 
   static const String _key = 'offline_queue';
   static bool _flushing = false;
+  static final Random _random = Random();
+
+  /// Yeni, benzersiz bir istemci işlem kimliği üretir (idempotency anahtarı).
+  /// Kullanıcı bir satış/veresiye/ödeme onayladığında bir kez üretilir ve
+  /// hem online istek hem de (ağ hatasında) kuyruk retry'ı aynı anahtarı
+  /// taşır; böylece sunucu çift etki yaratmaz.
+  static String newOperationId() {
+    final now = DateTime.now();
+    return '${now.microsecondsSinceEpoch}_${now.millisecond}_'
+        '${_random.nextInt(1 << 32)}';
+  }
 
   /// Kuyruk degistikce UI'a bildirim verir (bekleyen islem sayaci).
   static final ValueNotifier<int> pendingNotifier = ValueNotifier<int>(0);
@@ -100,24 +112,40 @@ class OfflineQueueService {
   /// Bir mutasyon işlemini kuyruğa ekler.
   /// Aynı method+path+gövde zaten kuyrukta bekliyorsa ikincisi eklenmez
   /// (çift dokunuş/otomatik retry çoğaltmasını önler).
+  /// Gövdede `clientOpId` varsa işlem kimliği olarak korunur (online deneme
+  /// sunucuda işlenmiş ama yanıt kaybolmuşsa, kuyruk oynatımı aynı anahtarla
+  /// dedupe eder); kalıcı gövdeye ise yazılmaz.
   static Future<void> enqueue({
     required String method,
     required String path,
     Map<String, dynamic>? body,
+    String? id,
   }) async {
     final ops = await _load();
-    final existing = ops.any((o) =>
-        o.method == method &&
-        o.path == path &&
-        jsonEncode(o.body ?? {}) == jsonEncode(body ?? {}));
+    final bodyOpId = body?['clientOpId']?.toString();
+    Map<String, dynamic>? cleanBody;
+    if (body != null) {
+      cleanBody = Map<String, dynamic>.from(body);
+      cleanBody.remove('clientOpId');
+    }
+    final existing = ops.any((o) {
+      if (o.method != method || o.path != path) return false;
+      if (jsonEncode(o.body ?? {}) != jsonEncode(cleanBody ?? {})) return false;
+      // clientOpId'li işlemlerde kimlik anahtarı da eşleşmeli; farklı anahtar
+      // (örn. kullanıcının aynı içerikle ikinci satışı) ayrı işlemdir.
+      if (bodyOpId != null && bodyOpId.isNotEmpty) return o.id == bodyOpId;
+      return true;
+    });
     if (existing) return;
 
+    final opId = id ??
+        (bodyOpId != null && bodyOpId.isNotEmpty ? bodyOpId : newOperationId());
+
     ops.add(OfflineOperation(
-      id: '${DateTime.now().microsecondsSinceEpoch}_${ops.length}_'
-          '${DateTime.now().millisecond}',
+      id: opId,
       method: method,
       path: path,
-      body: body,
+      body: cleanBody,
       createdAt: DateTime.now(),
     ));
     await _save(ops);

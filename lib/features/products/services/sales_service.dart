@@ -13,6 +13,7 @@ class SalesService {
     required double unitPrice,
     String? creditId,
     String saleType = 'cash',
+    String? clientOpId,
   }) async {
     final data = await ApiClient.post('/sales', {
       'productId': productId,
@@ -21,6 +22,7 @@ class SalesService {
       'unitPrice': unitPrice,
       'creditId': creditId,
       'saleType': saleType,
+      'clientOpId': clientOpId,
     });
     return (data['id'] ?? '').toString();
   }

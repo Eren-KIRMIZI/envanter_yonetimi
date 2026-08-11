@@ -118,6 +118,55 @@ void main() {
       expect(await OfflineQueueService.pendingCount(), 2);
     });
 
+    test('newOperationId benzersiz ve boş değildir', () {
+      final a = OfflineQueueService.newOperationId();
+      final b = OfflineQueueService.newOperationId();
+      expect(a, isNotEmpty);
+      expect(b, isNotEmpty);
+      expect(a, isNot(b));
+    });
+
+    test('gövdedeki clientOpId işlem kimliği olarak korunur, gövde temiz kalır', () async {
+      final transport = FakeTransport();
+      OfflineQueueService.debugTransport = transport.call;
+
+      await OfflineQueueService.enqueue(
+        method: 'POST',
+        path: '/api/sales',
+        body: {'quantity': 2, 'clientOpId': 'op-from-online'},
+      );
+
+      final ops = await OfflineQueueService.pending();
+      expect(ops.single.id, 'op-from-online',
+          reason: 'online denemenin anahtari retryda da korunur');
+      expect(ops.single.body, {'quantity': 2},
+          reason: 'kalıcı gövde clientOpId içermez');
+
+      await OfflineQueueService.flush();
+      expect(transport.sent.single.requestBody,
+          {'quantity': 2, 'clientOpId': 'op-from-online'});
+    });
+
+    test('aynı clientOpId iki kez enqueue edilirse ikincisi eklenmez', () async {
+      await OfflineQueueService.enqueue(
+          method: 'POST', path: '/api/sales',
+          body: {'quantity': 2, 'clientOpId': 'op-x'});
+      await OfflineQueueService.enqueue(
+          method: 'POST', path: '/api/sales',
+          body: {'quantity': 2, 'clientOpId': 'op-x'});
+      expect(await OfflineQueueService.pendingCount(), 1);
+    });
+
+    test('farklı clientOpId aynı içerik ayrı işlemdir', () async {
+      await OfflineQueueService.enqueue(
+          method: 'POST', path: '/api/sales',
+          body: {'quantity': 2, 'clientOpId': 'op-1'});
+      await OfflineQueueService.enqueue(
+          method: 'POST', path: '/api/sales',
+          body: {'quantity': 2, 'clientOpId': 'op-2'});
+      expect(await OfflineQueueService.pendingCount(), 2);
+    });
+
     test('kuyruk kalici olarak saklanir (prefs icinde)', () async {
       await OfflineQueueService.enqueue(method: 'DELETE', path: '/api/x/1');
       final prefs = await SharedPreferences.getInstance();

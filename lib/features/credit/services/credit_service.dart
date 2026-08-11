@@ -19,6 +19,7 @@ class CreditService {
     required double totalAmount,
     DateTime? dueDate,
     String notes = '',
+    String? clientOpId,
   }) async {
     final data = await ApiClient.post('/credits', {
       'customerName': customerName,
@@ -28,6 +29,7 @@ class CreditService {
       'totalAmount': totalAmount,
       'dueDate': dueDate?.toIso8601String(),
       'notes': notes,
+      'clientOpId': clientOpId,
     });
     return (data['id'] ?? '').toString();
   }
@@ -48,11 +50,13 @@ class CreditService {
     required double amount,
     required String method,
     String notes = '',
+    String? clientOpId,
   }) async {
     await ApiClient.post('/credits/$creditId/payments', {
       'amount': amount,
       'method': method,
       'notes': notes,
+      'clientOpId': clientOpId,
     });
   }
 }

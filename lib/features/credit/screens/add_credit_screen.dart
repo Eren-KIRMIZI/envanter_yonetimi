@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
+import '../../../core/services/offline_queue_service.dart';
 import '../../../shared/providers/auth_provider.dart';
 import '../../../shared/models/credit_model.dart';
 import '../../../shared/models/product_model.dart';
@@ -622,6 +623,7 @@ class _AddCreditScreenState extends State<AddCreditScreen> {
         dueDate: _dueDate,
         notes: _notesController.text.trim(),
         createdBy: authProvider.currentUser?.id ?? '',
+        clientOpId: OfflineQueueService.newOperationId(),
       );
 
       if (mounted) {

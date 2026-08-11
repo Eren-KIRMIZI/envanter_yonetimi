@@ -17,6 +17,7 @@ class SalesProvider extends BaseProvider {
     required String createdBy,
     String? creditId,
     String saleType = 'cash',
+    String? clientOpId,
   }) async {
     final result = await guard(
       () => SalesService.create(
@@ -26,6 +27,7 @@ class SalesProvider extends BaseProvider {
         unitPrice: unitPrice,
         creditId: creditId,
         saleType: saleType,
+        clientOpId: clientOpId,
       ),
       rethrowError: true,
       fallback: 'Satış eklenirken hata oluştu',
