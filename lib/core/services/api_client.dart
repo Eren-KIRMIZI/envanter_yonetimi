@@ -6,6 +6,7 @@ import 'package:http/http.dart' as http;
 import 'package:http_parser/http_parser.dart';
 
 import 'offline_queue_service.dart';
+import 'mock_api.dart';
 import '../errors/app_exception.dart';
 
 // Eski import'lar (provider/servis) bu dosyadan exception siniflarini
@@ -23,6 +24,10 @@ class ApiClient {
   /// --dart-define=API_URL=... ile farklı adres verilebilir.
   static const String baseUrl = String.fromEnvironment('API_URL',
       defaultValue: _defaultBaseUrl);
+
+  /// --dart-define=MOCK_DATA=true ile gerçek sunucuya istek atılmaz;
+  /// tüm uçlar [MockApi] üzerinden dolu, gerçekçi veri döndürür.
+  static const bool mockEnabled = bool.fromEnvironment('MOCK_DATA');
 
   static String? _token;
   static String? _baseUploadUrl;
@@ -79,6 +84,7 @@ class ApiClient {
       e is http.ClientException || e is TimeoutException;
 
   static Future<dynamic> get(String path) async {
+    if (mockEnabled) return MockApi.handle('GET', path, null);
     try {
       final resp = await http.get(_uri(path), headers: _headers());
       _checkStatus(resp);
@@ -95,6 +101,7 @@ class ApiClient {
   }
 
   static Future<dynamic> post(String path, [Map<String, dynamic>? body]) async {
+    if (mockEnabled) return MockApi.handle('POST', path, body);
     try {
       return await postRaw(path, body);
     } on ApiException {
@@ -111,6 +118,7 @@ class ApiClient {
   }
 
   static Future<dynamic> put(String path, [Map<String, dynamic>? body]) async {
+    if (mockEnabled) return MockApi.handle('PUT', path, body);
     try {
       return await putRaw(path, body);
     } on ApiException {
@@ -126,6 +134,7 @@ class ApiClient {
   }
 
   static Future<dynamic> delete(String path) async {
+    if (mockEnabled) return MockApi.handle('DELETE', path, null);
     try {
       return await deleteRaw(path);
     } on ApiException {
@@ -143,6 +152,7 @@ class ApiClient {
   /// Kuyruk oynatımı için ham istekler (ağ hatasında kuyruğa ekleme yapmaz).
   static Future<dynamic> postRaw(
       String path, [Map<String, dynamic>? body]) async {
+    if (mockEnabled) return MockApi.handle('POST', path, body);
     final resp = await http.post(
       _uri(path),
       headers: _headers(),
@@ -153,6 +163,7 @@ class ApiClient {
   }
 
   static Future<dynamic> putRaw(String path, [Map<String, dynamic>? body]) async {
+    if (mockEnabled) return MockApi.handle('PUT', path, body);
     final resp = await http.put(
       _uri(path),
       headers: _headers(),
@@ -163,6 +174,7 @@ class ApiClient {
   }
 
   static Future<dynamic> deleteRaw(String path) async {
+    if (mockEnabled) return MockApi.handle('DELETE', path, null);
     final resp = await http.delete(_uri(path), headers: _headers());
     _checkStatus(resp);
     return resp.body.isEmpty ? null : jsonDecode(resp.body);
@@ -174,6 +186,10 @@ class ApiClient {
     List<Object> files, {
     List<String>? fileNames,
   }) async {
+    if (mockEnabled) {
+      final result = await MockApi.handle('POST', '/upload/many', null);
+      return (result['urls'] as List).map((u) => u.toString()).toList();
+    }
     try {
       final request = http.MultipartRequest('POST', _uri('/upload/many'));
       request.headers['Authorization'] =

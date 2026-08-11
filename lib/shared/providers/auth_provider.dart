@@ -2,6 +2,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../core/providers/base_provider.dart';
 import '../../core/services/api_client.dart';
+import '../../core/services/mock_api.dart';
 import '../../features/auth/services/auth_service.dart';
 import '../models/user_model.dart';
 
@@ -29,6 +30,19 @@ class AuthProvider extends BaseProvider {
       final prefs = await SharedPreferences.getInstance();
       final token = prefs.getString(_tokenKey);
       if (token == null || token.isEmpty) {
+        // Mock mod: sunucu olmadan da app dogrudan dashboard'a acilsin.
+        if (ApiClient.mockEnabled) {
+          try {
+            final session = await AuthService.login(
+              email: MockApi.demoEmail,
+              password: MockApi.demoPassword,
+            );
+            await _saveToken(session.token);
+            _currentUser = session.user;
+          } catch (_) {
+            // Demo oturumu kurulamazsa giris ekranina dus.
+          }
+        }
         _isRestoring = false;
         notifyListeners();
         return;
