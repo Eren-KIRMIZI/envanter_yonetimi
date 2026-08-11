@@ -79,6 +79,7 @@ dependencies:
   # Local Notifications
   flutter_local_notifications: ^18.0.1
   timezone: ^0.9.4
+  fl_chart: ^1.2.0
 
 dev_dependencies:
   flutter_test:

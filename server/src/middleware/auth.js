@@ -33,12 +33,23 @@ try {
 }
 const secret = resolved.secret;
 
+const crypto = require('crypto');
+
 function signToken(user) {
   return jwt.sign(
-    { id: user.id, email: user.email, role: user.role },
+    { 
+      id: user.id, 
+      email: user.email, 
+      role: user.role,
+      employerId: user.employer_id 
+    },
     secret,
-    { expiresIn: '30d', algorithm: 'HS256' }
+    { expiresIn: '15m', algorithm: 'HS256' }
   );
+}
+
+function generateRefreshToken() {
+  return crypto.randomBytes(40).toString('hex');
 }
 
 function requireAuth(req, res, next) {
@@ -48,6 +59,8 @@ function requireAuth(req, res, next) {
   try {
     // algorithms: HS256 sabitlendi — alg confusion saldirilarini engeller.
     req.user = jwt.verify(token, secret, { algorithms: ['HS256'] });
+    // İşlem yapılan asıl işletme id'sini (businessId) ayarla
+    req.user.businessId = req.user.employerId || req.user.id;
     next();
   } catch (e) {
     return error(res, 401, 'Geçersiz token', 'invalid_token');
@@ -66,4 +79,4 @@ function requireSystemAdmin(req, res, next) {
   });
 }
 
-module.exports = { signToken, requireAuth, requireSystemAdmin, resolveJwtSecret, JWT_SECRET: secret };
+module.exports = { signToken, generateRefreshToken, requireAuth, requireSystemAdmin, resolveJwtSecret, JWT_SECRET: secret };

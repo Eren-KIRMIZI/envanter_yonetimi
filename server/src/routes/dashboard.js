@@ -2,6 +2,7 @@ const express = require('express');
 const pool = require('../db');
 const { requireAuth } = require('../middleware/auth');
 const { error } = require('../utils/errors');
+const logger = require('../utils/logger');
 const cache = require('../cache');
 
 const router = express.Router();
@@ -12,7 +13,7 @@ const router = express.Router();
 const SUMMARY_TTL = 30;
 
 router.get('/summary', requireAuth, async (req, res) => {
-  const cacheKey = `dash:summary:${req.user.id}`;
+  const cacheKey = `dash:summary:${req.user.businessId}`;
   try {
     const cached = await cache.getJSON(cacheKey);
     if (cached) return res.json(cached);
@@ -34,7 +35,7 @@ router.get('/summary', requireAuth, async (req, res) => {
            WHERE s.sale_date >= date_trunc('day', now())
              AND s.status != 'refunded'
              AND s.created_by = $1`,
-          [req.user.id]
+          [req.user.businessId]
         ),
         pool.query(
           `SELECT COALESCE(SUM(s.total_price),0)::float AS amount,
@@ -45,7 +46,7 @@ router.get('/summary', requireAuth, async (req, res) => {
            WHERE s.sale_date >= date_trunc('month', now())
              AND s.status != 'refunded'
              AND s.created_by = $1`,
-          [req.user.id]
+          [req.user.businessId]
         ),
         pool.query(
           `SELECT COALESCE(SUM(s.total_price),0)::float AS amount,
@@ -57,12 +58,12 @@ router.get('/summary', requireAuth, async (req, res) => {
              AND s.sale_date < date_trunc('month', now())
              AND s.status != 'refunded'
              AND s.created_by = $1`,
-          [req.user.id]
+          [req.user.businessId]
         ),
         pool.query(
           `SELECT COALESCE(SUM(stock * purchase_price),0)::float AS value
            FROM products WHERE is_active = true AND created_by = $1`,
-          [req.user.id]
+          [req.user.businessId]
         ),
       ]),
       Promise.all([
@@ -80,7 +81,7 @@ router.get('/summary', requireAuth, async (req, res) => {
            WHERE p.is_active = true AND p.stock <= p.min_stock AND p.created_by = $1
            ORDER BY (p.stock::float / NULLIF(p.min_stock, 0)) ASC
            LIMIT 10`,
-          [req.user.id]
+          [req.user.businessId]
         ),
         pool.query(
           `SELECT product_id::text, product_name,
@@ -94,7 +95,7 @@ router.get('/summary', requireAuth, async (req, res) => {
            GROUP BY product_id, product_name
            ORDER BY quantity DESC
            LIMIT 5`,
-          [req.user.id]
+          [req.user.businessId]
         ),
         pool.query(
           `SELECT s.product_id::text, s.product_name,
@@ -109,7 +110,7 @@ router.get('/summary', requireAuth, async (req, res) => {
            GROUP BY s.product_id, s.product_name
            ORDER BY profit DESC
            LIMIT 5`,
-          [req.user.id]
+          [req.user.businessId]
         ),
         pool.query(
           `SELECT p.id::text, p.name, p.unit, p.stock, p.price, p.purchase_price
@@ -123,15 +124,15 @@ router.get('/summary', requireAuth, async (req, res) => {
              )
            ORDER BY p.stock DESC
            LIMIT 5`,
-          [req.user.id]
+          [req.user.businessId]
         ),
         pool.query(
           `SELECT id::text, customer_name, customer_surname, customer_phone, remaining_amount::float
            FROM credits
-           WHERE remaining_amount > 0 AND created_by = $1
+           WHERE remaining_amount > 0 AND created_by = $1 AND is_active = true
            ORDER BY remaining_amount DESC
            LIMIT 5`,
-          [req.user.id]
+          [req.user.businessId]
         ),
       ]),
     ]);
@@ -150,7 +151,7 @@ router.get('/summary', requireAuth, async (req, res) => {
     await cache.setJSON(cacheKey, payload, SUMMARY_TTL);
     res.json(payload);
   } catch (e) {
-    console.error('dashboard summary error:', e);
+    logger.error('dashboard summary error:', e);
     return error(res, 500, 'Dashboard verileri yüklenirken hata oluştu');
   }
 });

@@ -1,9 +1,10 @@
 const express = require('express');
 const pool = require('../db');
 const { requireAuth } = require('../middleware/auth');
-const { idParamValidator } = require('../middleware/validate');
+const { idParamValidator, validateCredit } = require('../middleware/validate');
 const { mapCredit, iso } = require('../helpers');
 const { error } = require('../utils/errors');
+const logger = require('../utils/logger');
 const cache = require('../cache');
 const { parsePagination, paginated } = require('../pagination');
 
@@ -17,11 +18,11 @@ async function markOverdueAndList(userId, pg = {}) {
   await pool.query(
     `UPDATE credits SET status='overdue'
      WHERE status='active' AND remaining_amount > 0 AND due_date IS NOT NULL AND due_date < now()
-       AND created_by=$1`,
+       AND created_by=$1 AND is_active = true`,
     [userId]
   );
 
-  const where = 'WHERE created_by = $1';
+  const where = 'WHERE created_by = $1 AND is_active = true';
   const args = [userId];
   if (pg.paging) {
     const [rows, count] = await Promise.all([
@@ -43,16 +44,16 @@ async function markOverdueAndList(userId, pg = {}) {
 
 router.get('/', requireAuth, async (req, res) => {
   try {
-    res.json(await markOverdueAndList(req.user.id, parsePagination(req.query)));
+    res.json(await markOverdueAndList(req.user.businessId, parsePagination(req.query)));
   } catch (e) {
-    console.error('credits list error:', e);
+    logger.error('credits list error:', e);
     return error(res, 500, 'Veresiye kayıtları yüklenirken hata oluştu');
   }
 });
 
 // Veresiye ekle (ürün çıkışı yapıldığı için stok düşürme + satış kaydı aynı transaction'da).
 // clientOpId verilirse idempotenttir: tekrar gönderilirse mevcut veresiye döner.
-router.post('/', requireAuth, async (req, res) => {
+router.post('/', requireAuth, validateCredit, async (req, res) => {
   const client = await pool.connect();
   try {
     await client.query('BEGIN');
@@ -80,8 +81,8 @@ router.post('/', requireAuth, async (req, res) => {
     const opId = clientOpId ? String(clientOpId).trim().slice(0, 200) : null;
     if (opId) {
       const existing = await client.query(
-        'SELECT * FROM credits WHERE created_by=$1 AND client_op_id=$2',
-        [req.user.id, opId]
+        'SELECT * FROM credits WHERE created_by=$1 AND client_op_id=$2 AND is_active=true',
+        [req.user.businessId, opId]
       );
       if (existing.rowCount > 0) {
         await client.query('COMMIT');
@@ -104,7 +105,7 @@ router.post('/', requireAuth, async (req, res) => {
           total,
           dueDate ? new Date(dueDate) : null,
           notes,
-          req.user.id,
+          req.user.businessId,
           opId,
         ]
       );
@@ -112,8 +113,8 @@ router.post('/', requireAuth, async (req, res) => {
       if (insertErr.code === '23505' && opId) {
         await client.query('ROLLBACK');
         const existing = await pool.query(
-          'SELECT * FROM credits WHERE created_by=$1 AND client_op_id=$2',
-          [req.user.id, opId]
+          'SELECT * FROM credits WHERE created_by=$1 AND client_op_id=$2 AND is_active=true',
+          [req.user.businessId, opId]
         );
         if (existing.rowCount > 0) {
           res.set('Idempotent-Replay', 'true');
@@ -132,7 +133,7 @@ router.post('/', requireAuth, async (req, res) => {
 
       const prod = await client.query(
         'SELECT id, stock, name, purchase_price FROM products WHERE id=$1 AND is_active=true AND created_by=$2 FOR UPDATE',
-        [pid, req.user.id]
+        [pid, req.user.businessId]
       );
       if (prod.rowCount === 0) {
         await client.query('ROLLBACK');
@@ -186,7 +187,7 @@ router.post('/', requireAuth, async (req, res) => {
           qtyNum,
           unitPrice,
           qtyNum * unitPrice,
-          req.user.id,
+          req.user.businessId,
           creditId,
           purchasePrice,
         ]
@@ -194,20 +195,20 @@ router.post('/', requireAuth, async (req, res) => {
     }
 
     await client.query('COMMIT');
-    await cache.invalidateBusiness(req.user.id);
+    await cache.invalidateBusiness(req.user.businessId);
     res.status(201).json(mapCredit(result.rows[0]));
   } catch (e) {
     try {
       await client.query('ROLLBACK');
     } catch (_) {}
-    console.error('credit create error:', e);
+    logger.error('credit create error:', e);
     return error(res, 500, 'Veresiye eklenirken hata oluştu');
   } finally {
     client.release();
   }
 });
 
-router.put('/:id', requireAuth, async (req, res) => {
+router.put('/:id', requireAuth, validateCredit, async (req, res) => {
   try {
     const id = Number(req.params.id);
     const {
@@ -247,28 +248,28 @@ router.put('/:id', requireAuth, async (req, res) => {
         notes,
         JSON.stringify(payments || []),
         id,
-        req.user.id,
+        req.user.businessId,
       ]
     );
     if (result.rowCount === 0) return error(res, 404, 'Veresiye kaydı bulunamadı');
-    await cache.invalidateBusiness(req.user.id);
+    await cache.invalidateBusiness(req.user.businessId);
     res.json(mapCredit(result.rows[0]));
   } catch (e) {
-    console.error('credit update error:', e);
+    logger.error('credit update error:', e);
     return error(res, 500, 'Veresiye güncellenirken hata oluştu');
   }
 });
 
 router.delete('/:id', requireAuth, async (req, res) => {
   try {
-    await pool.query('DELETE FROM credits WHERE id=$1 AND created_by=$2', [
+    await pool.query('UPDATE credits SET is_active=false WHERE id=$1 AND created_by=$2', [
       Number(req.params.id),
-      req.user.id,
+      req.user.businessId,
     ]);
-    await cache.invalidateBusiness(req.user.id);
+    await cache.invalidateBusiness(req.user.businessId);
     res.json({ success: true });
   } catch (e) {
-    console.error('credit delete error:', e);
+    logger.error('credit delete error:', e);
     return error(res, 500, 'Veresiye silinirken hata oluştu');
   }
 });
@@ -288,8 +289,8 @@ router.post('/:id/payments', requireAuth, async (req, res) => {
     }
 
     const credit = await client.query(
-      'SELECT * FROM credits WHERE id=$1 AND created_by=$2 FOR UPDATE',
-      [id, req.user.id]
+      'SELECT * FROM credits WHERE id=$1 AND created_by=$2 AND is_active=true FOR UPDATE',
+      [id, req.user.businessId]
     );
     if (credit.rowCount === 0) {
       await client.query('ROLLBACK');
@@ -320,16 +321,16 @@ router.post('/:id/payments', requireAuth, async (req, res) => {
     const result = await client.query(
       `UPDATE credits SET payments=$1, paid_amount=$2, remaining_amount=$3, status=$4
        WHERE id=$5 AND created_by=$6 RETURNING *`,
-      [JSON.stringify(payments), newPaidAmount, newRemainingAmount, newStatus, id, req.user.id]
+      [JSON.stringify(payments), newPaidAmount, newRemainingAmount, newStatus, id, req.user.businessId]
     );
     await client.query('COMMIT');
-    await cache.invalidateBusiness(req.user.id);
+    await cache.invalidateBusiness(req.user.businessId);
     res.json(mapCredit(result.rows[0]));
   } catch (e) {
     try {
       await client.query('ROLLBACK');
     } catch (_) {}
-    console.error('payment add error:', e);
+    logger.error('payment add error:', e);
     return error(res, 500, 'Ödeme eklenirken hata oluştu');
   } finally {
     client.release();

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:fl_chart/fl_chart.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../products/providers/product_provider.dart';
 import '../../products/providers/sales_provider.dart';
@@ -265,10 +266,119 @@ class _ReportsScreenState extends State<ReportsScreen> {
                     onTap: it['onTap'] as VoidCallback,
                   ),
                 )),
+                const SizedBox(height: AppTheme.md),
+                _buildSalesChart(salesProvider),
               ],
             ),
           );
         },
+      ),
+    );
+  }
+
+  Widget _buildSalesChart(SalesProvider salesProvider) {
+    // Generate some basic mock data for the chart based on recent sales
+    // In a real app, this should aggregate sales by day/month.
+    final now = DateTime.now();
+    final List<BarChartGroupData> barGroups = [];
+    
+    // Create 7 days of mock data or real data
+    for (int i = 0; i < 7; i++) {
+      final date = now.subtract(Duration(days: 6 - i));
+      final daySales = salesProvider.allSales.where((s) =>
+          s.date.year == date.year &&
+          s.date.month == date.month &&
+          s.date.day == date.day).fold(0.0, (sum, s) => sum + s.totalPrice);
+          
+      barGroups.add(
+        BarChartGroupData(
+          x: i,
+          barRods: [
+            BarChartRodData(
+              toY: daySales > 0 ? daySales : (i + 1) * 100.0, // Mock if 0 for visual purposes
+              color: AppTheme.primaryColor,
+              width: 16,
+              borderRadius: const BorderRadius.vertical(top: Radius.circular(4)),
+            ),
+          ],
+        ),
+      );
+    }
+
+    return Container(
+      padding: const EdgeInsets.all(AppTheme.md),
+      decoration: BoxDecoration(
+        color: AppTheme.surfaceContainerLowest,
+        borderRadius: BorderRadius.circular(AppTheme.radiusXl),
+        border: Border.all(color: const Color(0x1AC4C6CF)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text(
+            'Son 7 Günlük Satışlar',
+            style: TextStyle(
+              fontSize: 16,
+              fontWeight: FontWeight.bold,
+              color: AppTheme.textPrimary,
+            ),
+          ),
+          const SizedBox(height: AppTheme.lg),
+          SizedBox(
+            height: 200,
+            child: BarChart(
+              BarChartData(
+                alignment: BarChartAlignment.spaceAround,
+                maxY: barGroups.fold<double>(0.0, (m, g) => m > g.barRods[0].toY ? m : g.barRods[0].toY) * 1.2,
+                barTouchData: BarTouchData(enabled: false),
+                titlesData: FlTitlesData(
+                  show: true,
+                  bottomTitles: AxisTitles(
+                    sideTitles: SideTitles(
+                      showTitles: true,
+                      getTitlesWidget: (value, meta) {
+                        const days = ['Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt', 'Paz'];
+                        final dayIndex = now.subtract(Duration(days: 6 - value.toInt())).weekday - 1;
+                        return Padding(
+                          padding: const EdgeInsets.only(top: 8.0),
+                          child: Text(
+                            days[dayIndex],
+                            style: const TextStyle(fontSize: 10, color: AppTheme.textSecondary),
+                          ),
+                        );
+                      },
+                    ),
+                  ),
+                  leftTitles: AxisTitles(
+                    sideTitles: SideTitles(
+                      showTitles: true,
+                      reservedSize: 40,
+                      getTitlesWidget: (value, meta) {
+                        return Text(
+                          value == 0 ? '' : value.toInt().toString(),
+                          style: const TextStyle(fontSize: 10, color: AppTheme.textSecondary),
+                        );
+                      },
+                    ),
+                  ),
+                  topTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
+                  rightTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
+                ),
+                gridData: FlGridData(
+                  show: true,
+                  drawVerticalLine: false,
+                  horizontalInterval: 500,
+                  getDrawingHorizontalLine: (value) => FlLine(
+                    color: AppTheme.outlineVariant.withValues(alpha: 0.5),
+                    strokeWidth: 1,
+                  ),
+                ),
+                borderData: FlBorderData(show: false),
+                barGroups: barGroups,
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

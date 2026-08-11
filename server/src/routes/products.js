@@ -1,9 +1,10 @@
 const express = require('express');
 const pool = require('../db');
 const { requireAuth } = require('../middleware/auth');
-const { idParamValidator } = require('../middleware/validate');
+const { idParamValidator, validateProduct } = require('../middleware/validate');
 const { mapProduct } = require('../helpers');
 const { error } = require('../utils/errors');
+const logger = require('../utils/logger');
 const cache = require('../cache');
 const { parsePagination, paginated } = require('../pagination');
 
@@ -17,13 +18,13 @@ router.get('/', requireAuth, async (req, res) => {
   try {
     const { paging, limit, page, offset } = parsePagination(req.query);
     const where = 'WHERE is_active = true AND created_by = $1';
-    const args = [req.user.id];
+    const args = [req.user.businessId];
 
     if (paging) {
       const [rows, count] = await Promise.all([
         pool.query(
           `SELECT * FROM products ${where} ORDER BY name ASC LIMIT $2 OFFSET $3`,
-          [req.user.id, limit, offset]
+          [req.user.businessId, limit, offset]
         ),
         pool.query(`SELECT COUNT(*)::int AS total FROM products ${where}`, args),
       ]);
@@ -36,7 +37,7 @@ router.get('/', requireAuth, async (req, res) => {
     );
     res.json(result.rows.map(mapProduct));
   } catch (e) {
-    console.error('products list error:', e);
+    logger.error('products list error:', e);
     return error(res, 500, 'Ürünler yüklenirken hata oluştu');
   }
 });
@@ -57,7 +58,7 @@ router.get('/low-stock', requireAuth, async (req, res) => {
        WHERE p.is_active = true AND p.stock <= p.min_stock AND p.created_by = $1
        ORDER BY (p.stock::float / NULLIF(p.min_stock, 0)) ASC
        LIMIT 100`,
-      [req.user.id]
+      [req.user.businessId]
     );
     res.json(
       result.rows.map((row) => ({
@@ -73,12 +74,12 @@ router.get('/low-stock', requireAuth, async (req, res) => {
       }))
     );
   } catch (e) {
-    console.error('low stock error:', e);
+    logger.error('low stock error:', e);
     return error(res, 500, 'Kritik stok ürünleri yüklenirken hata oluştu');
   }
 });
 
-router.post('/', requireAuth, async (req, res) => {
+router.post('/', requireAuth, validateProduct, async (req, res) => {
   const client = await pool.connect();
   try {
     await client.query('BEGIN');
@@ -116,7 +117,7 @@ router.post('/', requireAuth, async (req, res) => {
         minStock,
         JSON.stringify(imageUrls),
         category,
-        req.user.id,
+        req.user.businessId,
         metadata ? JSON.stringify(metadata) : null,
       ]
     );
@@ -125,22 +126,91 @@ router.post('/', requireAuth, async (req, res) => {
     await client.query(
       `INSERT INTO inventory (product_id, current_stock, minimum_stock, maximum_stock, location, last_updated, last_updated_by, movements)
        VALUES ($1,$2,$3,$4,'Ana Depo',now(),$5,'[]')`,
-      [p.id, stock, minStock, stock * 10, req.user.id]
+      [p.id, stock, minStock, stock * 10, req.user.id] // req.user.id stays for last_updated_by
     );
 
     await client.query('COMMIT');
-    await cache.invalidateBusiness(req.user.id);
+    await cache.invalidateBusiness(req.user.businessId);
     res.status(201).json(mapProduct(p));
   } catch (e) {
     await client.query('ROLLBACK');
-    console.error('product create error:', e);
+    logger.error('product create error:', e);
     return error(res, 500, 'Ürün eklenirken hata oluştu');
   } finally {
     client.release();
   }
 });
 
-router.put('/:id', requireAuth, async (req, res) => {
+// Toplu Ürün Yükleme (Import)
+router.post('/import', requireAuth, async (req, res) => {
+  const products = req.body?.products;
+  if (!Array.isArray(products) || products.length === 0) {
+    return error(res, 400, 'Geçerli bir ürün listesi gönderilmedi', 'validation_error');
+  }
+  
+  if (products.length > 500) {
+    return error(res, 400, 'Tek seferde en fazla 500 ürün yüklenebilir', 'limit_exceeded');
+  }
+
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+    let importedCount = 0;
+    
+    for (const p of products) {
+      if (!p.name) continue; // İsim zorunlu
+      
+      const barcode = p.barcode || '';
+      const finalSku = p.sku || `PRD${Date.now()}${Math.floor(Math.random() * 1000)}`;
+      const stock = Number(p.stock) || 0;
+      const minStock = Number(p.minStock) || 5;
+      const price = Number(p.price) || 0;
+      const purchasePrice = Number(p.purchasePrice) || 0;
+      
+      const result = await client.query(
+        `INSERT INTO products (name, brand, barcode, sku, description, price, purchase_price, unit, stock, min_stock, category, created_at, updated_at, created_by, is_active)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,now(),now(),$12,true)
+         RETURNING id`,
+        [
+          p.name,
+          p.brand || '',
+          barcode,
+          finalSku,
+          p.description || '',
+          price,
+          purchasePrice,
+          p.unit || 'adet',
+          stock,
+          minStock,
+          p.category || 'Nalburiye',
+          req.user.businessId,
+        ]
+      );
+      
+      const newId = result.rows[0].id;
+      
+      await client.query(
+        `INSERT INTO inventory (product_id, current_stock, minimum_stock, maximum_stock, location, last_updated, last_updated_by, movements)
+         VALUES ($1,$2,$3,$4,'Ana Depo',now(),$5,'[]')`,
+        [newId, stock, minStock, stock * 10, req.user.id]
+      );
+      
+      importedCount++;
+    }
+    
+    await client.query('COMMIT');
+    await cache.invalidateBusiness(req.user.businessId);
+    res.json({ success: true, count: importedCount });
+  } catch (e) {
+    await client.query('ROLLBACK');
+    logger.error('bulk product import error:', e);
+    return error(res, 500, 'Toplu ürün yükleme sırasında hata oluştu');
+  } finally {
+    client.release();
+  }
+});
+
+router.put('/:id', requireAuth, validateProduct, async (req, res) => {
   const client = await pool.connect();
   try {
     await client.query('BEGIN');
@@ -163,7 +233,7 @@ router.put('/:id', requireAuth, async (req, res) => {
 
     const existing = await client.query(
       'SELECT * FROM products WHERE id=$1 AND is_active=true AND created_by=$2',
-      [id, req.user.id]
+      [id, req.user.businessId]
     );
     if (existing.rowCount === 0) {
       await client.query('ROLLBACK');
@@ -199,7 +269,7 @@ router.put('/:id', requireAuth, async (req, res) => {
               ? JSON.stringify(cur.metadata)
               : null,
         id,
-        req.user.id,
+        req.user.businessId,
       ]
     );
 
@@ -241,11 +311,11 @@ router.put('/:id', requireAuth, async (req, res) => {
     }
 
     await client.query('COMMIT');
-    await cache.invalidateBusiness(req.user.id);
+    await cache.invalidateBusiness(req.user.businessId);
     res.json(mapProduct(result.rows[0]));
   } catch (e) {
     await client.query('ROLLBACK');
-    console.error('product update error:', e);
+    logger.error('product update error:', e);
     return error(res, 500, 'Ürün güncellenirken hata oluştu');
   } finally {
     client.release();
@@ -256,12 +326,12 @@ router.delete('/:id', requireAuth, async (req, res) => {
   try {
     await pool.query(
       'UPDATE products SET is_active=false, updated_at=now() WHERE id=$1 AND created_by=$2',
-      [Number(req.params.id), req.user.id]
+      [Number(req.params.id), req.user.businessId]
     );
-    await cache.invalidateBusiness(req.user.id);
+    await cache.invalidateBusiness(req.user.businessId);
     res.json({ success: true });
   } catch (e) {
-    console.error('product delete error:', e);
+    logger.error('product delete error:', e);
     return error(res, 500, 'Ürün silinirken hata oluştu');
   }
 });
@@ -275,7 +345,7 @@ router.post('/:id/stock', requireAuth, async (req, res) => {
 
     const prod = await client.query(
       'SELECT id, stock FROM products WHERE id=$1 AND is_active=true AND created_by=$2',
-      [id, req.user.id]
+      [id, req.user.businessId]
     );
     if (prod.rowCount === 0) {
       await client.query('ROLLBACK');
@@ -318,12 +388,12 @@ router.post('/:id/stock', requireAuth, async (req, res) => {
     }
 
     await client.query('COMMIT');
-    await cache.invalidateBusiness(req.user.id);
+    await cache.invalidateBusiness(req.user.businessId);
     const updated = await pool.query('SELECT * FROM products WHERE id=$1', [id]);
     res.json(mapProduct(updated.rows[0]));
   } catch (e) {
     await client.query('ROLLBACK');
-    console.error('stock update error:', e);
+    logger.error('stock update error:', e);
     return error(res, 500, 'Stok güncellenirken hata oluştu');
   } finally {
     client.release();
@@ -336,7 +406,7 @@ router.get('/:id/movements', requireAuth, async (req, res) => {
     const id = Number(req.params.id);
     const prod = await pool.query(
       'SELECT id, stock, min_stock FROM products WHERE id=$1 AND is_active=true AND created_by=$2',
-      [id, req.user.id]
+      [id, req.user.businessId]
     );
     if (prod.rowCount === 0) {
       return error(res, 404, 'Ürün bulunamadı');
@@ -364,7 +434,7 @@ router.get('/:id/movements', requireAuth, async (req, res) => {
     }
     res.json(ordered);
   } catch (e) {
-    console.error('movements error:', e);
+    logger.error('movements error:', e);
         return error(res, 500, 'Stok hareketleri yüklenirken hata oluştu');
   }
 });

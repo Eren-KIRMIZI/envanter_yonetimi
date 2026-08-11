@@ -11,6 +11,7 @@ const authRoutes = require('./routes/auth');
 const productRoutes = require('./routes/products');
 const saleRoutes = require('./routes/sales');
 const creditRoutes = require('./routes/credits');
+const employeeRoutes = require('./routes/employees');
 const noteRoutes = require('./routes/notes');
 const appointmentRoutes = require('./routes/appointments');
 const publicRoutes = require('./routes/public');
@@ -27,6 +28,8 @@ const {
   makeLimiter,
   securityHeaders,
 } = require('./security');
+const swaggerUi = require('swagger-ui-express');
+const swaggerSpecs = require('./swagger');
 
 const app = express();
 const PORT = Number(process.env.PORT) || 3000;
@@ -76,6 +79,7 @@ app.use('/api/auth', authRoutes);
 app.use('/api/products', productRoutes);
 app.use('/api/sales', saleRoutes);
 app.use('/api/credits', creditRoutes);
+app.use('/api/employees', employeeRoutes);
 app.use('/api/notes', noteRoutes);
 app.use('/api/appointments', appointmentRoutes);
 app.use('/api/public', publicRoutes);
@@ -88,6 +92,14 @@ app.use('/api/stream', streamRoutes);
 app.get('/api/health', (req, res) => {
   res.json({ status: 'ok' });
 });
+
+// API Dokümantasyonu (geliştirme/demo ortamında açık, prod'da env ile kapatılabilir)
+if (process.env.ENABLE_DOCS !== 'false') {
+  app.use('/api/docs', swaggerUi.serve, swaggerUi.setup(swaggerSpecs, {
+    customSiteTitle: 'Stokya API Docs',
+    swaggerOptions: { persistAuthorization: true },
+  }));
+}
 
 app.use(notFound);
 

@@ -8,6 +8,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../../features/notes/providers/notes_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../../../features/employee/screens/employee_management_screen.dart' as stokya_emp;
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
@@ -652,69 +653,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 
   void _showUserManagement(BuildContext context) {
-    // TODO: Implement full user management screen
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
-      builder: (context) => Container(
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: const [
-                Icon(Icons.people, color: AppTheme.primaryColor),
-                SizedBox(width: 8),
-                Text(
-                  'Kullanıcı Yönetimi',
-                  style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
-                ),
-              ],
-            ),
-            const SizedBox(height: 24),
-            const Text(
-              'Bu bölümde işletmenize çalışan ekleyebilir ve yönetebilirsiniz.',
-              style: TextStyle(color: Colors.grey),
-            ),
-            const SizedBox(height: 16),
-            Card(
-              child: ListTile(
-                leading: const CircleAvatar(
-                  backgroundColor: AppTheme.successColor,
-                  child: Icon(Icons.add, color: Colors.white),
-                ),
-                title: const Text('Yeni Çalışan Ekle'),
-                subtitle: const Text('Email ile davet gönder'),
-                trailing: const Icon(Icons.arrow_forward_ios, size: 16),
-                onTap: () {
-                  Navigator.pop(context);
-                  ScaffoldMessenger.of(this.context).showSnackBar(
-                    const SnackBar(
-                      content: Text(
-                        'Çalışan ekleme özelliği yakında eklenecek',
-                      ),
-                    ),
-                  );
-                },
-              ),
-            ),
-            const SizedBox(height: 16),
-            SizedBox(
-              width: double.infinity,
-              child: ElevatedButton(
-                onPressed: () => Navigator.pop(context),
-                child: const Text('Kapat'),
-              ),
-            ),
-          ],
-        ),
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => const stokya_emp.EmployeeManagementScreen(),
       ),
     );
   }
+
 
   void _showBackupOptions(BuildContext context) {
     showDialog(

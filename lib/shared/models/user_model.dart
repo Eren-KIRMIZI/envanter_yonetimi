@@ -8,6 +8,7 @@ class UserModel {
   final DateTime createdAt;
   final DateTime? lastLoginAt;
   final bool isActive;
+  final String? employerId;
   final int productCount; // Vitrin: işletmenin aktif ürün sayısı
   final List<String> categories; // Vitrin: işletmenin ürün kategorileri
 
@@ -21,6 +22,7 @@ class UserModel {
     required this.createdAt,
     this.lastLoginAt,
     this.isActive = true,
+    this.employerId,
     this.productCount = 0,
     this.categories = const [],
   });
@@ -40,6 +42,7 @@ class UserModel {
           ? DateTime.parse(json['lastLoginAt'].toString())
           : null,
       isActive: json['isActive'] ?? true,
+      employerId: json['employerId']?.toString() ?? json['employer_id']?.toString(),
       productCount: (json['productCount'] as num?)?.toInt() ?? 0,
       categories: (json['categories'] as List?)?.map((e) => e.toString()).toList() ?? const [],
     );
@@ -55,6 +58,7 @@ class UserModel {
       'createdAt': createdAt.toIso8601String(),
       'lastLoginAt': lastLoginAt?.toIso8601String(),
       'isActive': isActive,
+      'employerId': employerId,
     };
   }
 
@@ -72,6 +76,7 @@ class UserModel {
     DateTime? createdAt,
     DateTime? lastLoginAt,
     bool? isActive,
+    String? employerId,
   }) {
     return UserModel(
       id: id ?? this.id,
@@ -83,6 +88,7 @@ class UserModel {
       createdAt: createdAt ?? this.createdAt,
       lastLoginAt: lastLoginAt ?? this.lastLoginAt,
       isActive: isActive ?? this.isActive,
+      employerId: employerId ?? this.employerId,
     );
   }
 }

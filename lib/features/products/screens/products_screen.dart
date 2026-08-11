@@ -18,6 +18,7 @@ import '../providers/sales_provider.dart';
 import '../providers/favorites_provider.dart';
 import 'add_product_screen.dart';
 import 'product_detail_screen.dart';
+import 'product_import_screen.dart';
 
 class ProductsScreen extends StatefulWidget {
   const ProductsScreen({super.key});
@@ -138,6 +139,7 @@ class _ProductsScreenState extends State<ProductsScreen>
   }
 
   Widget _buildSliverAppBar(ProductProvider productProvider) {
+    final authProvider = Provider.of<AuthProvider>(context, listen: false);
     return SliverAppBar(
       floating: true,
       pinned: true,
@@ -206,6 +208,24 @@ class _ProductsScreenState extends State<ProductsScreen>
           icon: const Icon(Icons.refresh, color: AppTheme.onSurfaceVariant),
           onPressed: () => productProvider.loadProducts(),
         ),
+        const SizedBox(width: 4),
+        if (authProvider.isAdmin)
+          IconButton(
+            tooltip: 'Toplu Ürün Yükle',
+            style: IconButton.styleFrom(
+              backgroundColor: AppTheme.surfaceContainer,
+            ),
+            icon: const Icon(Icons.upload_file, color: AppTheme.onSurfaceVariant),
+            onPressed: () async {
+              final result = await Navigator.push(
+                context,
+                MaterialPageRoute(builder: (context) => const ProductImportScreen()),
+              );
+              if (result == true) {
+                productProvider.loadProducts();
+              }
+            },
+          ),
         const SizedBox(width: AppTheme.base),
       ],
     );

@@ -43,6 +43,8 @@ router.get('/monitoring', async (req, res) => {
       }
     }
 
+    const { cacheEmitter } = require('../cache');
+
     const api = metrics.snapshot();
     const mem = process.memoryUsage();
 
@@ -58,6 +60,7 @@ router.get('/monitoring', async (req, res) => {
         uptimeSec: Math.round(process.uptime()),
         node: process.version,
         pid: process.pid,
+        activeSSEConnections: cacheEmitter.activeSSEConnections || 0,
         memoryMB: {
           rss: Math.round((mem.rss / 1048576) * 10) / 10,
           heap: Math.round((mem.heapUsed / 1048576) * 10) / 10,

@@ -32,6 +32,9 @@ class ApiClient {
   static String? _token;
   static String? _baseUploadUrl;
 
+  /// 401 alındığında token yenilemek için çağrılacak callback
+  static Future<bool> Function()? onTokenRefresh;
+
   static bool get hasToken => _token != null;
 
   static void setToken(String? token) => _token = token;
@@ -86,7 +89,13 @@ class ApiClient {
   static Future<dynamic> get(String path) async {
     if (mockEnabled) return MockApi.handle('GET', path, null);
     try {
-      final resp = await http.get(_uri(path), headers: _headers());
+      var resp = await http.get(_uri(path), headers: _headers());
+      if (resp.statusCode == 401 && onTokenRefresh != null) {
+        final refreshed = await onTokenRefresh!();
+        if (refreshed) {
+          resp = await http.get(_uri(path), headers: _headers());
+        }
+      }
       _checkStatus(resp);
       return resp.body.isEmpty ? null : jsonDecode(resp.body);
     } on ApiException {
@@ -153,29 +162,55 @@ class ApiClient {
   static Future<dynamic> postRaw(
       String path, [Map<String, dynamic>? body]) async {
     if (mockEnabled) return MockApi.handle('POST', path, body);
-    final resp = await http.post(
+    var resp = await http.post(
       _uri(path),
       headers: _headers(),
       body: body == null ? null : jsonEncode(body),
     );
+    if (resp.statusCode == 401 && onTokenRefresh != null && !path.startsWith('/auth/')) {
+      final refreshed = await onTokenRefresh!();
+      if (refreshed) {
+        resp = await http.post(
+          _uri(path),
+          headers: _headers(),
+          body: body == null ? null : jsonEncode(body),
+        );
+      }
+    }
     _checkStatus(resp);
     return resp.body.isEmpty ? null : jsonDecode(resp.body);
   }
 
   static Future<dynamic> putRaw(String path, [Map<String, dynamic>? body]) async {
     if (mockEnabled) return MockApi.handle('PUT', path, body);
-    final resp = await http.put(
+    var resp = await http.put(
       _uri(path),
       headers: _headers(),
       body: body == null ? null : jsonEncode(body),
     );
+    if (resp.statusCode == 401 && onTokenRefresh != null && !path.startsWith('/auth/')) {
+      final refreshed = await onTokenRefresh!();
+      if (refreshed) {
+        resp = await http.put(
+          _uri(path),
+          headers: _headers(),
+          body: body == null ? null : jsonEncode(body),
+        );
+      }
+    }
     _checkStatus(resp);
     return resp.body.isEmpty ? null : jsonDecode(resp.body);
   }
 
   static Future<dynamic> deleteRaw(String path) async {
     if (mockEnabled) return MockApi.handle('DELETE', path, null);
-    final resp = await http.delete(_uri(path), headers: _headers());
+    var resp = await http.delete(_uri(path), headers: _headers());
+    if (resp.statusCode == 401 && onTokenRefresh != null && !path.startsWith('/auth/')) {
+      final refreshed = await onTokenRefresh!();
+      if (refreshed) {
+        resp = await http.delete(_uri(path), headers: _headers());
+      }
+    }
     _checkStatus(resp);
     return resp.body.isEmpty ? null : jsonDecode(resp.body);
   }

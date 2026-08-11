@@ -1,0 +1,75 @@
+version: '3.9'
+
+services:
+  # PostgreSQL Veritabanı
+  db:
+    image: postgres:16-alpine
+    container_name: stokya_db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${PGDATABASE:-stokya}
+      POSTGRES_USER: ${PGUSER:-stokya_user}
+      POSTGRES_PASSWORD: ${PGPASSWORD}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./server/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${PGUSER:-stokya_user} -d ${PGDATABASE:-stokya}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # Redis Cache (opsiyonel, olmasa da çalışır)
+  redis:
+    image: redis:7-alpine
+    container_name: stokya_redis
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+
+  # Stokya API Sunucusu
+  api:
+    build:
+      context: ./server
+      dockerfile: Dockerfile
+    container_name: stokya_api
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+      JWT_SECRET: ${JWT_SECRET}
+      JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET}
+      PGHOST: db
+      PGPORT: 5432
+      PGDATABASE: ${PGDATABASE:-stokya}
+      PGUSER: ${PGUSER:-stokya_user}
+      PGPASSWORD: ${PGPASSWORD}
+      REDIS_URL: redis://redis:6379
+      TRUST_PROXY: "true"
+      ENABLE_DOCS: ${ENABLE_DOCS:-false}
+    ports:
+      - "3000:3000"
+    volumes:
+      - uploads_data:/app/uploads
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:3000/api/health || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+volumes:
+  pgdata:
+  uploads_data:

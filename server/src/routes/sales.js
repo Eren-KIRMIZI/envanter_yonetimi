@@ -1,9 +1,10 @@
 const express = require('express');
 const pool = require('../db');
 const { requireAuth } = require('../middleware/auth');
-const { idParamValidator } = require('../middleware/validate');
+const { idParamValidator, validateSale } = require('../middleware/validate');
 const { mapSale } = require('../helpers');
 const { error } = require('../utils/errors');
+const logger = require('../utils/logger');
 const cache = require('../cache');
 const { parsePagination, paginated } = require('../pagination');
 
@@ -17,13 +18,13 @@ router.get('/', requireAuth, async (req, res) => {
   try {
     const { paging, limit, page, offset } = parsePagination(req.query);
     const where = 'WHERE created_by = $1';
-    const args = [req.user.id];
+    const args = [req.user.businessId];
 
     if (paging) {
       const [rows, count] = await Promise.all([
         pool.query(
           `SELECT * FROM sales ${where} ORDER BY sale_date DESC, id DESC LIMIT $2 OFFSET $3`,
-          [req.user.id, limit, offset]
+          [req.user.businessId, limit, offset]
         ),
         pool.query(`SELECT COUNT(*)::int AS total FROM sales ${where}`, args),
       ]);
@@ -36,7 +37,7 @@ router.get('/', requireAuth, async (req, res) => {
     );
     res.json(result.rows.map(mapSale));
   } catch (e) {
-    console.error('sales list error:', e);
+    logger.error('sales list error:', e);
     return error(res, 500, 'Satışlar yüklenirken hata oluştu');
   }
 });
@@ -47,11 +48,11 @@ router.get('/recent', requireAuth, async (req, res) => {
     const limit = Math.min(Number(req.query.limit) || 50, 500);
     const result = await pool.query(
       'SELECT * FROM sales WHERE created_by=$2 ORDER BY sale_date DESC, id DESC LIMIT $1',
-      [limit, req.user.id]
+      [limit, req.user.businessId]
     );
     res.json(result.rows.map(mapSale));
   } catch (e) {
-    console.error('recent sales error:', e);
+    logger.error('recent sales error:', e);
     return error(res, 500, 'Satışlar yüklenirken hata oluştu');
   }
 });
@@ -65,11 +66,11 @@ router.get('/today', requireAuth, async (req, res) => {
          AND status != 'refunded'
          AND created_by = $1
        ORDER BY sale_date DESC, id DESC`,
-      [req.user.id]
+      [req.user.businessId]
     );
     res.json(result.rows.map(mapSale));
   } catch (e) {
-    console.error('today sales error:', e);
+    logger.error('today sales error:', e);
     return error(res, 500, 'Bugünkü satışlar yüklenirken hata oluştu');
   }
 });
@@ -89,11 +90,11 @@ router.get('/daily', requireAuth, async (req, res) => {
          AND created_by = $2
        GROUP BY day
        ORDER BY day ASC`,
-      [days - 1, req.user.id]
+      [days - 1, req.user.businessId]
     );
     res.json(result.rows);
   } catch (e) {
-    console.error('daily sales error:', e);
+    logger.error('daily sales error:', e);
     return error(res, 500, 'Günlük satışlar yüklenirken hata oluştu');
   }
 });
@@ -118,11 +119,11 @@ router.get('/top', requireAuth, async (req, res) => {
        GROUP BY product_id, product_name
        ORDER BY quantity DESC
        LIMIT $2`,
-      [days - 1, limit, req.user.id]
+      [days - 1, limit, req.user.businessId]
     );
     res.json(result.rows);
   } catch (e) {
-    console.error('top sales error:', e);
+    logger.error('top sales error:', e);
     return error(res, 500, 'En çok satan ürünler yüklenirken hata oluştu');
   }
 });
@@ -132,11 +133,11 @@ router.get('/product/:productId', requireAuth, async (req, res) => {
   try {
     const result = await pool.query(
       'SELECT * FROM sales WHERE product_id=$1 AND created_by=$2 ORDER BY sale_date DESC, id DESC',
-      [Number(req.params.productId), req.user.id]
+      [Number(req.params.productId), req.user.businessId]
     );
     res.json(result.rows.map(mapSale));
   } catch (e) {
-    console.error('sales by product error:', e);
+    logger.error('sales by product error:', e);
     return error(res, 500, 'Satışlar yüklenirken hata oluştu');
   }
 });
@@ -165,15 +166,15 @@ router.get('/product/:productId/stats', requireAuth, async (req, res) => {
     const [weekly, monthly, yearly] = await Promise.all([
       pool.query(
         'SELECT quantity, total_price, unit_price, purchase_price FROM sales WHERE product_id=$1 AND sale_date >= $2 AND status != $3 AND created_by = $4',
-        [pid, weekAgo, 'refunded', req.user.id]
+        [pid, weekAgo, 'refunded', req.user.businessId]
       ),
       pool.query(
         'SELECT quantity, total_price, unit_price, purchase_price FROM sales WHERE product_id=$1 AND sale_date >= $2 AND status != $3 AND created_by = $4',
-        [pid, monthAgo, 'refunded', req.user.id]
+        [pid, monthAgo, 'refunded', req.user.businessId]
       ),
       pool.query(
         'SELECT quantity, total_price, unit_price, purchase_price FROM sales WHERE product_id=$1 AND sale_date >= $2 AND status != $3 AND created_by = $4',
-        [pid, yearAgo, 'refunded', req.user.id]
+        [pid, yearAgo, 'refunded', req.user.businessId]
       ),
     ]);
 
@@ -183,7 +184,7 @@ router.get('/product/:productId/stats', requireAuth, async (req, res) => {
       yearly: summarize(yearly.rows),
     });
   } catch (e) {
-    console.error('sales stats error:', e);
+    logger.error('sales stats error:', e);
     return error(res, 500, 'Satış istatistikleri yüklenirken hata oluştu');
   }
 });
@@ -191,7 +192,7 @@ router.get('/product/:productId/stats', requireAuth, async (req, res) => {
 // Satış ekle (stok düşürme ve hareket kaydı aynı transaction içinde, atomik).
 // clientOpId verilirse idempotenttir: aynı işlem iki kez gönderilirse ikinci
 // istek mevcut satışı döner, stok ikinci kez düşmez.
-router.post('/', requireAuth, async (req, res) => {
+router.post('/', requireAuth, validateSale, async (req, res) => {
   const client = await pool.connect();
   try {
     await client.query('BEGIN');
@@ -231,7 +232,7 @@ router.post('/', requireAuth, async (req, res) => {
     if (opId) {
       const existing = await client.query(
         'SELECT * FROM sales WHERE created_by=$1 AND client_op_id=$2',
-        [req.user.id, opId]
+        [req.user.businessId, opId]
       );
       if (existing.rowCount > 0) {
         await client.query('COMMIT');
@@ -247,7 +248,7 @@ router.post('/', requireAuth, async (req, res) => {
     if (pid) {
       const prod = await client.query(
         'SELECT id, stock, purchase_price FROM products WHERE id=$1 AND is_active=true AND created_by=$2 FOR UPDATE',
-        [pid, req.user.id]
+        [pid, req.user.businessId]
       );
       if (prod.rowCount === 0) {
         await client.query('ROLLBACK');
@@ -294,7 +295,7 @@ router.post('/', requireAuth, async (req, res) => {
     if (creditId) {
       const cred = await client.query(
         'SELECT id FROM credits WHERE id=$1 AND created_by=$2',
-        [Number(creditId), req.user.id]
+        [Number(creditId), req.user.businessId]
       );
       if (cred.rowCount === 0) {
         await client.query('ROLLBACK');
@@ -314,7 +315,7 @@ router.post('/', requireAuth, async (req, res) => {
           qty,
           uPrice,
           totalPrice,
-          req.user.id,
+          req.user.businessId,
           creditId ? Number(creditId) : null,
           saleType,
           purchasePrice,
@@ -328,7 +329,7 @@ router.post('/', requireAuth, async (req, res) => {
         await client.query('ROLLBACK');
         const existing = await pool.query(
           'SELECT * FROM sales WHERE created_by=$1 AND client_op_id=$2',
-          [req.user.id, opId]
+          [req.user.businessId, opId]
         );
         if (existing.rowCount > 0) {
           res.set('Idempotent-Replay', 'true');
@@ -339,13 +340,13 @@ router.post('/', requireAuth, async (req, res) => {
     }
 
     await client.query('COMMIT');
-    await cache.invalidateBusiness(req.user.id);
+    await cache.invalidateBusiness(req.user.businessId);
     res.status(201).json(mapSale(result.rows[0]));
   } catch (e) {
     try {
       await client.query('ROLLBACK');
     } catch (_) {}
-    console.error('sale create error:', e);
+    logger.error('sale create error:', e);
     return error(res, 500, 'Satış eklenirken hata oluştu');
   } finally {
     client.release();
@@ -362,7 +363,7 @@ router.post('/:id/refund', requireAuth, async (req, res) => {
 
     const sale = await client.query(
       'SELECT * FROM sales WHERE id=$1 AND created_by=$2',
-      [id, req.user.id]
+      [id, req.user.businessId]
     );
     if (sale.rowCount === 0) {
       await client.query('ROLLBACK');
@@ -422,12 +423,12 @@ router.post('/:id/refund', requireAuth, async (req, res) => {
     );
 
     await client.query('COMMIT');
-    await cache.invalidateBusiness(req.user.id);
+    await cache.invalidateBusiness(req.user.businessId);
     const updated = await pool.query('SELECT * FROM sales WHERE id=$1', [id]);
     res.json(mapSale(updated.rows[0]));
   } catch (e) {
     await client.query('ROLLBACK');
-    console.error('sale refund error:', e);
+    logger.error('sale refund error:', e);
     return error(res, 500, 'Satış iade edilirken hata oluştu');
   } finally {
     client.release();

@@ -8,6 +8,7 @@ import '../models/user_model.dart';
 
 class AuthProvider extends BaseProvider {
   static const String _tokenKey = 'auth_token';
+  static const String _refreshTokenKey = 'auth_refresh_token';
 
   UserModel? _currentUser;
   bool _isRestoring = true;
@@ -21,7 +22,25 @@ class AuthProvider extends BaseProvider {
 
   // Constructor
   AuthProvider() {
+    ApiClient.onTokenRefresh = _handleTokenRefresh;
     _restoreSession();
+  }
+
+  Future<bool> _handleTokenRefresh() async {
+    final prefs = await SharedPreferences.getInstance();
+    final refreshToken = prefs.getString(_refreshTokenKey);
+    if (refreshToken == null || refreshToken.isEmpty) return false;
+    
+    try {
+      final session = await AuthService.refresh(refreshToken);
+      await _saveTokens(session.token, session.refreshToken);
+      _currentUser = session.user;
+      notifyListeners();
+      return true;
+    } catch (_) {
+      await signOut();
+      return false;
+    }
   }
 
   // Kayitli oturumu geri yukle
@@ -37,7 +56,7 @@ class AuthProvider extends BaseProvider {
               email: MockApi.demoEmail,
               password: MockApi.demoPassword,
             );
-            await _saveToken(session.token);
+            await _saveTokens(session.token, session.refreshToken);
             _currentUser = session.user;
           } catch (_) {
             // Demo oturumu kurulamazsa giris ekranina dus.
@@ -51,22 +70,43 @@ class AuthProvider extends BaseProvider {
       ApiClient.setToken(token);
       _currentUser = await AuthService.me();
     } catch (e) {
+      if (e is ApiException && e.statusCode == 401) {
+        final prefs = await SharedPreferences.getInstance();
+        final refreshToken = prefs.getString(_refreshTokenKey);
+        if (refreshToken != null && refreshToken.isNotEmpty) {
+          try {
+            final session = await AuthService.refresh(refreshToken);
+            await _saveTokens(session.token, session.refreshToken);
+            _currentUser = session.user;
+            _isRestoring = false;
+            notifyListeners();
+            return;
+          } catch (_) {
+            // Yenileme de başarisiz oldu, oturumu kapat
+          }
+        }
+      }
       ApiClient.setToken(null);
       final prefs = await SharedPreferences.getInstance();
       await prefs.remove(_tokenKey);
+      await prefs.remove(_refreshTokenKey);
     } finally {
       _isRestoring = false;
       notifyListeners();
     }
   }
 
-  Future<void> _saveToken(String? token) async {
+  Future<void> _saveTokens(String? token, String? refreshToken) async {
     ApiClient.setToken(token);
     final prefs = await SharedPreferences.getInstance();
     if (token == null) {
       await prefs.remove(_tokenKey);
+      await prefs.remove(_refreshTokenKey);
     } else {
       await prefs.setString(_tokenKey, token);
+      if (refreshToken != null) {
+        await prefs.setString(_refreshTokenKey, refreshToken);
+      }
     }
   }
 
@@ -84,7 +124,7 @@ class AuthProvider extends BaseProvider {
         name: name,
         businessName: businessName,
       );
-      await _saveToken(session.token);
+      await _saveTokens(session.token, session.refreshToken);
       _currentUser = session.user;
       return true;
     }, fallback: 'Kayıt işlemi sırasında hata oluştu');
@@ -98,7 +138,7 @@ class AuthProvider extends BaseProvider {
         email: email,
         password: password,
       );
-      await _saveToken(session.token);
+      await _saveTokens(session.token, session.refreshToken);
       _currentUser = session.user;
       return true;
     }, fallback: 'Giriş yapılırken hata oluştu');
@@ -108,7 +148,14 @@ class AuthProvider extends BaseProvider {
   // Çıkış yap
   Future<void> signOut() async {
     try {
-      await _saveToken(null);
+      final prefs = await SharedPreferences.getInstance();
+      final refreshToken = prefs.getString(_refreshTokenKey);
+      if (refreshToken != null) {
+        try {
+          await AuthService.logout(refreshToken);
+        } catch (_) {}
+      }
+      await _saveTokens(null, null);
       _currentUser = null;
       notifyListeners();
     } catch (e) {
@@ -172,6 +219,28 @@ class AuthProvider extends BaseProvider {
       );
       return true;
     }, fallback: 'Profil güncellenirken hata oluştu');
+    return ok ?? false;
+  }
+
+  // Şifre Sıfırlama Talebi
+  Future<String?> forgotPassword(String email) async {
+    return await guard(() async {
+      return await AuthService.forgotPassword(email);
+    }, fallback: 'Şifre sıfırlama talebi gönderilemedi');
+  }
+
+  // Şifre Sıfırlama
+  Future<bool> resetPassword({
+    required String code,
+    required String newPassword,
+  }) async {
+    final ok = await guard(() async {
+      await AuthService.resetPassword(
+        code: code,
+        newPassword: newPassword,
+      );
+      return true;
+    }, fallback: 'Şifre sıfırlanamadı');
     return ok ?? false;
   }
 }
