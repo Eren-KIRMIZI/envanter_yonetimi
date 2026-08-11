@@ -21,7 +21,7 @@ Bununla birlikte, Stokya'nın merkezinde güçlü bir **bireysel yarar** da yata
 - **Kimlik Doğrulama & Roller** — JWT tabanlı kayıt, giriş, şifre değiştirme, e-posta değiştirme, profil yönetimi; `admin` / `employee` rolleri (çalışan yalnızca Ana Sayfa / Ürünler / Ayarlar sekmelerini görür)
 - **Dashboard** — istatistik kartları (bugünkü ciro, kâr, stok değeri), 7 günlük satış grafiği, kritik stoklar, en çok satan / en az satan ürünler, borçlu müşteriler
 - **Ürün & Stok Yönetimi** — ürün CRUD, 10 kategori, barkod/SKU, görsel yükleme, **alış fiyatı + kâr marjı**, stok güncelleme + **hareket geçmişi**, **favori ürünler**, **kritik stok filtresi**
-- 🛒 **Satış** — hızlı satış (**Nakit/Kart** seçimi), veresiye satışları, satış kaydı, bugünkü/son satışlar, **satış iadesi/iptali (stok atomik geri yüklenir)**, ürün bazlı istatistikler (haftalık/aylık/yıllık), ödeme tipi dökümü
+- **Satış** — hızlı satış (**Nakit/Kart** seçimi), veresiye satışları, satış kaydı, bugünkü/son satışlar, **satış iadesi/iptali (stok atomik geri yüklenir)**, ürün bazlı istatistikler (haftalık/aylık/yıllık), ödeme tipi dökümü
 - **Veresiye** — veresiye oluşturma (stok otomatik düşer), borç özeti (Toplam/Ödenen/Kalan), taksitli ödeme, **vade takibi (gecikenler otomatik işaretlenir)**, stok yetersizliği kontrolü, **WhatsApp hatırlatma**
 - **Notlar** — not ekleme/düzenleme/silme, renkler, **hatırlatma + tekrar** (flutter_local_notifications)
 - **Randevular** — **auth'suz müşteri rezervasyonu**, işletme tarafı durum yönetimi (pending/confirmed/cancelled/completed), aynı saat çakışma kontrolü
