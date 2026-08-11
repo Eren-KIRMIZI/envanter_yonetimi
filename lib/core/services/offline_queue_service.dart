@@ -59,6 +59,13 @@ class OfflineQueueService {
   static const String _key = 'offline_queue';
   static bool _flushing = false;
 
+  /// Kuyruk degistikce UI'a bildirim verir (bekleyen islem sayaci).
+  static final ValueNotifier<int> pendingNotifier = ValueNotifier<int>(0);
+
+  static Future<void> _refreshPendingNotifier() async {
+    pendingNotifier.value = await pendingCount();
+  }
+
   /// Test enjeksiyonu: ayarlanırsa gerçek HTTP yerine bu kullanılır.
   @visibleForTesting
   static OfflineTransport? debugTransport;
@@ -114,6 +121,7 @@ class OfflineQueueService {
       createdAt: DateTime.now(),
     ));
     await _save(ops);
+    await _refreshPendingNotifier();
   }
 
   /// Tek bir işlemi backend'e gönderir (test enjeksiyonu destekli).
@@ -168,6 +176,7 @@ class OfflineQueueService {
       }
 
       await _save(remaining);
+      await _refreshPendingNotifier();
     } finally {
       _flushing = false;
     }

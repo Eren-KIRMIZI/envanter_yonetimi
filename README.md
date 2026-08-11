@@ -200,6 +200,7 @@ flutter run --dart-define=API_URL=http://localhost:3000/api
 | Backend E2E (smoke) | `cd server && npm run test:e2e` | **Sunucu açıkken** çalışır (`npm start`); canlı API'ye istek atar, oluşturduğu verileri sonunda temizler |
 | Tüm backend testleri | `cd server && npm run test:all` | birim + entegrasyon + e2e |
 | Backend load/perf | `cd server && npm run test:load` | `stokya_test` DB'sinde ephemeral portta okuma-ağırlıklı yük testi; RPS, avg/p95/p99 (istemci + sunucu `MetricsStore`), hata oranı. Parametreler: `--total=500 --concurrency=20 --p95=800 --errorPct=1`. Cache kapalı senaryo: `CACHE_ENABLED=false`. Eşik aşılırsa çıkış kodu 1 |
+| Backend ölçek/perf (regresyon) | `cd server && npm run test:scale` | `stokya_test` DB'sine 10K ürün + 100K satış toplu seed eder; `/products`, `/dashboard/summary`, `/sales`, vitrin için istemci p95; kritik sorgularda `sales` üzerinde Seq Scan yakalayıcı; beklenen indexlerin varlığını doğrular; sonunda veriyi temizler. Parametreler: `--products=10000 --sales=100000 --p95=8000 --concurrency=10`. Seq Scan / eksik index / eşik aşımı → çıkış kodu 1 |
 | Flutter birim/widget testleri | `flutter test` | Model ayrıştırma, BaseProvider, offline kuyruk (dedup, retry, 401/500/4xx davranışı, `clientOpId` idempotency), hata sınıfları, QR kart widget'ı |
 | Flutter app boot (entegrasyon) | `flutter test integration_test -d <cihaz>` | Gerçek cihaz/emülatörde uygulamanın hatasız başladığını doğrular (Android/Windows) |
 | Statik analiz | `flutter analyze` | 0 hata hedefi |
@@ -339,3 +340,88 @@ Hata biçimi: `{"error": {"code": "...", "message": "..."}}`.
 - **Kullanıcı numaralandırma önlenir:** login, kayıtlı/kayıtsız e-posta ve yanlış şifre için aynı genel `401 invalid_credentials` mesajını döner; favori ekleme yalnızca kendi aktif ürünlerine izin verir (başka işletmenin ürününe `404`).
 - **Yazma atomikliği:** satış, stok, veresiye, iade ve tahsilatlar tek PostgreSQL transaction'ında çalışır; başarısızlıkta tam rollback (ör. çok kalemli veresiyede ikinci kalemin stoku yetmezse birinci kalemin düşümü de geri alınır). Stok satırları `FOR UPDATE` ile kilitlenir — eşzamanlı istekler stoku asla negatife çekemez.
 - Yüklemeler yalnızca `image/*` imzası kabul eder ve benzersiz dosya adıyla disk'e yazılır.
+
+---
+
+## Bakım & Operasyon (Ops)
+
+### Yedek (Backup) — yerel disk
+
+`server/scripts/backup.sh` PostgreSQL dump'unu (custom format) ve `server/uploads/` arşivini yerel diske alır, dump'i `pg_restore --list` ile **doğrular**, retention uygular ve log'a yazar. Başarısızlıkta **exit code 1** döner (cron alarmı).
+
+```bash
+# Ortam değişkenleri (PGHOST/PGPORT/PGUSER/PGPASSWORD/PGDATABASE, BACKUP_DIR)
+BACKUP_DIR=/var/backups/stokya server/scripts/backup.sh
+```
+
+Kron (her gün 02:30):
+
+```cron
+30 2 * * * /opt/stokya/server/scripts/backup.sh >> /var/log/stokya/backup.log 2>&1
+```
+
+- Çıktılar: `$BACKUP_DIR/daily/stokya_<stamp>.dump`, `$BACKUP_DIR/uploads/uploads_<stamp>.tar.gz`
+- Retention: `BACKUP_RETENTION_DAYS` (varsayılan 14) günden eski günlük backup'lar silinir.
+- Tazelik marker'ı: `$BACKUP_DIR/latest` (monitor tarafından kullanılır).
+- Not: `pg_dump`/`pg_restore` CLI araçları sunucuda kurulu olmalıdır.
+
+### Restore / doğrulama
+
+`server/scripts/restore.sh` backup'ın **gerçekten restore edilebildiğini kanıtlar**: dump'i geçici bir `stokya_verify` DB'sine yükler, sanity sorguları (users/products/sales/credits sayıları, migration sayısı, stok ve borç toplamları) çalıştırır ve geçici DB'yi siler.
+
+```bash
+# 1) Doğrula (mevcut DB'ye dokunmaz):
+server/scripts/restore.sh /var/backups/stokya/daily/stokya_2026-08-11_0230.dump
+
+# 2) Gerçek geri yükleme (mevcut PGDATABASE'ini EZER - önce backup alın!):
+server/scripts/restore.sh <dump.dump> <uploads.tar.gz> --apply
+```
+
+Başarısızlıkta exit code 1; sorun çıkarsa geçici DB otomatik silinir.
+
+### Sağlık/uyarı monitor
+
+`server/scripts/monitor.sh` sistem admin kredisiyle `/api/admin/monitoring` ucunu yoklar; `api/db/cache` sağlığı, 5xx oranı ve son backup'ın tazeliği (26 saat) kontrol edilir. Sorun varsa **exit code 1** + log satırı.
+
+```bash
+SYSTEM_ADMIN_EMAIL=x SYSTEM_ADMIN_PASSWORD=y server/scripts/monitor.sh
+```
+
+Kron (5 dakikada bir):
+
+```cron
+*/5 * * * * /opt/stokya/server/scripts/monitor.sh >> /var/log/stokya/monitor.log 2>&1
+```
+
+### Ortam değişkenleri
+
+Tüm değişkenler `server/.env.example` içinde açıklamalarıyla listelenmiştir. Kopyalayın ve production değerleriyle doldurun:
+
+```bash
+cp server/.env.example server/.env   # .env Git'e ASLA eklenmez
+```
+
+### Migration prosedürü
+
+```bash
+cd server
+npm run migrate          # bekleyen migration'ları tek transaction'da uygular
+npm run migrate:dry      # sadece bekleyenleri listeler, uygulamaz
+```
+
+- Migration'lar ileri-yönlü (forward-only)'dur; **rollback = önceki backup'tan restore**.
+- Uygulama açılışta bekleyen migration'ları otomatik uygular (`SKIP_MIGRATIONS=true` ile atlanır).
+- Migration başarısız olursa transaction tamamen geri alınır, uygulama başlamaz (exit 1) — veri bütünlüğü korunur.
+
+### Sunucu yeniden başlatma / acil kapatma
+
+```bash
+# Yeniden başlatma (process manager örneği: systemd)
+sudo systemctl restart stokya
+# Acil durum kapatma
+sudo systemctl stop stokya
+```
+
+### Sistem admin hesabı oluşturma/değiştirme
+
+`SYSTEM_ADMIN_EMAIL` + `SYSTEM_ADMIN_PASSWORD` env'lerini ayarlayın ve sunucuyu yeniden başlatın; açılışta hesap oluşturulur/güncellenir. Şifre değişimi = env'i değiştir + restart. `/api/admin/monitoring` yalnızca bu hesapla erişilebilir.

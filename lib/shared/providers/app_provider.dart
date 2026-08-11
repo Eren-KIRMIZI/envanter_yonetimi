@@ -20,6 +20,13 @@ class AppProvider extends BaseProvider {
   AppProvider() {
     _checkConnectivity();
     _initialSync();
+    // Kuyruk degistikce (offline enqueue / flush) sayaci guncel tut.
+    OfflineQueueService.pendingNotifier.addListener(_onQueueChanged);
+  }
+
+  void _onQueueChanged() {
+    _pendingSyncCount = OfflineQueueService.pendingNotifier.value;
+    notifyListeners();
   }
 
   // Bottom navigation index değiştir

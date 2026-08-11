@@ -5,6 +5,7 @@
 // istemciye asla gonderilmez; yalnizca sunucu loguna yazilir.
 
 const logger = require('./logger');
+const pool = require('../db');
 
 const DEFAULT_CODES = {
   400: 'bad_request',
@@ -15,6 +16,7 @@ const DEFAULT_CODES = {
   413: 'payload_too_large',
   429: 'too_many_requests',
   500: 'internal_error',
+  503: 'service_unavailable',
 };
 
 class ApiError extends Error {
@@ -30,6 +32,14 @@ class ApiError extends Error {
 // error(res, 400, 'Açıklama') -> { error: { code: 'bad_request', message: 'Açıklama' } }
 // error(res, 400, 'Açıklama', 'email_exists') -> belirli bir kod ile
 function error(res, status, message, code, fieldErrors) {
+  // Veritabani erisilemezse route'larin 500'u 503'e yukseltilir (monitoring'in
+  // uygulama hatasi ile altyapi hatasini ayirt edebilmesi icin). Baglanti
+  // hatasi isaretini db.js sarmalayicisi koyar.
+  if (status === 500 && pool.isDbDown && pool.isDbDown()) {
+    status = 503;
+    code = 'service_unavailable';
+    message = 'Veritabanı şu anda erişilemiyor. Lütfen daha sonra tekrar deneyin.';
+  }
   const body = {
     error: { code: code || DEFAULT_CODES[status] || 'bad_request', message },
   };

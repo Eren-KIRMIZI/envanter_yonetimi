@@ -1224,6 +1224,7 @@ class _ProductsScreenState extends State<ProductsScreen>
     final quantityController = TextEditingController(text: '1');
     final priceController = TextEditingController(text: product.price.toStringAsFixed(2));
     String selectedType = 'cash';
+    bool submitting = false; // cift dokunusla ikinci satis olusmasini onler
 
     showDialog(
       context: context,
@@ -1342,13 +1343,18 @@ class _ProductsScreenState extends State<ProductsScreen>
             child: const Text('İptal'),
           ),
           ElevatedButton.icon(
-            onPressed: () => _processQuickSale(
-              dialogContext,
-              product,
-              quantityController.text,
-              priceController.text,
-              selectedType,
-            ),
+            onPressed: submitting
+                ? null
+                : () {
+                    submitting = true;
+                    _processQuickSale(
+                      dialogContext,
+                      product,
+                      quantityController.text,
+                      priceController.text,
+                      selectedType,
+                    ).whenComplete(() => submitting = false);
+                  },
             icon: const Icon(Icons.check),
             label: const Text('Satışı Onayla'),
             style: ElevatedButton.styleFrom(

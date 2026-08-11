@@ -135,3 +135,8 @@ CREATE INDEX idx_products_active ON products (is_active);
 CREATE INDEX idx_sales_product ON sales (product_id);
 CREATE INDEX idx_credits_status ON credits (status);
 CREATE INDEX idx_appointments_business ON appointments (business_id);
+CREATE INDEX idx_sales_product_date ON sales (product_id, sale_date);
+CREATE INDEX idx_sales_business_date ON sales (created_by, sale_date);
+CREATE INDEX idx_products_low_stock
+  ON products (created_by, is_active)
+  WHERE stock <= min_stock;

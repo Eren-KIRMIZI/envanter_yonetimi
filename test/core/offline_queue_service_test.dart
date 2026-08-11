@@ -86,6 +86,22 @@ void main() {
       expect(await OfflineQueueService.pendingCount(), 2);
     });
 
+    test('pendingNotifier enqueue ve flush ile guncellenir', () async {
+      OfflineQueueService.pendingNotifier.value = 0;
+      expect(OfflineQueueService.pendingNotifier.value, 0);
+
+      await OfflineQueueService.enqueue(
+          method: 'POST', path: '/api/sales', body: {'a': 1});
+      await OfflineQueueService.enqueue(
+          method: 'POST', path: '/api/sales', body: {'a': 2});
+      expect(OfflineQueueService.pendingNotifier.value, 2);
+
+      final transport = FakeTransport();
+      OfflineQueueService.debugTransport = transport.call;
+      await OfflineQueueService.flush();
+      expect(OfflineQueueService.pendingNotifier.value, 0);
+    });
+
     test('aynı mutation iki kez enqueue edilirse ikincisi eklenmez', () async {
       await OfflineQueueService.enqueue(
           method: 'POST', path: '/api/sales', body: {'productId': 5, 'quantity': 2});

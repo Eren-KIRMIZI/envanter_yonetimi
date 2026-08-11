@@ -54,7 +54,16 @@ class MainNavigation extends StatelessWidget {
                       currentIndex: appProvider.currentIndex,
                       onSelected: appProvider.setCurrentIndex,
                     ),
-                  Expanded(child: _buildBody(appProvider.currentIndex)),
+                  Expanded(
+                    child: Column(
+                      children: [
+                        if (!appProvider.isOnline ||
+                            appProvider.pendingSyncCount > 0)
+                          _SyncBanner(appProvider: appProvider),
+                        Expanded(child: _buildBody(appProvider.currentIndex)),
+                      ],
+                    ),
+                  ),
                 ],
               ),
               bottomNavigationBar: isWide
@@ -113,6 +122,58 @@ class _NavItem {
   final IconData icon;
 
   const _NavItem(this.index, this.label, this.icon);
+}
+
+// Kalici offline / bekleyen senkronizasyon seridi. Gecici status mesajlari FAB
+// ile gosterilirken bu serit her zaman gorunur: offline ise kullanici uyarilir,
+// cevrimiciyken kuyrukta islem varsa senkronize etme aksiyonu sunar.
+class _SyncBanner extends StatelessWidget {
+  final AppProvider appProvider;
+
+  const _SyncBanner({required this.appProvider});
+
+  @override
+  Widget build(BuildContext context) {
+    final offline = !appProvider.isOnline;
+    final pending = appProvider.pendingSyncCount;
+
+    return Material(
+      color: offline ? AppTheme.warningColor : AppTheme.primaryColor,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: AppTheme.gutter, vertical: 6),
+        child: Row(
+          children: [
+            Icon(
+              offline ? Icons.cloud_off : Icons.sync,
+              color: Colors.white,
+              size: 18,
+            ),
+            const SizedBox(width: AppTheme.sm),
+            Expanded(
+              child: Text(
+                offline
+                    ? (pending > 0
+                        ? 'Çevrimdışı — $pending işlem kuyrukta'
+                        : 'Çevrimdışı mod — değişiklikler kuyruğa alınıyor')
+                    : '$pending işlem senkronize bekliyor',
+                style: const TextStyle(color: Colors.white, fontSize: 13),
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+            if (!offline && pending > 0)
+              TextButton(
+                onPressed: appProvider.syncNow,
+                style: TextButton.styleFrom(
+                  foregroundColor: Colors.white,
+                  padding: const EdgeInsets.symmetric(horizontal: AppTheme.sm),
+                ),
+                child: const Text('Senkronize Et', style: TextStyle(fontSize: 13)),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
 }
 
 class _Sidebar extends StatelessWidget {

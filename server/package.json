@@ -15,6 +15,7 @@
     "test:e2e": "node --test \"test/e2e/**/*.test.js\"",
     "test:all": "node --test \"test/unit/**/*.test.js\" \"test/integration/**/*.test.js\" \"test/security/**/*.test.js\" \"test/e2e/**/*.test.js\"",
     "test:load": "node scripts/loadtest.js",
+    "test:scale": "node scripts/seed_perf.js",
     "initdb": "psql -U postgres -h localhost -d stokya -f schema.sql"
   },
   "dependencies": {

@@ -17,8 +17,14 @@ router.get('/summary', requireAuth, async (req, res) => {
     const cached = await cache.getJSON(cacheKey);
     if (cached) return res.json(cached);
 
-    const [today, month, lastMonth, stockValue, lowStock, topProducts, topProfit, slowProducts, topCustomers] =
-      await Promise.all([
+    // Sorgular iki grupta calisir: tek request'in ayni anda cok fazla pool
+    // baglantisi tutmasi buyuk veri setlerinde kuyruklanmaya yol aciyor
+    // (olcek testinde dogrulandi). 4 + 5 olarak gruplanir.
+    const [
+      [today, month, lastMonth, stockValue],
+      [lowStock, topProducts, topProfit, slowProducts, topCustomers],
+    ] = await Promise.all([
+      Promise.all([
         pool.query(
           `SELECT COALESCE(SUM(s.total_price),0)::float AS amount,
                   COUNT(*)::int AS count,
@@ -58,6 +64,8 @@ router.get('/summary', requireAuth, async (req, res) => {
            FROM products WHERE is_active = true AND created_by = $1`,
           [req.user.id]
         ),
+      ]),
+      Promise.all([
         pool.query(
           `SELECT p.id::text, p.name, p.unit, p.stock, p.min_stock, p.price,
                   COALESCE(s.sold_30, 0)::float AS sold_30
@@ -66,6 +74,7 @@ router.get('/summary', requireAuth, async (req, res) => {
              SELECT s.product_id, SUM(s.quantity) AS sold_30
              FROM sales s
              WHERE s.sale_date >= date_trunc('day', now()) - interval '30 days'
+               AND s.created_by = $1
              GROUP BY s.product_id
            ) s ON s.product_id = p.id
            WHERE p.is_active = true AND p.stock <= p.min_stock AND p.created_by = $1
@@ -124,7 +133,8 @@ router.get('/summary', requireAuth, async (req, res) => {
            LIMIT 5`,
           [req.user.id]
         ),
-      ]);
+      ]),
+    ]);
 
     const payload = {
       today: today.rows[0],

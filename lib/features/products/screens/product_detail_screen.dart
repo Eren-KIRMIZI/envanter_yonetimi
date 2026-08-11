@@ -1300,6 +1300,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
     final priceController = TextEditingController(
       text: widget.product.price.toStringAsFixed(2),
     );
+    bool submitting = false; // cift dokunusla ikinci satis olusmasini onler
 
     showDialog(
       context: context,
@@ -1397,11 +1398,16 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
             child: const Text('İptal'),
           ),
           ElevatedButton.icon(
-            onPressed: () => _addSale(
-              dialogContext,
-              quantityController.text,
-              priceController.text,
-            ),
+            onPressed: submitting
+                ? null
+                : () {
+                    submitting = true;
+                    _addSale(
+                      dialogContext,
+                      quantityController.text,
+                      priceController.text,
+                    ).whenComplete(() => submitting = false);
+                  },
             icon: const Icon(Icons.check),
             label: const Text('Satışı Onayla'),
             style: ElevatedButton.styleFrom(
