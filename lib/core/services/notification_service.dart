@@ -6,6 +6,7 @@ import 'package:timezone/data/latest.dart' as tz;
 import 'package:audioplayers/audioplayers.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:permission_handler/permission_handler.dart';
+import 'package:flutter/foundation.dart';
 import '../../shared/models/note_model.dart';
 
 /// Bildirim servisi - Zamanlanmış hatırlatıcılar için
@@ -75,6 +76,8 @@ class NotificationService {
 
   /// İzinleri kontrol et ve iste
   Future<bool> requestPermissions() async {
+    if (kIsWeb) return true;
+
     if (Platform.isAndroid) {
       // Android 13+ için bildirim izni
       final status = await Permission.notification.request();

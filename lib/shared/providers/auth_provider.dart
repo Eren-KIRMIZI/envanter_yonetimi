@@ -49,19 +49,7 @@ class AuthProvider extends BaseProvider {
       final prefs = await SharedPreferences.getInstance();
       final token = prefs.getString(_tokenKey);
       if (token == null || token.isEmpty) {
-        // Mock mod: sunucu olmadan da app dogrudan dashboard'a acilsin.
-        if (ApiClient.mockEnabled) {
-          try {
-            final session = await AuthService.login(
-              email: MockApi.demoEmail,
-              password: MockApi.demoPassword,
-            );
-            await _saveTokens(session.token, session.refreshToken);
-            _currentUser = session.user;
-          } catch (_) {
-            // Demo oturumu kurulamazsa giris ekranina dus.
-          }
-        }
+        // Mock auto-login kaldırıldı, böylece uygulama ana sayfada başlatılabilir.
         _isRestoring = false;
         notifyListeners();
         return;

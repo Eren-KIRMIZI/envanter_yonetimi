@@ -480,9 +480,10 @@ class _HomePageState extends State<HomePage>
           mainAxisSize: MainAxisSize.min,
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            // Görsel Bölümü - Sabit yükseklik
-            Container(
-              height: isWeb ? 295 : 140,
+            // Görsel Bölümü - Esnek yükseklik
+            Expanded(
+              flex: 3,
+              child: Container(
               decoration: BoxDecoration(
                 color: AppTheme.surfaceContainerLow,
                 borderRadius: const BorderRadius.vertical(
@@ -594,8 +595,10 @@ class _HomePageState extends State<HomePage>
                 ],
               ),
             ),
+          ),
             // Bilgi Bölümü
             Expanded(
+              flex: 2,
               child: Padding(
                 padding: EdgeInsets.fromLTRB(
                   isWeb ? 6 : 8,

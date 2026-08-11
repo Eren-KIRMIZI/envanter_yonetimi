@@ -57,6 +57,7 @@ class _BookAppointmentScreenState extends State<BookAppointmentScreen> {
 
       final businesses = await PublicService.fetchBusinesses();
 
+      if (!mounted) return;
       setState(() {
         _businesses = businesses;
         _isLoadingBusinesses = false;
@@ -69,17 +70,16 @@ class _BookAppointmentScreenState extends State<BookAppointmentScreen> {
         }
       });
     } catch (e) {
+      if (!mounted) return;
       setState(() => _isLoadingBusinesses = false);
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              AppErrors.message(e, fallback: 'İşletmeler yüklenirken hata oluştu'),
-            ),
-            backgroundColor: Colors.red,
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            AppErrors.message(e, fallback: 'İşletmeler yüklenirken hata oluştu'),
           ),
-        );
-      }
+          backgroundColor: Colors.red,
+        ),
+      );
     }
   }
 

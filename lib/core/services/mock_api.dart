@@ -106,7 +106,7 @@ class MockApi {
         'unit': unit,
         'stock': stock,
         'minStock': minStock,
-        'imageUrls': images,
+        'imageUrls': ['https://placehold.co/600x600/EEEEEE/31343C.png?text=${Uri.encodeComponent(name)}'],
         'category': category,
         'createdAt': ts(90),
         'updatedAt': ts(1),
