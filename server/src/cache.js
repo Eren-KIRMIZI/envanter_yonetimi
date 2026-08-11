@@ -10,6 +10,7 @@
 //   CACHE_ENABLED  (false olursa cache tamamen kapatilir)
 
 const { createClient } = require('redis');
+const EventEmitter = require('events');
 
 const REDIS_URL = process.env.REDIS_URL || 'redis://localhost:6379';
 const ENABLED = process.env.CACHE_ENABLED !== 'false';
@@ -17,6 +18,9 @@ const ENABLED = process.env.CACHE_ENABLED !== 'false';
 let client = null;
 let ready = false;
 let warned = false;
+
+// Cache invalidation event emitter for SSE
+const cacheEmitter = new EventEmitter();
 
 if (ENABLED) {
   client = createClient({
@@ -112,6 +116,9 @@ async function invalidateBusiness(userId) {
     flushByPrefix(`public:business:${userId}:products`),
     del(`dash:summary:${userId}`),
   ]);
+  
+  // SSE için invalidation olayını tetikle
+  cacheEmitter.emit('invalidate', String(userId));
 }
 
 module.exports = {
@@ -121,4 +128,5 @@ module.exports = {
   flushByPrefix,
   isReady,
   invalidateBusiness,
+  cacheEmitter,
 };

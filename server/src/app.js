@@ -18,6 +18,7 @@ const uploadRoutes = require('./routes/upload');
 const favoriteRoutes = require('./routes/favorites');
 const dashboardRoutes = require('./routes/dashboard');
 const adminRoutes = require('./routes/admin');
+const streamRoutes = require('./routes/stream');
 const { requestLogger } = require('./monitoring');
 const { notFound, errorHandler } = require('./utils/errors');
 const {
@@ -82,6 +83,7 @@ app.use('/api/upload', uploadRoutes);
 app.use('/api/favorites', favoriteRoutes);
 app.use('/api/dashboard', dashboardRoutes);
 app.use('/api/admin', adminRoutes);
+app.use('/api/stream', streamRoutes);
 
 app.get('/api/health', (req, res) => {
   res.json({ status: 'ok' });

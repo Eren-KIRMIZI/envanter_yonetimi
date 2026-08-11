@@ -1,5 +1,13 @@
 # Stokya — Envanter & Veresiye Yönetimi
 
+**Projenin Hikayesi**
+
+Düşünün ki bir sanayi bölgesinde yer alan bir işletmesiniz. Acil bir işin ortasında dükkanınızda kablo veya kritik bir malzeme bitti. Normal şartlarda tek tek yan firmaları gezip "Sizde şu parçadan var mı?" diye sormanız, zaman kaybetmeniz gerekirdi. Stokya ile bu zorluk ortadan kalkıyor! Sistemin **Vitrin** özelliği sayesinde, çevrenizdeki diğer işletmelerin herkese açık kataloglarına anında bakabilir, eksik malzemenizi komşunuzdan hızlıca talep edebilir veya kendi ürünlerinizi aynı kolaylıkla diğer işletmelere satabilirsiniz. Bu, Stokya'nın sunduğu **çoğul yarardır**; esnaf arasındaki dayanışmayı ve ticari hızı artırır.
+
+Bununla birlikte, Stokya'nın merkezinde güçlü bir **bireysel yarar** da yatar: İşletmenizin tüm stok verilerini, veresiyelerini, günlük satışlarını ve notlarını tamamen güncel ve düzenli tutmanızı sağlar. Eğer ürünlerinizin diğer işletmeler tarafından görünmesini istemezseniz, vitrin özelliğini kullanmadan (ürünlerinizi gizli tutarak) uygulamanın tüm güçlü envanter ve yönetim araçlarından tamamen izole bir şekilde faydalanmaya devam edebilirsiniz.
+
+---
+
 İşletmeler için stok, satış, veresiye, not ve randevu yönetimi sağlayan tam yığın bir uygulama. Her işletme kendi verisiyle izole çalışır; vitrin (ürün kataloğu ve işletme sayfaları) herkese açıktır.
 
 **Mimari:** Flutter (istemci) + Node.js / Express (REST API) + PostgreSQL (kaynak veri tabanı) + Redis / Memurai (okuma yolu cache)

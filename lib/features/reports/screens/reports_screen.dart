@@ -6,6 +6,7 @@ import '../../products/providers/sales_provider.dart';
 import '../../credit/providers/credit_provider.dart';
 import '../widgets/report_cards.dart';
 import '../widgets/report_sheets.dart';
+import '../../../shared/utils/export_helper.dart';
 
 class ReportsScreen extends StatefulWidget {
   const ReportsScreen({super.key});
@@ -49,11 +50,72 @@ class _ReportsScreenState extends State<ReportsScreen> {
                 color: AppTheme.onSurfaceVariant,
                 fontWeight: FontWeight.w500,
               ),
+              ),
+            ],
+          ),
+          actions: [
+            PopupMenuButton<String>(
+              icon: const Icon(Icons.download),
+              tooltip: 'Dışa Aktar',
+              onSelected: (value) async {
+                final salesProvider = context.read<SalesProvider>();
+                final sales = salesProvider.recentSales; // veya allSales
+                
+                final headers = ['Tarih', 'Ürün', 'Adet', 'Tutar', 'Tip'];
+                final data = sales.map((s) => [
+                  s.date.toIso8601String().split('T').first,
+                  s.productName,
+                  s.quantity.toString(),
+                  '${s.totalPrice.toStringAsFixed(2)} TL',
+                  s.saleType,
+                ]).toList();
+                
+                if (value == 'pdf') {
+                  final path = await ExportHelper.exportToPdf(
+                    title: 'Satış Raporu', 
+                    headers: [headers], 
+                    data: data,
+                  );
+                  if (mounted && path != null) {
+                    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('PDF Kaydedildi: $path')));
+                  }
+                } else if (value == 'excel') {
+                  final path = await ExportHelper.exportToExcel(
+                    title: 'Satış Raporu', 
+                    headers: headers, 
+                    data: data,
+                  );
+                  if (mounted && path != null) {
+                    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Excel Kaydedildi: $path')));
+                  }
+                }
+              },
+              itemBuilder: (context) => [
+                const PopupMenuItem(
+                  value: 'pdf',
+                  child: Row(
+                    children: [
+                      Icon(Icons.picture_as_pdf, size: 20, color: Colors.red),
+                      SizedBox(width: 8),
+                      Text('PDF Olarak İndir'),
+                    ],
+                  ),
+                ),
+                const PopupMenuItem(
+                  value: 'excel',
+                  child: Row(
+                    children: [
+                      Icon(Icons.table_chart, size: 20, color: Colors.green),
+                      SizedBox(width: 8),
+                      Text('Excel\'e Aktar'),
+                    ],
+                  ),
+                ),
+              ],
             ),
           ],
         ),
-      ),
-      body: Consumer3<ProductProvider, CreditProvider, SalesProvider>(
+        body: Consumer3<ProductProvider, CreditProvider, SalesProvider>(
         builder: (context, productProvider, creditProvider, salesProvider, child) {
           final lowStockProducts = productProvider.getLowStockProducts();
           final totalCreditAmount = creditProvider.totalCreditAmount;

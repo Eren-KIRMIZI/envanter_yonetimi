@@ -9,6 +9,7 @@ import '../../../core/errors/app_exception.dart';
 import '../providers/credit_provider.dart';
 import '../widgets/add_payment_dialog.dart';
 import 'add_credit_screen.dart';
+import '../../../shared/utils/export_helper.dart';
 
 class CreditScreen extends StatefulWidget {
   const CreditScreen({super.key});
@@ -87,6 +88,65 @@ class _CreditScreenState extends State<CreditScreen>
           ],
         ),
         actions: [
+          PopupMenuButton<String>(
+            icon: const Icon(Icons.download),
+            tooltip: 'Dışa Aktar',
+            onSelected: (value) async {
+              final creditProvider = context.read<CreditProvider>();
+              final credits = creditProvider.activeCredits; // Aktif veresiyeler
+              
+              final headers = ['Müşteri', 'Telefon', 'Toplam', 'Ödenen', 'Kalan'];
+              final data = credits.map((c) => [
+                c.customerFullName,
+                c.customerPhone,
+                '${c.totalAmount.toStringAsFixed(2)} TL',
+                '${c.paidAmount.toStringAsFixed(2)} TL',
+                '${c.remainingAmount.toStringAsFixed(2)} TL',
+              ]).toList();
+              
+              if (value == 'pdf') {
+                final path = await ExportHelper.exportToPdf(
+                  title: 'Aktif Veresiye Raporu', 
+                  headers: [headers], 
+                  data: data,
+                );
+                if (mounted && path != null) {
+                  ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('PDF Kaydedildi: $path')));
+                }
+              } else if (value == 'excel') {
+                final path = await ExportHelper.exportToExcel(
+                  title: 'Aktif Veresiye Raporu', 
+                  headers: headers, 
+                  data: data,
+                );
+                if (mounted && path != null) {
+                  ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Excel Kaydedildi: $path')));
+                }
+              }
+            },
+            itemBuilder: (context) => [
+              const PopupMenuItem(
+                value: 'pdf',
+                child: Row(
+                  children: [
+                    Icon(Icons.picture_as_pdf, size: 20, color: Colors.red),
+                    SizedBox(width: 8),
+                    Text('PDF Olarak İndir'),
+                  ],
+                ),
+              ),
+              const PopupMenuItem(
+                value: 'excel',
+                child: Row(
+                  children: [
+                    Icon(Icons.table_chart, size: 20, color: Colors.green),
+                    SizedBox(width: 8),
+                    Text('Excel\'e Aktar'),
+                  ],
+                ),
+              ),
+            ],
+          ),
           Consumer<AuthProvider>(
             builder: (context, authProvider, child) {
               if (!authProvider.isAdmin) return const SizedBox.shrink();

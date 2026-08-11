@@ -10,9 +10,19 @@ import '../../features/reports/screens/reports_screen.dart';
 import '../../features/settings/screens/settings_screen.dart';
 import '../../features/notes/screens/notes_screen.dart';
 import '../../features/appointments/screens/appointments_screen.dart';
+import '../../core/services/stream_service.dart';
+import '../../features/products/providers/product_provider.dart';
+import '../../features/credit/providers/credit_provider.dart';
+import '../../features/products/providers/sales_provider.dart';
 
-class MainNavigation extends StatelessWidget {
+class MainNavigation extends StatefulWidget {
   const MainNavigation({super.key});
+
+  @override
+  State<MainNavigation> createState() => _MainNavigationState();
+}
+
+class _MainNavigationState extends State<MainNavigation> {
 
   static const _navItems = [
     _NavItem(0, 'Dashboard', Icons.grid_view),
@@ -26,6 +36,28 @@ class MainNavigation extends StatelessWidget {
     _NavItem(5, 'Randevular', Icons.calendar_month),
     _NavItem(6, 'Ayarlar', Icons.settings),
   ];
+
+  @override
+  void initState() {
+    super.initState();
+    // SSE servisini başlat ve dinle
+    StreamService().connect();
+    StreamService().onUpdate.listen((_) {
+      if (mounted) {
+        // SSE üzerinden invalidate sinyali gelince aktif verileri arka planda tazele
+        context.read<ProductProvider>().loadProducts();
+        context.read<CreditProvider>().loadCredits();
+        context.read<SalesProvider>().loadRecentSales();
+        context.read<AppProvider>().syncNow();
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    StreamService().dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
