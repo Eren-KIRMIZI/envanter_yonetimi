@@ -17,6 +17,8 @@ const publicRoutes = require('./routes/public');
 const uploadRoutes = require('./routes/upload');
 const favoriteRoutes = require('./routes/favorites');
 const dashboardRoutes = require('./routes/dashboard');
+const adminRoutes = require('./routes/admin');
+const { requestLogger } = require('./monitoring');
 const { notFound, errorHandler } = require('./utils/errors');
 const {
   corsOptions,
@@ -37,6 +39,7 @@ app.use(securityHeaders());
 app.use(cors(corsOptions()));
 app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ extended: true }));
+app.use(requestLogger);
 
 // Rate limiting (env'den yapılandırılır; testler RATE_LIMIT_DISABLED kullanabilir)
 const rl = rateLimitConfig();
@@ -78,6 +81,7 @@ app.use('/api/public', publicRoutes);
 app.use('/api/upload', uploadRoutes);
 app.use('/api/favorites', favoriteRoutes);
 app.use('/api/dashboard', dashboardRoutes);
+app.use('/api/admin', adminRoutes);
 
 app.get('/api/health', (req, res) => {
   res.json({ status: 'ok' });

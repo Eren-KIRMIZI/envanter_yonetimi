@@ -4,6 +4,8 @@
 // Guvenlik: internal hatalarin detayi (stack, sql mesaji vb.) production'da
 // istemciye asla gonderilmez; yalnizca sunucu loguna yazilir.
 
+const logger = require('./logger');
+
 const DEFAULT_CODES = {
   400: 'bad_request',
   401: 'unauthorized',
@@ -88,7 +90,7 @@ function errorHandler(err, req, res, next) {
     return error(res, err.status, err.message);
   }
 
-  console.error('Unhandled error:', err);
+  logger.error('Unhandled error', err);
   return error(res, 500, internalMessage(err), 'internal_error');
 }
 

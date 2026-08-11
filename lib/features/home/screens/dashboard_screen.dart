@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:intl/intl.dart';
 import '../../../shared/providers/auth_provider.dart';
+import '../../../shared/providers/app_provider.dart';
 import '../../../shared/widgets/app_widgets.dart';
+import '../../../shared/widgets/skeleton.dart';
 import '../../../core/theme/app_theme.dart';
 import '../services/dashboard_service.dart';
 import '../../products/providers/product_provider.dart';
@@ -10,6 +12,7 @@ import '../../products/providers/sales_provider.dart';
 import '../../products/providers/favorites_provider.dart';
 import '../../credit/providers/credit_provider.dart';
 import '../../products/screens/add_product_screen.dart';
+import '../../products/screens/product_detail_screen.dart';
 import '../../credit/screens/add_credit_screen.dart';
 import '../../scanner/screens/scanner_screen.dart';
 
@@ -75,6 +78,20 @@ class _DashboardScreenState extends State<DashboardScreen> {
     return v is num ? v.toDouble() : 0;
   }
 
+  // Sıralama/kritik stok satırlarından ürün detayına git
+  void _openProduct(Map<String, dynamic> item) {
+    final rawId = (item['product_id'] ?? item['id']).toString();
+    if (rawId.isEmpty || rawId == 'null') return;
+    final products = context.read<ProductProvider>().products;
+    final match = products.where((p) => p.id == rawId).toList();
+    if (match.isEmpty) return;
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => ProductDetailScreen(product: match.first),
+      ),
+    );
+  }
+
   double get _todayProfit => _num(_summary['today'], 'profit');
   int get _todayCount => (_summary['today']?['count'] as int?) ?? 0;
   double get _monthAmount => _num(_summary['month'], 'amount');
@@ -101,7 +118,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
         color: AppTheme.primaryColor,
         onRefresh: _loadData,
         child: _isLoading
-            ? const Center(child: CircularProgressIndicator())
+            ? _buildSkeleton()
             : Center(
                 child: ConstrainedBox(
                   constraints:
@@ -133,6 +150,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                           items: _topProducts,
                           subtitleOf: (item) =>
                               '${_num(item, 'quantity').toStringAsFixed(0)} adet • ₺${_num(item, 'total').toStringAsFixed(2)}',
+                          onItemTap: _openProduct,
                         ),
                       ],
                       if (_topProfitProducts.isNotEmpty) ...[
@@ -144,6 +162,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                           subtitleOf: (item) =>
                               '₺${_num(item, 'profit').toStringAsFixed(2)} kâr • ${_num(item, 'quantity').toStringAsFixed(0)} adet',
                           accent: AppTheme.successColor,
+                          onItemTap: _openProduct,
                         ),
                       ],
                       if (_slowProducts.isNotEmpty) ...[
@@ -155,6 +174,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                           subtitleOf: (item) =>
                               'Stok: ${_num(item, 'stock').toStringAsFixed(0)} ${item['unit']}',
                           accent: Colors.grey,
+                          onItemTap: _openProduct,
                         ),
                       ],
                       if (_topCustomers.isNotEmpty) ...[
@@ -173,6 +193,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                             ),
                           ),
                           accent: AppTheme.warningColor,
+                          onItemTap: (item) => _goTo(2),
                         ),
                       ],
                       const SizedBox(height: AppTheme.md),
@@ -182,6 +203,90 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   ),
                 ),
               ),
+      ),
+    );
+  }
+
+  // MARK: - Yükleme iskeleti (skeleton)
+
+  Widget _buildSkeleton() {
+    final isWide = AppTheme.isWide(context);
+    return Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: AppTheme.containerMaxWidth),
+        child: SkeletonPulse(
+          child: ListView(
+            physics: const NeverScrollableScrollPhysics(),
+            padding: EdgeInsets.symmetric(
+              horizontal: isWide ? AppTheme.md : AppTheme.gutter,
+              vertical: isWide ? AppTheme.md : AppTheme.sm,
+            ),
+            children: [
+              // Header
+              const Row(
+                children: [
+                  SkeletonBox(width: 44, height: 44, radius: AppTheme.radiusFull),
+                  SizedBox(width: AppTheme.sm),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        SkeletonBox(
+                          height: 12,
+                          width: 90,
+                          radius: AppTheme.radiusLg,
+                        ),
+                        SizedBox(height: 6),
+                        SkeletonBox(
+                          height: 16,
+                          width: 160,
+                          radius: AppTheme.radiusLg,
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: AppTheme.md),
+              // Hero kart
+              const SkeletonBox(height: 170),
+              const SizedBox(height: AppTheme.sm),
+              // Bento grid (2x2)
+              const Row(
+                children: [
+                  Expanded(child: SkeletonBox(height: 92)),
+                  SizedBox(width: AppTheme.sm),
+                  Expanded(child: SkeletonBox(height: 92)),
+                ],
+              ),
+              const SizedBox(height: AppTheme.sm),
+              const Row(
+                children: [
+                  Expanded(child: SkeletonBox(height: 92)),
+                  SizedBox(width: AppTheme.sm),
+                  Expanded(child: SkeletonBox(height: 92)),
+                ],
+              ),
+              const SizedBox(height: AppTheme.md),
+              // Hızlı işlemler
+              const Row(
+                children: [
+                  Expanded(child: SkeletonBox(height: 88)),
+                  SizedBox(width: AppTheme.sm),
+                  Expanded(child: SkeletonBox(height: 88)),
+                  SizedBox(width: AppTheme.sm),
+                  Expanded(child: SkeletonBox(height: 88)),
+                ],
+              ),
+              const SizedBox(height: AppTheme.md),
+              // Trend kartı
+              const SkeletonBox(height: 240),
+              const SizedBox(height: AppTheme.md),
+              // Ay karşılaştırma kartı
+              const SkeletonBox(height: 150),
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -369,7 +474,19 @@ class _DashboardScreenState extends State<DashboardScreen> {
     );
   }
 
-  // MARK: - Bento grid (2x2 / 4'lü)
+  // MARK: - Bento grid (2x2 / 4'lü, tıklanabilir KPI kartları)
+
+  void _goTo(int index) {
+    // Employee rolü yalnızca kendi sekmesine yönlendirilir (Raporlar gizli).
+    final isEmployee = Provider.of<AuthProvider>(context, listen: false).isEmployee;
+    if (isEmployee && index != 0 && index != 1) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Bu bölüm yalnızca yönetici içindir.')),
+      );
+      return;
+    }
+    context.read<AppProvider>().setCurrentIndex(index);
+  }
 
   Widget _buildBentoGrid() {
     final products = Provider.of<ProductProvider>(context).products;
@@ -383,24 +500,28 @@ class _DashboardScreenState extends State<DashboardScreen> {
         accent: AppTheme.secondaryContainer,
         label: 'Toplam Ürün',
         value: '${products.length}',
+        onTap: () => _goTo(1),
       ),
       _BentoCard(
         icon: Icons.category,
         accent: AppTheme.primaryContainer,
         label: 'Kategori',
         value: '$categories',
+        onTap: () => _goTo(1),
       ),
       _BentoCard(
         icon: Icons.shopping_cart,
         accent: AppTheme.tertiaryContainer,
         label: 'Bugünkü Satış',
         value: '${_todayCount}',
+        onTap: () => _goTo(3),
       ),
       _BentoCard(
         icon: Icons.account_balance_wallet,
         accent: const Color(0xFF0F9D58),
         label: 'Aylık Gelir',
         value: '₺${_compact(_monthAmount)}',
+        onTap: () => _goTo(3),
       ),
     ];
 
@@ -802,6 +923,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
             return ListTile(
               dense: true,
               contentPadding: EdgeInsets.zero,
+              onTap: () => _openProduct(low),
               leading: Container(
                 width: 40,
                 height: 40,
@@ -856,6 +978,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
     required List<Map<String, dynamic>> items,
     required String Function(Map<String, dynamic>) subtitleOf,
     Widget Function(Map<String, dynamic>)? trailingOf,
+    void Function(Map<String, dynamic>)? onItemTap,
     Color accent = AppTheme.primaryColor,
     IconData icon = Icons.emoji_events,
   }) {
@@ -875,6 +998,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
             return ListTile(
               dense: true,
               contentPadding: EdgeInsets.zero,
+              onTap: onItemTap == null ? null : () => onItemTap(item),
               leading: CircleAvatar(
                 radius: 18,
                 backgroundColor: index < 3
@@ -932,6 +1056,11 @@ class _DashboardScreenState extends State<DashboardScreen> {
             return ListTile(
               dense: true,
               contentPadding: EdgeInsets.zero,
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (_) => ProductDetailScreen(product: p),
+                ),
+              ),
               leading: CircleAvatar(
                 radius: 18,
                 backgroundColor:
@@ -981,68 +1110,85 @@ class _BentoCard extends StatelessWidget {
   final Color accent;
   final String label;
   final String value;
+  final VoidCallback? onTap;
 
   const _BentoCard({
     required this.icon,
     required this.accent,
     required this.label,
     required this.value,
+    this.onTap,
   });
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(AppTheme.sm),
-      decoration: BoxDecoration(
-        color: AppTheme.surfaceContainerLowest,
+    final tappable = onTap != null;
+    return Material(
+      color: AppTheme.surfaceContainerLowest,
+      borderRadius: BorderRadius.circular(AppTheme.radiusXl),
+      child: InkWell(
+        onTap: onTap,
         borderRadius: BorderRadius.circular(AppTheme.radiusXl),
-        border: Border.all(color: const Color(0x1AC4C6CF)),
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0x0A000613),
-            blurRadius: 16,
-            offset: Offset(0, 4),
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Container(
-                width: 32,
-                height: 32,
-                decoration: BoxDecoration(
-                  color: accent.withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(AppTheme.radiusLg),
-                ),
-                child: Icon(icon, size: 18, color: accent),
-              ),
-              const SizedBox(width: AppTheme.base),
-              Expanded(
-                child: Text(
-                  label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: AppTheme.onSurfaceVariant,
-                        fontSize: 13,
-                      ),
-                ),
+        child: Container(
+          padding: const EdgeInsets.all(AppTheme.sm),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(AppTheme.radiusXl),
+            border: Border.all(color: const Color(0x1AC4C6CF)),
+            boxShadow: const [
+              BoxShadow(
+                color: Color(0x0A000613),
+                blurRadius: 16,
+                offset: Offset(0, 4),
               ),
             ],
           ),
-          const SizedBox(height: AppTheme.base),
-          Text(
-            value,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                  fontWeight: FontWeight.w700,
-                ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Container(
+                    width: 32,
+                    height: 32,
+                    decoration: BoxDecoration(
+                      color: accent.withValues(alpha: 0.12),
+                      borderRadius: BorderRadius.circular(AppTheme.radiusLg),
+                    ),
+                    child: Icon(icon, size: 18, color: accent),
+                  ),
+                  const SizedBox(width: AppTheme.base),
+                  Expanded(
+                    child: Text(
+                      label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                            color: AppTheme.onSurfaceVariant,
+                            fontSize: 13,
+                          ),
+                    ),
+                  ),
+                  if (tappable)
+                    Icon(
+                      Icons.chevron_right,
+                      size: 18,
+                      color: AppTheme.onSurfaceVariant
+                          .withValues(alpha: 0.6),
+                    ),
+                ],
+              ),
+              const SizedBox(height: AppTheme.base),
+              Text(
+                value,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: Theme.of(context).textTheme.headlineMedium?.copyWith(
+                      fontWeight: FontWeight.w700,
+                    ),
+              ),
+            ],
           ),
-        ],
+        ),
       ),
     );
   }

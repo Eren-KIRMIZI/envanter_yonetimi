@@ -1,9 +1,13 @@
 const express = require('express');
 const pool = require('../db');
 const { requireAuth } = require('../middleware/auth');
+const { idParamValidator } = require('../middleware/validate');
 const { error } = require('../utils/errors');
 
 const router = express.Router();
+
+// :productId tasiyan rotalarda id dogrulamasi (gecersiz id -> 404)
+router.param('productId', idParamValidator());
 
 // Kullanicinin favori urunleri
 router.get('/', requireAuth, async (req, res) => {
@@ -19,12 +23,24 @@ router.get('/', requireAuth, async (req, res) => {
   }
 });
 
-// Favoriye ekle
+// Favoriye ekle (yalnizca kendi aktif urunleri; baska isletmenin urunu reddedilir)
 router.post('/:productId', requireAuth, async (req, res) => {
   try {
+    const pid = Number(req.params.productId);
+    if (!Number.isFinite(pid) || pid <= 0) {
+      return error(res, 404, 'Ürün bulunamadı');
+    }
+    // Sahiplik kontrolu: olmayan ve baskasina ait urun ayni 404'u alir (oracle yok).
+    const prod = await pool.query(
+      'SELECT id FROM products WHERE id=$1 AND is_active=true AND created_by=$2',
+      [pid, req.user.id]
+    );
+    if (prod.rowCount === 0) {
+      return error(res, 404, 'Ürün bulunamadı');
+    }
     await pool.query(
       'INSERT INTO favorites (user_id, product_id) VALUES ($1,$2) ON CONFLICT DO NOTHING',
-      [req.user.id, Number(req.params.productId)]
+      [req.user.id, pid]
     );
     res.json({ success: true });
   } catch (e) {

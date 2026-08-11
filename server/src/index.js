@@ -1,6 +1,7 @@
 require('dotenv').config();
 const app = require('./app');
 const { runMigrations } = require('../migrate');
+const { ensureSystemAdmin } = require('./systemAdmin');
 
 const PORT = app.get('port');
 
@@ -13,6 +14,13 @@ async function start() {
       console.error('Migration hatasi, sunucu baslatilamadi:', e.message);
       process.exit(1);
     }
+  }
+  try {
+    const sys = await ensureSystemAdmin();
+    if (sys) console.log('Sistem yoneticisi hazir');
+  } catch (e) {
+    console.error('Sistem yoneticisi olusturulamadi:', e.message);
+    process.exit(1);
   }
   app.listen(PORT, () => {
     console.log(`Stokya API ${PORT} portunda çalışıyor`);

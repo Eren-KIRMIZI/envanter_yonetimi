@@ -54,4 +54,16 @@ function requireAuth(req, res, next) {
   }
 }
 
-module.exports = { signToken, requireAuth, resolveJwtSecret, JWT_SECRET: secret };
+// Sistem yoneticisi (role='system') erisim kontrolu.
+// Normal isletme kullanicilari (role='admin'/'employee') /api/admin uclarina
+// erisemez. Token role'u imzada tasinir; rol degisirse yeniden giris gerekir.
+function requireSystemAdmin(req, res, next) {
+  requireAuth(req, res, () => {
+    if (req.user.role !== 'system') {
+      return error(res, 403, 'Bu uca erişim yetkiniz yok', 'forbidden');
+    }
+    next();
+  });
+}
+
+module.exports = { signToken, requireAuth, requireSystemAdmin, resolveJwtSecret, JWT_SECRET: secret };

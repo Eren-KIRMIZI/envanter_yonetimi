@@ -1,5 +1,6 @@
 const express = require('express');
 const pool = require('../db');
+const { idParamValidator } = require('../middleware/validate');
 const { mapUser, mapProduct } = require('../helpers');
 const { error } = require('../utils/errors');
 const cache = require('../cache');
@@ -11,6 +12,9 @@ const router = express.Router();
 // PostgreSQL'dir; urun degisimlerinde cache temizlenir (bkz. invalidateBusiness).
 
 const PUBLIC_TTL = 60;
+
+// :id tasiyan public rotalarda da id dogrulamasi (gecersiz id -> 404)
+router.param('id', idParamValidator());
 
 // Urun katalogu — tum isletmelerin aktif urunleri (public)
 router.get('/products', async (req, res) => {

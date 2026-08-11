@@ -163,6 +163,8 @@ npm run initdb           # YIKICI: şemayı sıfırdan kurar (schema.sql — ver
 | `PUBLIC_RATE_LIMIT_MAX` | `300` | Herkese açık uçlar için dakika başına istek limiti |
 | `MAX_UPLOAD_MB` | `10` | Tek görsel yükleme boyut limiti (bayt cinsinden değil, MB) |
 | `TRUST_PROXY` | `false` | Reverse proxy arkasındaysa `true` — rate limit gerçek IP'yi doğru sayar |
+| `SYSTEM_ADMIN_EMAIL` | *(boş)* | Verilirse açılışta `role=system` yönetici kullanıcısı oluşturulur (`/api/admin` uçları) |
+| `SYSTEM_ADMIN_PASSWORD` | *(boş)* | Sistem yöneticisi şifresi (en az 8 karakter; ikisi birlikte verilmelidir) |
 
 > `JWT_SECRET` tanımlı değilse geliştirme varsayılanı (`stokya-dev-secret`) kullanılır; `NODE_ENV=production` iken tanımsızsa sunucu başlamaz.
 
@@ -193,9 +195,11 @@ flutter run --dart-define=API_URL=http://localhost:3000/api
 |---|---|---|
 | Backend birim | `cd server && npm run test:unit` | Saf birim testleri; DB/sunucu gerektirmez |
 | Backend entegrasyon | `cd server && npm run test:integration` | `stokya_test` DB'sini otomatik kurar, ephemeral portta API'ye istek atar (PostgreSQL gerekli) |
-| Backend birim + entegrasyon | `cd server && npm test` | Yukarıdaki ikisi birlikte |
+| Backend güvenlik | `cd server && npm run test:security` | OWASP odaklı: auth/token, IDOR, tenant izolasyonu, SQL injection, upload saldırıları |
+| Backend birim + entegrasyon + güvenlik | `cd server && npm test` | Yukarıdaki üçü birlikte |
 | Backend E2E (smoke) | `cd server && npm run test:e2e` | **Sunucu açıkken** çalışır (`npm start`); canlı API'ye istek atar, oluşturduğu verileri sonunda temizler |
 | Tüm backend testleri | `cd server && npm run test:all` | birim + entegrasyon + e2e |
+| Backend load/perf | `cd server && npm run test:load` | `stokya_test` DB'sinde ephemeral portta okuma-ağırlıklı yük testi; RPS, avg/p95/p99 (istemci + sunucu `MetricsStore`), hata oranı. Parametreler: `--total=500 --concurrency=20 --p95=800 --errorPct=1`. Cache kapalı senaryo: `CACHE_ENABLED=false`. Eşik aşılırsa çıkış kodu 1 |
 | Flutter birim/widget testleri | `flutter test` | Model ayrıştırma, BaseProvider, offline kuyruk (dedup, retry, 401/500/4xx davranışı, `clientOpId` idempotency), hata sınıfları, QR kart widget'ı |
 | Flutter app boot (entegrasyon) | `flutter test integration_test -d <cihaz>` | Gerçek cihaz/emülatörde uygulamanın hatasız başladığını doğrular (Android/Windows) |
 | Statik analiz | `flutter analyze` | 0 hata hedefi |
@@ -291,6 +295,11 @@ Hata biçimi: `{"error": {"code": "...", "message": "..."}}`.
 |---|---|---|
 | GET | `/api/health` | Sağlık kontrolü |
 
+### Sistem Yönetimi — **yalnızca `role=system`** (normal işletme kullanıcılarına kapalı)
+| Yöntem | Yol | Açıklama |
+|---|---|---|
+| GET | `/api/admin/monitoring` | API latency (avg/P95/P99) + hata oranları, DB sağlığı/bağlantıları, cache durumu, sunucu (uptime, bellek). Auth'suz `401`, işletme kullanıcısıyla `403` |
+
 ---
 
 ## ⚡ Performans
@@ -324,6 +333,9 @@ Hata biçimi: `{"error": {"code": "...", "message": "..."}}`.
 - **Güvenlik başlıkları (helmet):** `X-Content-Type-Options: nosniff`, `Referrer-Policy`, `Permissions-Policy`, `X-Frame-Options` vb. tüm yanıtlara eklenir; production'da HSTS de aktif; `X-Powered-By` kaldırılır.
 - **Upload doğrulaması magic-bytes ile:** MIME başlığına güvenilmez; dosya imzası (JPEG `FF D8 FF`, PNG, GIF, WEBP) `detectImageType` ile doğrulanır. Farklı imzayla yalan `image/*` MIME gönderilirse `400 unsupported_file_type`. Dosya adı `crypto.randomBytes` ile üretilir — istemci adı kullanılmaz (path traversal / çakışma önlenir). Boyut 10 MB (tek) / 20 dosya (çoklu) ile sınırlıdır (`413` döner).
 - **Hata sızıntısı önleme:** production'da beklenmeyen `500` yanıtları genel mesaj döner (`Beklenmeyen bir hata oluştu`); iç hata ayrıntıları yalnızca geliştirme/testte görünür. Standart hata biçimi: `{ error: { code, message } }` (`invalid_json`, `payload_too_large`, `file_too_large`, `validation_error`, ...).
+- **Hassas log temizliği:** tüm loglar `logger` üzerinden geçer — `password`, `token`, `authorization`, `secret` gibi alanlar maskelenir (`[REDACTED]`), hata mesajlarındaki `Bearer xxxx` izleri temizlenir, uzun değerler kırpılır. İstek logu yalnızca method/yol/durum/süre içerir (query string ve gövde asla loglanmaz).
 - **SQL injection:** tüm sorgular parametrelidir (`$1`, `$2`...); kullanıcıdan gelen hiçbir değer SQL'e dize birleştirmeyle eklenmez.
+- **ID doğrulaması:** `:id` / `:productId` taşıyan tüm rotalar önce `validId` ile doğrulanır — metin, `NaN`, negatif veya güvenli olmayan büyük id'ler sorguya girmeden `404` döner (PostgreSQL hata mesajı sızdırılmaz).
+- **Kullanıcı numaralandırma önlenir:** login, kayıtlı/kayıtsız e-posta ve yanlış şifre için aynı genel `401 invalid_credentials` mesajını döner; favori ekleme yalnızca kendi aktif ürünlerine izin verir (başka işletmenin ürününe `404`).
 - **Yazma atomikliği:** satış, stok, veresiye, iade ve tahsilatlar tek PostgreSQL transaction'ında çalışır; başarısızlıkta tam rollback (ör. çok kalemli veresiyede ikinci kalemin stoku yetmezse birinci kalemin düşümü de geri alınır). Stok satırları `FOR UPDATE` ile kilitlenir — eşzamanlı istekler stoku asla negatife çekemez.
 - Yüklemeler yalnızca `image/*` imzası kabul eder ve benzersiz dosya adıyla disk'e yazılır.

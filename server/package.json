@@ -8,11 +8,13 @@
     "dev": "node --watch src/index.js",
     "migrate": "node migrate.js",
     "migrate:dry": "node migrate.js --dry-run",
-    "test": "node --test \"test/unit/**/*.test.js\" \"test/integration/**/*.test.js\"",
+    "test": "node --test \"test/unit/**/*.test.js\" \"test/integration/**/*.test.js\" \"test/security/**/*.test.js\"",
     "test:unit": "node --test \"test/unit/**/*.test.js\"",
     "test:integration": "node --test \"test/integration/**/*.test.js\"",
+    "test:security": "node --test \"test/security/**/*.test.js\"",
     "test:e2e": "node --test \"test/e2e/**/*.test.js\"",
-    "test:all": "node --test \"test/unit/**/*.test.js\" \"test/integration/**/*.test.js\" \"test/e2e/**/*.test.js\"",
+    "test:all": "node --test \"test/unit/**/*.test.js\" \"test/integration/**/*.test.js\" \"test/security/**/*.test.js\" \"test/e2e/**/*.test.js\"",
+    "test:load": "node scripts/loadtest.js",
     "initdb": "psql -U postgres -h localhost -d stokya -f schema.sql"
   },
   "dependencies": {

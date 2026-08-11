@@ -7,6 +7,7 @@ import 'package:flutter/foundation.dart';
 import '../../../shared/providers/auth_provider.dart';
 import '../../../shared/widgets/barcode_scanner_page.dart';
 import '../../../shared/widgets/usb_barcode_listener.dart';
+import '../../../shared/widgets/skeleton.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../../core/errors/app_exception.dart';
@@ -109,9 +110,7 @@ class _ProductsScreenState extends State<ProductsScreen>
 
                 // Products
                 if (productProvider.isLoading)
-                  const SliverFillRemaining(
-                    child: Center(child: CircularProgressIndicator()),
-                  )
+                  _buildProductsSkeleton()
                 else if (productProvider.errorMessage != null)
                   SliverFillRemaining(
                     child: _buildErrorState(productProvider),
@@ -333,6 +332,47 @@ class _ProductsScreenState extends State<ProductsScreen>
     );
   }
 
+  Widget _buildProductsSkeleton() {
+    return SliverToBoxAdapter(
+      child: SkeletonPulse(
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            children: [
+              for (var i = 0; i < 8; i++) ...[
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 6),
+                  child: Row(
+                    children: [
+                      const SkeletonBox(width: 70, height: 70, radius: 12),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const SkeletonBox(
+                              height: 14,
+                              width: double.infinity,
+                            ),
+                            const SizedBox(height: 8),
+                            const SkeletonBox(height: 11, width: 120),
+                            const SizedBox(height: 10),
+                            const SkeletonBox(height: 14, width: 90, radius: 6),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 6),
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   Widget _buildErrorState(ProductProvider productProvider) {
     return Center(
       child: Column(
@@ -446,6 +486,21 @@ class _ProductsScreenState extends State<ProductsScreen>
             Text(
               'Farklı anahtar kelimeler deneyin',
               style: TextStyle(color: Colors.grey[600]),
+            ),
+            const SizedBox(height: 16),
+            if (_recentSearches.isNotEmpty)
+              Text(
+                'Son aramalarınızdan biri işe yarayabilir',
+                style: TextStyle(color: Colors.grey[600], fontSize: 12),
+              ),
+            const SizedBox(height: 12),
+            OutlinedButton.icon(
+              onPressed: () {
+                _searchController.clear();
+                _onSearchChanged('');
+              },
+              icon: const Icon(Icons.clear),
+              label: const Text('Aramayı Temizle'),
             ),
           ],
         ),

@@ -1,12 +1,16 @@
 const express = require('express');
 const pool = require('../db');
 const { requireAuth } = require('../middleware/auth');
+const { idParamValidator } = require('../middleware/validate');
 const { mapSale } = require('../helpers');
 const { error } = require('../utils/errors');
 const cache = require('../cache');
 const { parsePagination, paginated } = require('../pagination');
 
 const router = express.Router();
+
+// :id tasiyan tum rotalarda id dogrulamasi (gecersiz id -> 404, sorguya girmeden)
+router.param('id', idParamValidator());
 
 // Tüm satışlar (en yeni önce) — kullanıcıya özel
 router.get('/', requireAuth, async (req, res) => {

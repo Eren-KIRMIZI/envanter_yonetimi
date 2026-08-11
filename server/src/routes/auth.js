@@ -4,6 +4,7 @@ const pool = require('../db');
 const { signToken, requireAuth } = require('../middleware/auth');
 const { mapUser } = require('../helpers');
 const { error } = require('../utils/errors');
+const logger = require('../utils/logger');
 
 const router = express.Router();
 
@@ -34,7 +35,7 @@ router.post('/register', async (req, res) => {
     const token = signToken(result.rows[0]);
     res.json({ token, user });
   } catch (e) {
-    console.error('register error:', e);
+    logger.error('register error', e);
     return error(res, 500, 'Kayıt işlemi sırasında hata oluştu');
   }
 });
@@ -45,12 +46,13 @@ router.post('/login', async (req, res) => {
     const normalized = String(email || '').toLowerCase().trim();
     const result = await pool.query('SELECT * FROM users WHERE email = $1', [normalized]);
     if (result.rowCount === 0) {
-      return error(res, 401, 'Bu email adresi ile kayıtlı kullanıcı bulunamadı.', 'user_not_found');
+      // Kullanici var/yok ayrimini sizdirmamak icin ayni genel mesaj.
+      return error(res, 401, 'Geçersiz email veya şifre.', 'invalid_credentials');
     }
     const row = result.rows[0];
     const ok = await bcrypt.compare(String(password || ''), row.password_hash);
     if (!ok) {
-      return error(res, 401, 'Hatalı şifre girdiniz.', 'invalid_credentials');
+      return error(res, 401, 'Geçersiz email veya şifre.', 'invalid_credentials');
     }
     if (!row.is_active) {
       return error(res, 403, 'Hesap devre dışı bırakılmış.', 'account_disabled');
@@ -61,7 +63,7 @@ router.post('/login', async (req, res) => {
     const token = signToken(row);
     res.json({ token, user });
   } catch (e) {
-    console.error('login error:', e);
+    logger.error('login error', e);
     return error(res, 500, 'Giriş yapılırken hata oluştu');
   }
 });
@@ -72,7 +74,7 @@ router.get('/me', requireAuth, async (req, res) => {
     if (result.rowCount === 0) return error(res, 404, 'Kullanıcı bulunamadı');
     res.json({ user: mapUser(result.rows[0]) });
   } catch (e) {
-    console.error('me error:', e);
+    logger.error('me error', e);
     return error(res, 500, 'Kullanıcı bilgileri yüklenirken hata oluştu');
   }
 });
@@ -90,7 +92,7 @@ router.post('/change-password', requireAuth, async (req, res) => {
     await pool.query('UPDATE users SET password_hash = $1 WHERE id = $2', [hash, req.user.id]);
     res.json({ success: true });
   } catch (e) {
-    console.error('change-password error:', e);
+    logger.error('change-password error', e);
     return error(res, 500, 'Şifre güncellenirken hata oluştu');
   }
 });
@@ -116,7 +118,7 @@ router.post('/change-email', requireAuth, async (req, res) => {
     const updated = await pool.query('SELECT * FROM users WHERE id = $1', [req.user.id]);
     res.json({ user: mapUser(updated.rows[0]) });
   } catch (e) {
-    console.error('change-email error:', e);
+    logger.error('change-email error', e);
     return error(res, 500, 'E-posta güncellenirken hata oluştu');
   }
 });
@@ -146,7 +148,7 @@ router.put('/profile', requireAuth, async (req, res) => {
     const updated = await pool.query('SELECT * FROM users WHERE id = $1', [req.user.id]);
     res.json({ user: mapUser(updated.rows[0]) });
   } catch (e) {
-    console.error('profile error:', e);
+    logger.error('profile error', e);
     return error(res, 500, 'Profil güncellenirken hata oluştu');
   }
 });
