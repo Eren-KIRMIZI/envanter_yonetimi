@@ -74,7 +74,7 @@ dependencies:
   file_picker: ^8.1.2
   
   # Audio feedback
-  audioplayers: ^6.1.0
+  audioplayers: ^6.8.1
   
   # Local Notifications
   flutter_local_notifications: ^18.0.1
