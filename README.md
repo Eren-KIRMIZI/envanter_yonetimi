@@ -158,6 +158,11 @@ npm run initdb           # YIKICI: şemayı sıfırdan kurar (schema.sql — ver
 | `SKIP_MIGRATIONS` | *(boş)* | `true` ise açılışta migration çalışmaz |
 | `REDIS_URL` | `redis://localhost:6379` | Redis / Memurai adresi (cache) |
 | `CACHE_ENABLED` | `true` | `false` ise cache katmanı tamamen kapanır (fail-open) |
+| `CORS_ORIGINS` | *(geliştirmede hepsi açık)* | Virgülle ayrılmış izinli origin listesi; **production'da boşsa CORS tamamen kapalıdır** |
+| `AUTH_RATE_LIMIT_MAX` | `20` | Login/register için pencere başına istek limiti (brute-force koruması) |
+| `PUBLIC_RATE_LIMIT_MAX` | `300` | Herkese açık uçlar için dakika başına istek limiti |
+| `MAX_UPLOAD_MB` | `10` | Tek görsel yükleme boyut limiti (bayt cinsinden değil, MB) |
+| `TRUST_PROXY` | `false` | Reverse proxy arkasındaysa `true` — rate limit gerçek IP'yi doğru sayar |
 
 > `JWT_SECRET` tanımlı değilse geliştirme varsayılanı (`stokya-dev-secret`) kullanılır; `NODE_ENV=production` iken tanımsızsa sunucu başlamaz.
 
@@ -191,7 +196,7 @@ flutter run --dart-define=API_URL=http://localhost:3000/api
 | Backend birim + entegrasyon | `cd server && npm test` | Yukarıdaki ikisi birlikte |
 | Backend E2E (smoke) | `cd server && npm run test:e2e` | **Sunucu açıkken** çalışır (`npm start`); canlı API'ye istek atar, oluşturduğu verileri sonunda temizler |
 | Tüm backend testleri | `cd server && npm run test:all` | birim + entegrasyon + e2e |
-| Flutter birim/widget testleri | `flutter test` | Model ayrıştırma, BaseProvider, offline kuyruk, hata sınıfları, QR kart widget'ı |
+| Flutter birim/widget testleri | `flutter test` | Model ayrıştırma, BaseProvider, offline kuyruk (dedup, retry, 401/500/4xx davranışı, `clientOpId` idempotency), hata sınıfları, QR kart widget'ı |
 | Flutter app boot (entegrasyon) | `flutter test integration_test -d <cihaz>` | Gerçek cihaz/emülatörde uygulamanın hatasız başladığını doğrular (Android/Windows) |
 | Statik analiz | `flutter analyze` | 0 hata hedefi |
 
@@ -235,6 +240,8 @@ Hata biçimi: `{"error": {"code": "...", "message": "..."}}`.
 | GET | `/product/:productId/stats` | Haftalık/aylık/yıllık istatistikler |
 | POST | `/` | Satış ekle (`saleType`: `cash`/`card`/`credit`; stok atomik düşer) |
 | POST | `/:id/refund` | İade/iptal (stok atomik geri yüklenir; veresiye satışları iade edilemez) |
+
+> **İdempotency:** Satış, veresiye ve ödeme istekleri isteğe bağlı `clientOpId` alanı kabul eder. Aynı `clientOpId` ile gelen tekrar (retry veya başka cihaz) sunucuda **yeni etki yaratmaz**; mevcut kayıt `Idempotent-Replay: true` başlığıyla 200 döner. Flutter offline kuyruğu da her işlemi benzersiz `clientOpId` ile gönderir — çevrimdışı tekrarlarda çift stok düşümü engellenir.
 
 ### Veresiye (`/api/credits`) — kendi işletmesine özel
 | Yöntem | Yol | Açıklama |
@@ -310,6 +317,13 @@ Hata biçimi: `{"error": {"code": "...", "message": "..."}}`.
 ## Güvenlik Notları
 
 - `server/.env`, `server/uploads/`, `node_modules/` ve Flutter derleme çıktıları `.gitignore` ile repo dışındadır.
-- Şifreler bcryptjs ile hashlenir; JWT 30 gün geçerli.
-- Production'da `JWT_SECRET` ortam değişkeni zorunludur (eksikse sunucu başlamaz).
-- Yüklemeler yalnızca `image/*` mimetype kabul eder ve benzersiz dosya adıyla disk'e yazılır.
+- Şifreler bcryptjs ile hashlenir; JWT 30 gün geçerli, `HS256` algoritmasına kilitlenir (alg confusion saldırıları reddedilir).
+- Production'da `JWT_SECRET` ortam değişkeni zorunludur; **en az 32 karakter** olmalıdır (eksikse sunucu başlamaz).
+- **Rate limiting (express-rate-limit):** tüm `/api` istekleri 15 dakikada 1000; `/api/auth` 15 dakikada 20; `/api/public` dakikada 300 istek ile sınırlanır. Aşımda `429` + `{ error: { code: 'rate_limited' } }` döner — brute-force ve tarayıcı/bot saldırılarını yavaşlatır.
+- **CORS:** production'da yalnızca `CORS_ORIGINS`'te listelenen originlere izin verilir; liste boşsa tarayıcıdan gelen istekler tamamen engellenir. Geliştirmede tüm originler yansıtılır.
+- **Güvenlik başlıkları (helmet):** `X-Content-Type-Options: nosniff`, `Referrer-Policy`, `Permissions-Policy`, `X-Frame-Options` vb. tüm yanıtlara eklenir; production'da HSTS de aktif; `X-Powered-By` kaldırılır.
+- **Upload doğrulaması magic-bytes ile:** MIME başlığına güvenilmez; dosya imzası (JPEG `FF D8 FF`, PNG, GIF, WEBP) `detectImageType` ile doğrulanır. Farklı imzayla yalan `image/*` MIME gönderilirse `400 unsupported_file_type`. Dosya adı `crypto.randomBytes` ile üretilir — istemci adı kullanılmaz (path traversal / çakışma önlenir). Boyut 10 MB (tek) / 20 dosya (çoklu) ile sınırlıdır (`413` döner).
+- **Hata sızıntısı önleme:** production'da beklenmeyen `500` yanıtları genel mesaj döner (`Beklenmeyen bir hata oluştu`); iç hata ayrıntıları yalnızca geliştirme/testte görünür. Standart hata biçimi: `{ error: { code, message } }` (`invalid_json`, `payload_too_large`, `file_too_large`, `validation_error`, ...).
+- **SQL injection:** tüm sorgular parametrelidir (`$1`, `$2`...); kullanıcıdan gelen hiçbir değer SQL'e dize birleştirmeyle eklenmez.
+- **Yazma atomikliği:** satış, stok, veresiye, iade ve tahsilatlar tek PostgreSQL transaction'ında çalışır; başarısızlıkta tam rollback (ör. çok kalemli veresiyede ikinci kalemin stoku yetmezse birinci kalemin düşümü de geri alınır). Stok satırları `FOR UPDATE` ile kilitlenir — eşzamanlı istekler stoku asla negatife çekemez.
+- Yüklemeler yalnızca `image/*` imzası kabul eder ve benzersiz dosya adıyla disk'e yazılır.

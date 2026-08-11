@@ -1,25 +1,43 @@
 const jwt = require('jsonwebtoken');
 const { error } = require('../utils/errors');
 
-// Production'da JWT_SECRET zorunludur; aksi halde token'lar forge edilebilir.
-const JWT_SECRET = process.env.JWT_SECRET;
-if (!JWT_SECRET) {
-  if (process.env.NODE_ENV === 'production') {
-    console.error('JWT_SECRET ortam değişkeni zorunludur. Sunucu başlatılmıyor.');
-    process.exit(1);
+// JWT secret çözümlemesi (saf; test edilebilir).
+// - Production'da JWT_SECRET zorunlu ve en az 32 karakterdir.
+// - Geliştirmede secret yoksa sabit geliştirme varsayılanı kullanılır.
+function resolveJwtSecret(nodeEnv, secret) {
+  if (secret) {
+    if (nodeEnv === 'production' && String(secret).length < 32) {
+      throw new Error(
+        'JWT_SECRET cok kisa. Production icin en az 32 karakter kullanin.'
+      );
+    }
+    return { secret: String(secret), devFallback: false };
+  }
+  if (nodeEnv === 'production') {
+    throw new Error('JWT_SECRET ortam degiskeni zorunludur. Sunucu baslatilmiyor.');
   }
   console.warn(
-    'UYARI: JWT_SECRET ortam değişkeni tanımlı değil. ' +
-      'Geliştirme varsayılanı kullanılıyor; production için mutlaka ayarlayın.'
+    'UYARI: JWT_SECRET ortam degiskeni tanimli degil. ' +
+      'Gelistirme varsayilani kullaniliyor; production icin mutlaka ayarlayin.'
   );
+  return { secret: 'stokya-dev-secret', devFallback: true };
 }
-const secret = JWT_SECRET || 'stokya-dev-secret';
+
+let resolved;
+try {
+  resolved = resolveJwtSecret(process.env.NODE_ENV, process.env.JWT_SECRET);
+} catch (e) {
+  console.error(e.message);
+  if (process.env.NODE_ENV === 'production') process.exit(1);
+  resolved = { secret: 'stokya-dev-secret', devFallback: true };
+}
+const secret = resolved.secret;
 
 function signToken(user) {
   return jwt.sign(
     { id: user.id, email: user.email, role: user.role },
     secret,
-    { expiresIn: '30d' }
+    { expiresIn: '30d', algorithm: 'HS256' }
   );
 }
 
@@ -28,11 +46,12 @@ function requireAuth(req, res, next) {
   const token = header.startsWith('Bearer ') ? header.slice(7) : null;
   if (!token) return error(res, 401, 'Yetkilendirme gerekli', 'auth_required');
   try {
-    req.user = jwt.verify(token, secret);
+    // algorithms: HS256 sabitlendi — alg confusion saldirilarini engeller.
+    req.user = jwt.verify(token, secret, { algorithms: ['HS256'] });
     next();
   } catch (e) {
     return error(res, 401, 'Geçersiz token', 'invalid_token');
   }
 }
 
-module.exports = { signToken, requireAuth, JWT_SECRET: secret };
+module.exports = { signToken, requireAuth, resolveJwtSecret, JWT_SECRET: secret };

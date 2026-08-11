@@ -68,8 +68,12 @@ CREATE TABLE sales (
   purchase_price DOUBLE PRECISION NOT NULL DEFAULT 0, -- satış anındaki alış fiyatı (kâr hesabı)
   status       TEXT NOT NULL DEFAULT 'completed', -- 'completed' | 'refunded'
   refunded_at  TIMESTAMPTZ,
-  refund_reason TEXT
+  refund_reason TEXT,
+  client_op_id TEXT
 );
+
+CREATE UNIQUE INDEX IF NOT EXISTS idx_sales_client_op
+  ON sales (created_by, client_op_id) WHERE client_op_id IS NOT NULL;
 
 CREATE TABLE credits (
   id               SERIAL PRIMARY KEY,
@@ -85,8 +89,12 @@ CREATE TABLE credits (
   status           TEXT NOT NULL DEFAULT 'active', -- 'active' | 'paid' | 'overdue'
   notes            TEXT NOT NULL DEFAULT '',
   created_by       INTEGER REFERENCES users(id),
-  payments         JSONB NOT NULL DEFAULT '[]'
+  payments         JSONB NOT NULL DEFAULT '[]',
+  client_op_id     TEXT
 );
+
+CREATE UNIQUE INDEX IF NOT EXISTS idx_credits_client_op
+  ON credits (created_by, client_op_id) WHERE client_op_id IS NOT NULL;
 
 CREATE TABLE notes (
   id                SERIAL PRIMARY KEY,

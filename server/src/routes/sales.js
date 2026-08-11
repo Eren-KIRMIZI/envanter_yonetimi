@@ -184,7 +184,9 @@ router.get('/product/:productId/stats', requireAuth, async (req, res) => {
   }
 });
 
-// Satış ekle (stok düşürme ve hareket kaydı aynı transaction içinde, atomik)
+// Satış ekle (stok düşürme ve hareket kaydı aynı transaction içinde, atomik).
+// clientOpId verilirse idempotenttir: aynı işlem iki kez gönderilirse ikinci
+// istek mevcut satışı döner, stok ikinci kez düşmez.
 router.post('/', requireAuth, async (req, res) => {
   const client = await pool.connect();
   try {
@@ -196,16 +198,52 @@ router.post('/', requireAuth, async (req, res) => {
       unitPrice,
       creditId = null,
       saleType = 'cash',
+      clientOpId,
     } = req.body || {};
 
-    const totalPrice = (quantity || 0) * (unitPrice || 0);
+    const qty = Number(quantity);
+    const uPrice = Number(unitPrice);
+    if (!Number.isFinite(qty) || qty <= 0) {
+      await client.query('ROLLBACK');
+      return error(res, 400, 'Miktar pozitif bir sayı olmalı', 'validation_error');
+    }
+    if (!Number.isFinite(uPrice) || uPrice < 0) {
+      await client.query('ROLLBACK');
+      return error(res, 400, 'Birim fiyat negatif olamaz', 'validation_error');
+    }
+    let pid = null;
+    if (productId != null && productId !== '') {
+      pid = Number(productId);
+      if (!Number.isFinite(pid)) {
+        await client.query('ROLLBACK');
+        return error(res, 400, 'Geçersiz ürün kimliği', 'validation_error');
+      }
+    }
+
+    const opId = clientOpId ? String(clientOpId).trim().slice(0, 200) : null;
+
+    // Idempotency: aynı işletmenin aynı clientOpId'si zaten işlenmişse mevcut
+    // satışı dön (stok zaten düşmüştür).
+    if (opId) {
+      const existing = await client.query(
+        'SELECT * FROM sales WHERE created_by=$1 AND client_op_id=$2',
+        [req.user.id, opId]
+      );
+      if (existing.rowCount > 0) {
+        await client.query('COMMIT');
+        res.set('Idempotent-Replay', 'true');
+        return res.status(200).json(mapSale(existing.rows[0]));
+      }
+    }
+
+    const totalPrice = qty * uPrice;
     let finalProductId = null;
     let purchasePrice = 0;
 
-    if (productId) {
+    if (pid) {
       const prod = await client.query(
         'SELECT id, stock, purchase_price FROM products WHERE id=$1 AND is_active=true AND created_by=$2 FOR UPDATE',
-        [Number(productId), req.user.id]
+        [pid, req.user.id]
       );
       if (prod.rowCount === 0) {
         await client.query('ROLLBACK');
@@ -214,11 +252,11 @@ router.post('/', requireAuth, async (req, res) => {
       finalProductId = prod.rows[0].id;
       purchasePrice = Number(prod.rows[0].purchase_price || 0);
       const currentStock = Number(prod.rows[0].stock || 0);
-      if (quantity > currentStock) {
+      if (qty > currentStock) {
         await client.query('ROLLBACK');
         return error(res, 400, 'Stok yetersiz', 'insufficient_stock');
       }
-      const newStock = currentStock - quantity;
+      const newStock = currentStock - qty;
       await client.query(
         'UPDATE products SET stock=$1, updated_at=now() WHERE id=$2',
         [newStock, finalProductId]
@@ -240,7 +278,7 @@ router.post('/', requireAuth, async (req, res) => {
             {
               date: new Date().toISOString(),
               type: 'sale',
-              quantity: -quantity,
+              quantity: -qty,
               reason: productName || '',
             },
           ]),
@@ -260,28 +298,49 @@ router.post('/', requireAuth, async (req, res) => {
       }
     }
 
-    const result = await client.query(
-      `INSERT INTO sales (product_id, product_name, quantity, unit_price, total_price, purchase_price, sale_date, created_by, credit_id, sale_type)
-       VALUES ($1,$2,$3,$4,$5,$9,now(),$6,$7,$8)
-       RETURNING *`,
-      [
-        finalProductId,
-        productName,
-        quantity,
-        unitPrice,
-        totalPrice,
-        req.user.id,
-        creditId ? Number(creditId) : null,
-        saleType,
-        purchasePrice,
-      ]
-    );
+    let result;
+    try {
+      result = await client.query(
+        `INSERT INTO sales (product_id, product_name, quantity, unit_price, total_price, purchase_price, sale_date, created_by, credit_id, sale_type, client_op_id)
+         VALUES ($1,$2,$3,$4,$5,$9,now(),$6,$7,$8,$10)
+         RETURNING *`,
+        [
+          finalProductId,
+          productName,
+          qty,
+          uPrice,
+          totalPrice,
+          req.user.id,
+          creditId ? Number(creditId) : null,
+          saleType,
+          purchasePrice,
+          opId,
+        ]
+      );
+    } catch (insertErr) {
+      // Eşzamanlı idempotent tekrar: unique çakışması. Tüm transaction geri
+      // alınır (stok değişikliği dahil), mevcut kayıt döndürülür.
+      if (insertErr.code === '23505' && opId) {
+        await client.query('ROLLBACK');
+        const existing = await pool.query(
+          'SELECT * FROM sales WHERE created_by=$1 AND client_op_id=$2',
+          [req.user.id, opId]
+        );
+        if (existing.rowCount > 0) {
+          res.set('Idempotent-Replay', 'true');
+          return res.status(200).json(mapSale(existing.rows[0]));
+        }
+      }
+      throw insertErr;
+    }
 
     await client.query('COMMIT');
     await cache.invalidateBusiness(req.user.id);
     res.status(201).json(mapSale(result.rows[0]));
   } catch (e) {
-    await client.query('ROLLBACK');
+    try {
+      await client.query('ROLLBACK');
+    } catch (_) {}
     console.error('sale create error:', e);
     return error(res, 500, 'Satış eklenirken hata oluştu');
   } finally {
@@ -320,10 +379,11 @@ router.post('/:id/refund', requireAuth, async (req, res) => {
       return error(res, 400, 'Ürünü olmayan satış iade edilemez', 'productless_refund_not_allowed');
     }
 
-    // Stoku geri yükle (satış hangi stok seviyesinden yapıldıysa oraya)
+    // Stoku geri yükle (satış hangi stok seviyesinden yapıldıysa oraya).
+    // Ürün soft-delete edilmiş olsa bile iade stoku geri yükler (atomik tutarlılık).
     const qty = Number(s.quantity || 0);
     const prod = await client.query(
-      'SELECT id, stock FROM products WHERE id=$1 AND is_active=true',
+      'SELECT id, stock FROM products WHERE id=$1',
       [s.product_id]
     );
     if (prod.rowCount > 0) {

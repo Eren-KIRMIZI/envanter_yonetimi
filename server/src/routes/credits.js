@@ -46,7 +46,8 @@ router.get('/', requireAuth, async (req, res) => {
   }
 });
 
-// Veresiye ekle (ürün çıkışı yapıldığı için stok düşürme + satış kaydı aynı transaction'da)
+// Veresiye ekle (ürün çıkışı yapıldığı için stok düşürme + satış kaydı aynı transaction'da).
+// clientOpId verilirse idempotenttir: tekrar gönderilirse mevcut veresiye döner.
 router.post('/', requireAuth, async (req, res) => {
   const client = await pool.connect();
   try {
@@ -59,28 +60,64 @@ router.post('/', requireAuth, async (req, res) => {
       totalAmount,
       dueDate = null,
       notes = '',
+      clientOpId,
     } = req.body || {};
 
     if (!customerName || totalAmount == null) {
       await client.query('ROLLBACK');
       return error(res, 400, 'Müşteri adı ve tutar gerekli', 'validation_error');
     }
+    const total = Number(totalAmount);
+    if (!Number.isFinite(total) || total < 0) {
+      await client.query('ROLLBACK');
+      return error(res, 400, 'Geçersiz tutar', 'validation_error');
+    }
 
-    const result = await client.query(
-      `INSERT INTO credits (customer_name, customer_surname, customer_phone, items, total_amount, paid_amount, remaining_amount, created_at, due_date, status, notes, created_by, payments)
-       VALUES ($1,$2,$3,$4,$5,0,$5,now(),$6,'active',$7,$8,'[]')
-       RETURNING *`,
-      [
-        customerName,
-        customerSurname,
-        customerPhone,
-        JSON.stringify(items || []),
-        totalAmount,
-        dueDate ? new Date(dueDate) : null,
-        notes,
-        req.user.id,
-      ]
-    );
+    const opId = clientOpId ? String(clientOpId).trim().slice(0, 200) : null;
+    if (opId) {
+      const existing = await client.query(
+        'SELECT * FROM credits WHERE created_by=$1 AND client_op_id=$2',
+        [req.user.id, opId]
+      );
+      if (existing.rowCount > 0) {
+        await client.query('COMMIT');
+        res.set('Idempotent-Replay', 'true');
+        return res.status(200).json(mapCredit(existing.rows[0]));
+      }
+    }
+
+    let result;
+    try {
+      result = await client.query(
+        `INSERT INTO credits (customer_name, customer_surname, customer_phone, items, total_amount, paid_amount, remaining_amount, created_at, due_date, status, notes, created_by, payments, client_op_id)
+         VALUES ($1,$2,$3,$4,$5,0,$5,now(),$6,'active',$7,$8,'[]',$9)
+         RETURNING *`,
+        [
+          customerName,
+          customerSurname,
+          customerPhone,
+          JSON.stringify(items || []),
+          total,
+          dueDate ? new Date(dueDate) : null,
+          notes,
+          req.user.id,
+          opId,
+        ]
+      );
+    } catch (insertErr) {
+      if (insertErr.code === '23505' && opId) {
+        await client.query('ROLLBACK');
+        const existing = await pool.query(
+          'SELECT * FROM credits WHERE created_by=$1 AND client_op_id=$2',
+          [req.user.id, opId]
+        );
+        if (existing.rowCount > 0) {
+          res.set('Idempotent-Replay', 'true');
+          return res.status(200).json(mapCredit(existing.rows[0]));
+        }
+      }
+      throw insertErr;
+    }
     const creditId = result.rows[0].id;
 
     for (const item of items || []) {
@@ -156,7 +193,9 @@ router.post('/', requireAuth, async (req, res) => {
     await cache.invalidateBusiness(req.user.id);
     res.status(201).json(mapCredit(result.rows[0]));
   } catch (e) {
-    await client.query('ROLLBACK');
+    try {
+      await client.query('ROLLBACK');
+    } catch (_) {}
     console.error('credit create error:', e);
     return error(res, 500, 'Veresiye eklenirken hata oluştu');
   } finally {
@@ -230,42 +269,66 @@ router.delete('/:id', requireAuth, async (req, res) => {
   }
 });
 
+// Ödeme ekle (satır kilitli tek transaction; aynı clientOpId tekrar işlenmez)
 router.post('/:id/payments', requireAuth, async (req, res) => {
+  const client = await pool.connect();
   try {
+    await client.query('BEGIN');
     const id = Number(req.params.id);
-    const { amount, method = 'cash', notes = '' } = req.body || {};
+    const { amount, method = 'cash', notes = '', clientOpId } = req.body || {};
 
-    const credit = await pool.query('SELECT * FROM credits WHERE id=$1 AND created_by=$2', [
-      id,
-      req.user.id,
-    ]);
+    const amt = Number(amount);
+    if (!Number.isFinite(amt) || amt <= 0) {
+      await client.query('ROLLBACK');
+      return error(res, 400, 'Ödeme tutarı pozitif bir sayı olmalı', 'validation_error');
+    }
+
+    const credit = await client.query(
+      'SELECT * FROM credits WHERE id=$1 AND created_by=$2 FOR UPDATE',
+      [id, req.user.id]
+    );
     if (credit.rowCount === 0) {
+      await client.query('ROLLBACK');
       return error(res, 404, 'Veresiye kaydı bulunamadı');
     }
     const c = credit.rows[0];
 
+    const opId = clientOpId ? String(clientOpId).trim().slice(0, 200) : null;
+    if (opId && (c.payments || []).some((p) => p && p.clientOpId === opId)) {
+      await client.query('COMMIT');
+      res.set('Idempotent-Replay', 'true');
+      return res.status(200).json(mapCredit(c));
+    }
+
     const payment = {
-      amount,
+      amount: amt,
       date: iso(new Date()),
       method,
       notes,
       receivedBy: String(req.user.id),
+      clientOpId: opId,
     };
     const payments = [...(c.payments || []), payment];
-    const newPaidAmount = (c.paid_amount || 0) + amount;
+    const newPaidAmount = (c.paid_amount || 0) + amt;
     const newRemainingAmount = (c.total_amount || 0) - newPaidAmount;
     const newStatus = newRemainingAmount <= 0 ? 'paid' : c.status;
 
-    const result = await pool.query(
+    const result = await client.query(
       `UPDATE credits SET payments=$1, paid_amount=$2, remaining_amount=$3, status=$4
        WHERE id=$5 AND created_by=$6 RETURNING *`,
       [JSON.stringify(payments), newPaidAmount, newRemainingAmount, newStatus, id, req.user.id]
     );
+    await client.query('COMMIT');
     await cache.invalidateBusiness(req.user.id);
     res.json(mapCredit(result.rows[0]));
   } catch (e) {
+    try {
+      await client.query('ROLLBACK');
+    } catch (_) {}
     console.error('payment add error:', e);
     return error(res, 500, 'Ödeme eklenirken hata oluştu');
+  } finally {
+    client.release();
   }
 });
 

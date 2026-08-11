@@ -3,7 +3,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
-const { signToken, requireAuth } = require('../../src/middleware/auth');
+const { signToken, requireAuth, JWT_SECRET } = require('../../src/middleware/auth');
 
 function makeRes() {
   const res = { statusCode: null, body: null };
@@ -69,6 +69,16 @@ test('requireAuth: bozuk token 401 invalid_token', () => {
 test('requireAuth: yanlis imzali token 401 invalid_token', () => {
   const other = require('jsonwebtoken');
   const token = other.sign({ id: 1 }, 'farkli-secret');
+  const req = makeReq({ authorization: `Bearer ${token}` });
+  const res = makeRes();
+  requireAuth(req, res, () => {});
+  assert.equal(res.statusCode, 401);
+  assert.equal(res.body.error.code, 'invalid_token');
+});
+
+test('requireAuth: HS256 disinda algoritmayla imzali token reddedilir (alg pinning)', () => {
+  const other = require('jsonwebtoken');
+  const token = other.sign({ id: 1 }, JWT_SECRET, { algorithm: 'HS512' });
   const req = makeReq({ authorization: `Bearer ${token}` });
   const res = makeRes();
   requireAuth(req, res, () => {});

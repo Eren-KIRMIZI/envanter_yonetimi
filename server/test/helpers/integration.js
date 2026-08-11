@@ -89,7 +89,7 @@ async function request(server, method, urlPath, { token, body } = {}) {
   } catch {
     json = null;
   }
-  return { status: res.status, json };
+  return { status: res.status, json, headers: res.headers };
 }
 
 // Benzersiz email ile yeni bir isletme (admin) olusturur.

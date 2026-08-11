@@ -1,8 +1,13 @@
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'api_client.dart';
+
+/// Testlerde ağ katmanını taklit eden taşıyıcı.
+/// 2xx varsayılır; hata [ApiException] veya başka bir exception fırlatılabilir.
+typedef OfflineTransport = Future<void> Function(OfflineOperation op);
 
 /// Çevrimdışıyken yapılan mutasyon işlemlerini (satış, stok, veresiye, ...)
 /// kalıcı olarak kuyruğa alır ve bağlantı geri gelince backend'e oynatır.
@@ -20,6 +25,14 @@ class OfflineOperation {
     this.body,
     required this.createdAt,
   });
+
+  /// Backend'e gönderilecek gövde: idempotency için `clientOpId` eklenir.
+  /// Böylece kuyruk retry'ları ve çoklu cihaz tekrarı sunucuda çift etki
+  /// yaratmaz (satış/veresiye/ödeme uçları `clientOpId` tanır).
+  Map<String, dynamic>? get requestBody {
+    if (method == 'DELETE' || body == null) return body;
+    return {...body!, 'clientOpId': id};
+  }
 
   Map<String, dynamic> toJson() => {
         'id': id,
@@ -46,6 +59,10 @@ class OfflineQueueService {
   static const String _key = 'offline_queue';
   static bool _flushing = false;
 
+  /// Test enjeksiyonu: ayarlanırsa gerçek HTTP yerine bu kullanılır.
+  @visibleForTesting
+  static OfflineTransport? debugTransport;
+
   static Future<List<OfflineOperation>> _load() async {
     final prefs = await SharedPreferences.getInstance();
     final raw = prefs.getString(_key);
@@ -69,21 +86,54 @@ class OfflineQueueService {
   /// Bekleyen işlem sayısı.
   static Future<int> pendingCount() async => (await _load()).length;
 
+  /// Bekleyen işlem listesi (test ve hata ayıklama için).
+  @visibleForTesting
+  static Future<List<OfflineOperation>> pending() => _load();
+
   /// Bir mutasyon işlemini kuyruğa ekler.
+  /// Aynı method+path+gövde zaten kuyrukta bekliyorsa ikincisi eklenmez
+  /// (çift dokunuş/otomatik retry çoğaltmasını önler).
   static Future<void> enqueue({
     required String method,
     required String path,
     Map<String, dynamic>? body,
   }) async {
     final ops = await _load();
+    final existing = ops.any((o) =>
+        o.method == method &&
+        o.path == path &&
+        jsonEncode(o.body ?? {}) == jsonEncode(body ?? {}));
+    if (existing) return;
+
     ops.add(OfflineOperation(
-      id: DateTime.now().microsecondsSinceEpoch.toString(),
+      id: '${DateTime.now().microsecondsSinceEpoch}_${ops.length}_'
+          '${DateTime.now().millisecond}',
       method: method,
       path: path,
       body: body,
       createdAt: DateTime.now(),
     ));
     await _save(ops);
+  }
+
+  /// Tek bir işlemi backend'e gönderir (test enjeksiyonu destekli).
+  static Future<void> _send(OfflineOperation op) async {
+    final transport = debugTransport;
+    if (transport != null) return transport(op);
+
+    switch (op.method) {
+      case 'POST':
+        await ApiClient.postRaw(op.path, op.requestBody);
+        break;
+      case 'PUT':
+        await ApiClient.putRaw(op.path, op.requestBody);
+        break;
+      case 'DELETE':
+        await ApiClient.deleteRaw(op.path);
+        break;
+      default:
+        throw UnsupportedError('Tanınmayan method: ${op.method}');
+    }
   }
 
   /// Kuyruktaki işlemleri sırayla backend'e gönderir.
@@ -94,35 +144,25 @@ class OfflineQueueService {
     if (_flushing) return;
     _flushing = true;
     try {
-      var ops = await _load();
+      final ops = await _load();
       final remaining = <OfflineOperation>[];
 
-      for (final op in ops) {
+      for (var i = 0; i < ops.length; i++) {
+        final op = ops[i];
         try {
-          switch (op.method) {
-            case 'POST':
-              await ApiClient.postRaw(op.path, op.body);
-              break;
-            case 'PUT':
-              await ApiClient.putRaw(op.path, op.body);
-              break;
-            case 'DELETE':
-              await ApiClient.deleteRaw(op.path);
-              break;
-            default:
-              // Tanınmayan method: veri kaybını önlemek için kuyrukta tut.
-              remaining.add(op);
-              break;
-          }
+          await _send(op);
         } on ApiException catch (e) {
           if (e.statusCode == 401 || e.statusCode >= 500) {
+            // İşlenmemiş işlemler de kuyrukta kalmalı; aksi halde kaybolur.
             remaining.add(op);
+            remaining.addAll(ops.sublist(i + 1));
             break;
           }
           // Diğer 4xx kalıcı hatadır; işlem atlanır.
         } catch (_) {
-          // Ağ hatası; işlem kuyrukta kalır.
+          // Ağ hatası; bu ve işlenmemiş işlemler kuyrukta kalır.
           remaining.add(op);
+          remaining.addAll(ops.sublist(i + 1));
           break;
         }
       }
