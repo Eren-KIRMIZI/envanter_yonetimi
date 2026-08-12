@@ -166,7 +166,7 @@ class _CreditScreenState extends State<CreditScreen>
         builder: (context, creditProvider, child) {
           return Column(
             children: [
-              // Özet istatistikler
+              // Özet istatistikler (Bento Grid)
               Padding(
                 padding: const EdgeInsets.fromLTRB(
                   AppTheme.gutter,
@@ -174,35 +174,28 @@ class _CreditScreenState extends State<CreditScreen>
                   AppTheme.gutter,
                   0,
                 ),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: _buildSummaryCard(
-                        icon: Icons.receipt_long,
-                        label: 'Toplam Alacak',
-                        value: '₺${creditProvider.totalCreditAmount.toStringAsFixed(0)}',
-                        color: AppTheme.secondaryContainer,
-                      ),
-                    ),
-                    const SizedBox(width: AppTheme.sm),
-                    Expanded(
-                      child: _buildSummaryCard(
-                        icon: Icons.people,
-                        label: 'Aktif Kayıt',
-                        value: '${creditProvider.activeCreditCount}',
-                        color: AppTheme.navyColor,
-                      ),
-                    ),
-                    const SizedBox(width: AppTheme.sm),
-                    Expanded(
-                      child: _buildSummaryCard(
-                        icon: Icons.error,
-                        label: 'Geciken',
-                        value: '${creditProvider.overdueCredits.length}',
-                        color: AppTheme.errorColor,
-                      ),
-                    ),
-                  ],
+                child: LayoutBuilder(
+                  builder: (context, constraints) {
+                    final isWide = constraints.maxWidth > 700;
+                    return Wrap(
+                      spacing: AppTheme.gutter,
+                      runSpacing: AppTheme.gutter,
+                      children: [
+                        SizedBox(
+                          width: isWide ? (constraints.maxWidth - AppTheme.gutter * 2) / 3 : constraints.maxWidth,
+                          child: _buildTotalDebtCard(creditProvider),
+                        ),
+                        SizedBox(
+                          width: isWide ? (constraints.maxWidth - AppTheme.gutter * 2) / 3 : constraints.maxWidth,
+                          child: _buildCollectedCard(creditProvider),
+                        ),
+                        SizedBox(
+                          width: isWide ? (constraints.maxWidth - AppTheme.gutter * 2) / 3 : constraints.maxWidth,
+                          child: _buildQuickActionsCard(),
+                        ),
+                      ],
+                    );
+                  }
                 ),
               ),
 
@@ -333,56 +326,74 @@ class _CreditScreenState extends State<CreditScreen>
     }
   }
 
-  Widget _buildSummaryCard({
-    required IconData icon,
-    required String label,
-    required String value,
-    required Color color,
-  }) {
+  Widget _buildTotalDebtCard(CreditProvider provider) {
     return Container(
-      padding: const EdgeInsets.all(AppTheme.sm),
-      decoration: BoxDecoration(
-        color: AppTheme.surfaceContainerLowest,
-        borderRadius: BorderRadius.circular(AppTheme.radiusXl),
-        border: Border.all(color: const Color(0x1AC4C6CF)),
-      ),
-      child: Row(
+      padding: const EdgeInsets.all(AppTheme.md),
+      decoration: AppTheme.glassDecoration(),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Container(
-            padding: const EdgeInsets.all(AppTheme.base),
-            decoration: BoxDecoration(
-              color: color.withValues(alpha: 0.12),
-              borderRadius: BorderRadius.circular(AppTheme.base),
-            ),
-            child: Icon(icon, color: color, size: 18),
+          Row(
+            children: [
+              Icon(Icons.receipt_long, color: AppTheme.onSurfaceVariant, size: 20),
+              const SizedBox(width: 8),
+              Text('TOPLAM ALACAK', style: Theme.of(context).textTheme.labelMedium?.copyWith(color: AppTheme.onSurfaceVariant)),
+            ],
           ),
-          const SizedBox(width: AppTheme.sm),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    color: AppTheme.textSecondary,
-                    fontSize: 10,
-                    fontWeight: FontWeight.w500,
-                  ),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  value,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    color: AppTheme.textPrimary,
-                    fontSize: 14,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-              ],
+          const SizedBox(height: AppTheme.md),
+          Text('₺${provider.totalCreditAmount.toStringAsFixed(0)}', style: Theme.of(context).textTheme.headlineLarge?.copyWith(fontWeight: FontWeight.bold)),
+          const SizedBox(height: 8),
+          Text('${provider.activeCreditCount} aktif hesap', style: Theme.of(context).textTheme.bodySmall?.copyWith(color: AppTheme.onSurfaceVariant)),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildCollectedCard(CreditProvider provider) {
+    return Container(
+      padding: const EdgeInsets.all(AppTheme.md),
+      decoration: AppTheme.glassDecoration(),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(Icons.price_check, color: AppTheme.onSurfaceVariant, size: 20),
+              const SizedBox(width: 8),
+              Text('GECİKEN', style: Theme.of(context).textTheme.labelMedium?.copyWith(color: AppTheme.onSurfaceVariant)),
+            ],
+          ),
+          const SizedBox(height: AppTheme.md),
+          Text('${provider.overdueCredits.length} Kayıt', style: Theme.of(context).textTheme.headlineLarge?.copyWith(fontWeight: FontWeight.bold, color: AppTheme.errorColor)),
+          const SizedBox(height: 8),
+          Text('Ödeme bekliyor', style: Theme.of(context).textTheme.bodySmall?.copyWith(color: AppTheme.onSurfaceVariant)),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildQuickActionsCard() {
+    return Container(
+      padding: const EdgeInsets.all(AppTheme.md),
+      decoration: BoxDecoration(
+        gradient: AppTheme.gradientCta,
+        borderRadius: BorderRadius.circular(AppTheme.radiusXl),
+        boxShadow: const [BoxShadow(color: AppTheme.shadowOrange, blurRadius: 10, offset: Offset(0, 4))],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('Hızlı İşlemler', style: Theme.of(context).textTheme.headlineSmall?.copyWith(color: Colors.white, fontWeight: FontWeight.bold)),
+          const SizedBox(height: 4),
+          const Text('Yeni veresiye veya rapor', style: TextStyle(color: Colors.white70, fontSize: 13)),
+          const SizedBox(height: 16),
+          ElevatedButton.icon(
+            onPressed: _navigateToAddCredit,
+            icon: const Icon(Icons.add_circle, color: AppTheme.primaryColor),
+            label: const Text('Yeni Veresiye', style: TextStyle(color: AppTheme.primaryColor)),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppTheme.surfaceContainerLowest,
+              minimumSize: const Size(double.infinity, 40),
             ),
           ),
         ],
@@ -503,18 +514,7 @@ class _CreditScreenState extends State<CreditScreen>
 
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
-      decoration: BoxDecoration(
-        color: AppTheme.surfaceContainerLowest,
-        borderRadius: BorderRadius.circular(AppTheme.radiusXl),
-        border: Border.all(color: const Color(0x1AC4C6CF)),
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0x14000613),
-            blurRadius: 24,
-            offset: Offset(0, 8),
-          ),
-        ],
-      ),
+      decoration: AppTheme.glassDecoration(radius: AppTheme.radiusXl),
       child: Theme(
         data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
         child: ExpansionTile(

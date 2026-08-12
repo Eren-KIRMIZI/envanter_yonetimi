@@ -94,9 +94,11 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
   double get _todayProfit => _num(_summary['today'], 'profit');
   int get _todayCount => (_summary['today']?['count'] as int?) ?? 0;
+  double get _todayAmount => _num(_summary['today'], 'amount');
   double get _monthAmount => _num(_summary['month'], 'amount');
   double get _monthProfit => _num(_summary['month'], 'profit');
   double get _lastMonthAmount => _num(_summary['lastMonth'], 'amount');
+  double get _stockValue => _num(_summary, 'stockValue');
 
   List<Map<String, dynamic>> get _lowStock =>
       (_summary['lowStock'] as List? ?? []).cast<Map<String, dynamic>>();
@@ -291,7 +293,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
     );
   }
 
-  // MARK: - Header (avatar + karşılama + bildirim)
+  // MARK: - Header (avatar + karşılama + tarih + bildirim)
 
   Widget _buildHeader() {
     final user = Provider.of<AuthProvider>(context).currentUser;
@@ -299,22 +301,30 @@ class _DashboardScreenState extends State<DashboardScreen> {
         ? (user?.businessName ?? user?.name)!
         : 'İşletmem';
     final hasAlerts = _lowStock.isNotEmpty;
+    final today = DateFormat("d MMMM yyyy", 'tr').format(DateTime.now());
 
     return Row(
       children: [
         Container(
-          width: 44,
-          height: 44,
+          width: 48,
+          height: 48,
           decoration: BoxDecoration(
-            color: AppTheme.secondaryContainer,
-            borderRadius: BorderRadius.circular(AppTheme.radiusFull),
+            color: AppTheme.primaryContainer,
+            borderRadius: BorderRadius.circular(16),
+            boxShadow: const [
+              BoxShadow(
+                color: AppTheme.shadowOrange,
+                blurRadius: 10,
+                offset: Offset(0, 3),
+              ),
+            ],
           ),
           child: Center(
             child: Text(
               businessName.isNotEmpty ? businessName[0].toUpperCase() : 'S',
               style: const TextStyle(
                 color: Colors.white,
-                fontSize: 18,
+                fontSize: 20,
                 fontWeight: FontWeight.w700,
               ),
             ),
@@ -326,7 +336,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'Hoş Geldiniz',
+                'Hoş geldiniz',
                 style: Theme.of(context).textTheme.bodySmall?.copyWith(
                       color: AppTheme.onSurfaceVariant,
                       fontSize: 13,
@@ -338,6 +348,14 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 overflow: TextOverflow.ellipsis,
                 style: Theme.of(context).textTheme.headlineMedium?.copyWith(
                       fontWeight: FontWeight.w700,
+                      fontSize: 20,
+                    ),
+              ),
+              Text(
+                today,
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      color: AppTheme.outline,
+                      fontSize: 12,
                     ),
               ),
             ],
@@ -345,8 +363,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
         ),
         IconButton(
           onPressed: () {},
+          tooltip: 'Bildirimler',
           style: IconButton.styleFrom(
-            backgroundColor: AppTheme.surfaceContainer,
+            backgroundColor: AppTheme.surfaceContainerLow,
+            foregroundColor: AppTheme.onSurfaceVariant,
           ),
           icon: Stack(
             children: [
@@ -385,7 +405,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
         borderRadius: BorderRadius.circular(AppTheme.radiusXl),
         boxShadow: const [
           BoxShadow(
-            color: Color(0x1AFD8B00),
+            color: AppTheme.shadowOrange,
             blurRadius: 24,
             offset: Offset(0, 8),
           ),
@@ -489,39 +509,43 @@ class _DashboardScreenState extends State<DashboardScreen> {
   }
 
   Widget _buildBentoGrid() {
-    final products = Provider.of<ProductProvider>(context).products;
-    final categories =
-        products.map((p) => p.category).where((c) => c.isNotEmpty).toSet().length;
     final isWide = AppTheme.isWide(context);
+
+    final monthChange = _lastMonthAmount > 0
+        ? ((_monthAmount - _lastMonthAmount) / _lastMonthAmount) * 100
+        : (_monthAmount > 0 ? 100.0 : 0.0);
+
+    final overdue = Provider.of<CreditProvider>(context).overdueCredits.length;
+    final totalDebt = Provider.of<CreditProvider>(context).totalCreditAmount;
 
     final cards = [
       _BentoCard(
-        icon: Icons.inventory_2,
-        accent: AppTheme.secondaryContainer,
-        label: 'Toplam Ürün',
-        value: '${products.length}',
-        onTap: () => _goTo(1),
-      ),
-      _BentoCard(
-        icon: Icons.category,
-        accent: AppTheme.primaryContainer,
-        label: 'Kategori',
-        value: '$categories',
-        onTap: () => _goTo(1),
-      ),
-      _BentoCard(
-        icon: Icons.shopping_cart,
-        accent: AppTheme.tertiaryContainer,
-        label: 'Bugünkü Satış',
-        value: '$_todayCount',
+        icon: Icons.show_chart,
+        accent: AppTheme.primaryColor,
+        label: 'Bugünkü Ciro ($_todayCount satış)',
+        value: '₺${_compact(_todayAmount)}',
         onTap: () => _goTo(3),
       ),
       _BentoCard(
         icon: Icons.account_balance_wallet,
-        accent: const Color(0xFF0F9D58),
-        label: 'Aylık Gelir',
-        value: '₺${_compact(_monthAmount)}',
+        accent: AppTheme.tertiary,
+        label: 'Aylık Kâr (${monthChange >= 0 ? '+' : ''}${monthChange.toStringAsFixed(1)}%)',
+        value: '₺${_compact(_monthProfit)}',
         onTap: () => _goTo(3),
+      ),
+      _BentoCard(
+        icon: Icons.inventory_2,
+        accent: AppTheme.onTertiaryContainer,
+        label: 'Stok Değeri',
+        value: '₺${_compact(_stockValue)}',
+        onTap: () => _goTo(1),
+      ),
+      _BentoCard(
+        icon: Icons.payments_outlined,
+        accent: AppTheme.errorColor,
+        label: overdue > 0 ? 'Açık Veresiye ($overdue geciken)' : 'Açık Veresiye',
+        value: '₺${_compact(totalDebt)}',
+        onTap: () => _goTo(4),
       ),
     ];
 
@@ -530,7 +554,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
         children: [
           for (var i = 0; i < cards.length; i++) ...[
             Expanded(child: cards[i]),
-            if (i < cards.length - 1) const SizedBox(width: AppTheme.sm),
+            if (i < cards.length - 1) const SizedBox(width: AppTheme.gutter),
           ],
         ],
       );
