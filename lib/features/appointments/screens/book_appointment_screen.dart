@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:intl/intl.dart';
 import '../../../core/theme/app_theme.dart';
-import '../../../shared/widgets/app_widgets.dart';
 import '../providers/appointment_provider.dart';
 import '../../../shared/models/user_model.dart';
 import '../../../core/errors/app_exception.dart';
@@ -472,7 +471,7 @@ class _BookAppointmentScreenState extends State<BookAppointmentScreen> {
         _isLoadingBusinesses
             ? const Center(child: CircularProgressIndicator())
             : DropdownButtonFormField<String>(
-                value: _selectedBusinessId,
+                initialValue: _selectedBusinessId,
                 decoration: InputDecoration(
                   labelText: 'İşletme Seçin',
                   filled: true,
