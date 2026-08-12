@@ -16,24 +16,24 @@ Bununla birlikte, Stokya'nın merkezinde güçlü bir **bireysel yarar** da yata
 
 ---
 
-## ✨ Özellikler
+## Özellikler
 
-- 🔐 **Kimlik Doğrulama & Roller** — JWT tabanlı kayıt, giriş, şifre değiştirme, e-posta değiştirme, profil yönetimi; `admin` / `employee` rolleri (çalışan yalnızca Ana Sayfa / Ürünler / Ayarlar sekmelerini görür)
-- 🏠 **Dashboard** — istatistik kartları (bugünkü ciro, kâr, stok değeri), 7 günlük satış grafiği, kritik stoklar, en çok satan / en az satan ürünler, borçlu müşteriler
-- 📦 **Ürün & Stok Yönetimi** — ürün CRUD, 10 kategori, barkod/SKU, görsel yükleme, **alış fiyatı + kâr marjı**, stok güncelleme + **hareket geçmişi**, **favori ürünler**, **kritik stok filtresi**
-- 🛒 **Satış** — hızlı satış (**Nakit/Kart** seçimi), veresiye satışları, satış kaydı, bugünkü/son satışlar, **satış iadesi/iptali (stok atomik geri yüklenir)**, ürün bazlı istatistikler (haftalık/aylık/yıllık), ödeme tipi dökümü
-- 📒 **Veresiye** — veresiye oluşturma (stok otomatik düşer), borç özeti (Toplam/Ödenen/Kalan), taksitli ödeme, **vade takibi (gecikenler otomatik işaretlenir)**, stok yetersizliği kontrolü, **WhatsApp hatırlatma**
-- 📝 **Notlar** — not ekleme/düzenleme/silme, renkler, **hatırlatma + tekrar** (flutter_local_notifications)
-- 📅 **Randevular** — **auth'suz müşteri rezervasyonu**, işletme tarafı durum yönetimi (pending/confirmed/cancelled/completed), aynı saat çakışma kontrolü
-- 🏪 **Vitrin (multi-tenant)** — herkese açık işletme listesi, ürün kataloğu, işletme sayfası, ürün detayı (e-posta/telefon iletişim)
-- 📊 **Raporlar** — düşük stok, veresiye özeti, en çok satan ürünler, aylık özet, satış geçmişi (detaylı bottom sheet'ler)
-- 🔍 **Arama & Tarama** — ürün adı/marka/barkod, kategori filtreleri, **son aramalar**, kamera & **USB barkod** tarama
-- 📴 **Offline Mod** — bağlantı kesilince mutasyon işlemleri (satış, stok, veresiye...) **kalıcı kuyruğa** alınır, bağlantı geri gelince otomatik senkronize edilir; ayarlardan açılıp kapatılabilir
-- ⚙️ **Ayarlar** — işletme bilgileri, ürün liste görünümü, offline senkronizasyon, tema, güvenlik (şifre değiştirme)
+- **Kimlik Doğrulama & Roller** — JWT tabanlı kayıt, giriş, şifre değiştirme, e-posta değiştirme, profil yönetimi; `admin` / `employee` rolleri (çalışan yalnızca Ana Sayfa / Ürünler / Ayarlar sekmelerini görür)
+- **Dashboard** — istatistik kartları (bugünkü ciro, kâr, stok değeri), 7 günlük satış grafiği, kritik stoklar, en çok satan / en az satan ürünler, borçlu müşteriler
+- **Ürün & Stok Yönetimi** — ürün CRUD, 10 kategori, barkod/SKU, görsel yükleme, **alış fiyatı + kâr marjı**, stok güncelleme + **hareket geçmişi**, **favori ürünler**, **kritik stok filtresi**
+- **Satış** — hızlı satış (**Nakit/Kart** seçimi), veresiye satışları, satış kaydı, bugünkü/son satışlar, **satış iadesi/iptali (stok atomik geri yüklenir)**, ürün bazlı istatistikler (haftalık/aylık/yıllık), ödeme tipi dökümü
+- **Veresiye** — veresiye oluşturma (stok otomatik düşer), borç özeti (Toplam/Ödenen/Kalan), taksitli ödeme, **vade takibi (gecikenler otomatik işaretlenir)**, stok yetersizliği kontrolü, **WhatsApp hatırlatma**
+- **Notlar** — not ekleme/düzenleme/silme, renkler, **hatırlatma + tekrar** (flutter_local_notifications)
+- **Randevular** — **auth'suz müşteri rezervasyonu**, işletme tarafı durum yönetimi (pending/confirmed/cancelled/completed), aynı saat çakışma kontrolü
+- **Vitrin (multi-tenant)** — herkese açık işletme listesi, ürün kataloğu, işletme sayfası, ürün detayı (e-posta/telefon iletişim)
+- **Raporlar** — düşük stok, veresiye özeti, en çok satan ürünler, aylık özet, satış geçmişi (detaylı bottom sheet'ler)
+- **Arama & Tarama** — ürün adı/marka/barkod, kategori filtreleri, **son aramalar**, kamera & **USB barkod** tarama
+- **Offline Mod** — bağlantı kesilince mutasyon işlemleri (satış, stok, veresiye...) **kalıcı kuyruğa** alınır, bağlantı geri gelince otomatik senkronize edilir; ayarlardan açılıp kapatılabilir
+- **Ayarlar** — işletme bilgileri, ürün liste görünümü, offline senkronizasyon, tema, güvenlik (şifre değiştirme)
 
 ---
 
-## 🎨 Marka & Renk Paleti
+## Marka & Renk Paleti
 
 | Renk | Hex | Kullanım |
 |---|---|---|
@@ -45,7 +45,7 @@ Stokya markası uygulama ikonuna, splash ekranına ve tema geneline işlenmişti
 
 ---
 
-## 🧱 Teknoloji Yığını
+## Teknoloji Yığını
 
 | Katman | Teknoloji |
 |---|---|
@@ -311,7 +311,7 @@ Hata biçimi: `{"error": {"code": "...", "message": "..."}}`.
 
 ---
 
-## ⚡ Performans
+## Performans
 
 - **Vitrin cache (Redis / Memurai):** herkese açık uçlar (`/api/public/products`, `/api/public/businesses`, `/api/public/businesses/:id`, `/api/public/businesses/:id/products`) **60 sn** cache-aside ile sunulur. Aynı veri yüzlerce kullanıcıya tek DB sorgusuyla ulaşır; ilk istek PostgreSQL'den gelir, sonrakiler **HIT**.
 - **Dashboard cache:** `/api/dashboard/summary` işletme başına **30 sn** cache'lenir (`dash:summary:{businessId}`) — 9 sorgunun her açılışta tekrar hesaplanması önlenir.
