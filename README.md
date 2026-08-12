@@ -8,6 +8,34 @@ Bununla birlikte, Stokya'nın merkezinde güçlü bir **bireysel yarar** da yata
 
 ---
 
+<img width="1672" height="941" alt="1a" src="https://github.com/user-attachments/assets/1f3dff88-18b8-43a5-a2a4-4f372b142914" />
+
+<img width="1672" height="941" alt="3" src="https://github.com/user-attachments/assets/7e0381c8-ccdd-4c9b-adee-3fcc01d15f89" />
+
+<img width="1449" height="1086" alt="g1" src="https://github.com/user-attachments/assets/9806b5c3-5792-42fd-bf25-0c847665ab98" />
+
+<img width="1358" height="636" alt="4" src="https://github.com/user-attachments/assets/a3551df9-f0ac-475e-9499-d80464b87496" />
+
+<img width="1105" height="616" alt="5" src="https://github.com/user-attachments/assets/e159d73c-20f2-4e83-8e85-ad57d48c5c48" />
+
+<img width="1092" height="630" alt="6" src="https://github.com/user-attachments/assets/53bb2926-eb78-4a3a-8872-3e9826a7307f" />
+
+<img width="628" height="385" alt="7" src="https://github.com/user-attachments/assets/ab717b4d-7c91-4a26-93bc-c7e3d49d4e1f" />
+
+<img width="636" height="429" alt="8" src="https://github.com/user-attachments/assets/0c0993b4-c81a-4af8-92bd-1a87bbdbd5ed" />
+
+<img width="621" height="418" alt="9" src="https://github.com/user-attachments/assets/ca8503bf-1720-43c6-a047-01b213acf8da" />
+
+<img width="1067" height="311" alt="10" src="https://github.com/user-attachments/assets/979de873-0b5f-48d1-9b48-e23a2603d319" />
+
+<img width="1100" height="629" alt="11" src="https://github.com/user-attachments/assets/56493e51-9255-4ec4-9133-ad5a15306eba" />
+
+<img width="1100" height="628" alt="12" src="https://github.com/user-attachments/assets/67045c63-233a-43ee-888a-8f16c6dec93d" />
+
+<img width="1106" height="628" alt="13" src="https://github.com/user-attachments/assets/6e4be315-05cb-4392-8082-15c0c82c6c78" />
+
+---
+
 İşletmeler için stok, satış, veresiye, not ve randevu yönetimi sağlayan tam yığın bir uygulama. Her işletme kendi verisiyle izole çalışır; vitrin (ürün kataloğu ve işletme sayfaları) herkese açıktır.
 
 **Mimari:** Flutter (istemci) + Node.js / Express (REST API) + PostgreSQL (kaynak veri tabanı) + Redis / Memurai (okuma yolu cache)
